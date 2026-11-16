@@ -14,6 +14,7 @@ class ClassQuantities(BaseModel):
     volume_declared_count: int
     volume_computed_count: int
     without_volume_count: int
+    in_total: bool = True
 
 
 class MaterialQuantities(BaseModel):

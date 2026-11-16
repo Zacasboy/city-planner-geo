@@ -197,3 +197,48 @@ def test_route_rejects_oversized_body(
         "/bim/quantities", content=sample_ifc, headers=auth_headers("user-1")
     )
     assert response.status_code == 413
+
+
+def _model_with_proxy_and_roof() -> bytes:
+    model, body, _ = _new_model()
+    _add_wall(model, body, declared_volume=2.5)
+    _add_wall(model, body, ifc_class="IfcBuildingElementProxy")
+    roof = _add_wall(model, body, ifc_class="IfcRoof", geometry=False)
+    part = _add_wall(model, body, ifc_class="IfcSlab", declared_volume=1.5)
+    ifc_api.run("aggregate.assign_object", model, products=[part], relating_object=roof)
+    return _to_bytes(model)
+
+
+def test_proxies_are_listed_but_left_out_of_the_total() -> None:
+    result = service.extract_quantities(_model_with_proxy_and_roof())
+    proxy = _by_class(result)["IfcBuildingElementProxy"]
+    assert proxy.in_total is False
+    assert proxy.volume_m3 == pytest.approx(WALL_VOLUME_M3, rel=1e-3)
+    assert result.total_volume_m3 == pytest.approx(2.5 + 1.5)
+    assert service.NO_MATERIAL in {m.material for m in result.by_material}
+    assert sum(m.count for m in result.by_material) == 3
+    assert any("include_proxies" in warning for warning in result.warnings)
+
+
+def test_include_proxies_adds_them_to_the_total() -> None:
+    result = service.extract_quantities(_model_with_proxy_and_roof(), include_proxies=True)
+    assert _by_class(result)["IfcBuildingElementProxy"].in_total is True
+    assert result.total_volume_m3 == pytest.approx(2.5 + 1.5 + WALL_VOLUME_M3, rel=1e-3)
+    assert not result.warnings
+
+
+def test_aggregate_element_is_not_reported_as_missing_volume() -> None:
+    roof = _by_class(service.extract_quantities(_model_with_proxy_and_roof()))["IfcRoof"]
+    assert (roof.count, roof.without_volume_count) == (1, 0)
+
+
+def test_route_accepts_include_proxies(
+    auth_headers: Callable[[str], dict[str, str]],
+) -> None:
+    response = TestClient(app).post(
+        "/bim/quantities?include_proxies=true",
+        content=_model_with_proxy_and_roof(),
+        headers=auth_headers("user-1"),
+    )
+    assert response.status_code == 200
+    assert response.json()["total_volume_m3"] == pytest.approx(2.5 + 1.5 + WALL_VOLUME_M3, rel=1e-3)

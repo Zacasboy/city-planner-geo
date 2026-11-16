@@ -166,10 +166,12 @@ Heurística própria, **não** uma classificação científica validada (o UMCC 
 
 ## 5f. Quantidades IFC — IfcOpenShell (T2.4)
 
-**Estado:** ✅ `POST /bim/quantities` (corpo = ficheiro `.ifc` STEP, máx. 25 MB; 413 se exceder, 422 se não for IFC legível). Testado só com modelos gerados em código; falta experimentar com um IFC real.
+**Estado:** ✅ `POST /bim/quantities` (corpo = ficheiro `.ifc` STEP, máx. 25 MB; 413 se exceder, 422 se não for IFC legível). Testado com modelos gerados em código e com o `Building-Architecture.ifc` do buildingSMART (IFC2X3, 13 elementos): nos 7 elementos com volume declarado, o declarado e o da geometria coincidem (razão 1,000), o que valida a leitura e as unidades.
 
 - **Biblioteca:** IfcOpenShell (`ifcopenshell` no PyPI), LGPL-3.0-or-later, wheels para Python 3.11/3.12. A LGPL permite usá-la como dependência sem tornar o resto do código copyleft; a imagem Docker (`python:3.12-slim`, glibc ≥ 2.31) serve para a wheel `manylinux_2_31`.
 - **Método:** (1) lê as quantidades declaradas (`IfcElementQuantity`: `NetVolume`/`GrossVolume`, `NetArea`/`GrossArea`/`NetSideArea`/`GrossSideArea`, `Length`), convertidas com as unidades do modelo; (2) se o elemento não declara volume, calcula-o pela geometria (máx. 1500 elementos por pedido); (3) soma por classe IFC e por material. Cada classe indica quantos volumes são declarados, calculados ou ausentes.
+- **Proxies:** os `IfcBuildingElementProxy` são listados mas ficam **fora do total** por omissão (`include_proxies=true` inclui-os), porque o modelo de teste usa a classe para volumes virtuais (`house - gross volume`, 143,6 m³, e marcadores de origem). Elementos agregados (o telhado, composto por lajes) não contam como "sem volume".
+- **Limitação conhecida:** elementos cuja geometria o IfcOpenShell não consegue calcular (a chaminé desse modelo) ficam em "sem volume".
 - **Cuidados:** a qualidade depende de como o modelo foi feito; área e comprimento só aparecem se declarados; elementos com vários materiais ficam sob um rótulo combinado, sem dividir o volume. Modelos grandes devem passar para o Celery (regra R9); por agora o limite de 25 MB e de 1500 geometrias protege o pedido.
 - **IFC-Bench (HF):** dataset em CC BY 4.0, mas os modelos IFC mantêm a licença de origem e alguns são GPLv3 (sinalizados). É um benchmark de perguntas e respostas, não serve como fonte de dados do produto; só como ficheiros de teste com licença permissiva.
 - **LivingBIM (Zenodo):** um único edifício académico, ficheiros de 0,9 a 3,6 GB; licença **não confirmada**. Não usado.
