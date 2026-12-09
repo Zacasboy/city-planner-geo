@@ -81,3 +81,20 @@ def parse_area(geojson: dict[str, Any]) -> BaseGeometry:
     if area.is_empty or not polygons:
         raise ValueError("A área não contém nenhum polígono válido.")
     return area
+
+
+def ring_tm06_to_wgs84(ring: list[list[float]]) -> list[list[float]]:
+    """Converte um anel de PT-TM06 para WGS84, como lista de ``[longitude, latitude]``."""
+    eastings = [point[0] for point in ring]
+    northings = [point[1] for point in ring]
+    lngs, lats = _transformer(TM06_EPSG, WGS84_EPSG).transform(eastings, northings)
+    return [[float(lng), float(lat)] for lng, lat in zip(lngs, lats, strict=True)]
+
+
+def polygon_tm06_to_wgs84(polygon: Polygon) -> Polygon:
+    """Converte um polígono (com furos) de PT-TM06 para WGS84 (longitude, latitude)."""
+    exterior = ring_tm06_to_wgs84([list(point) for point in polygon.exterior.coords])
+    holes = [
+        ring_tm06_to_wgs84([list(point) for point in hole.coords]) for hole in polygon.interiors
+    ]
+    return Polygon(exterior, holes)
