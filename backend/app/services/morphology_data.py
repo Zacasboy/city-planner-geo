@@ -91,6 +91,7 @@ def generate_mock_buildings(polygon: Polygon) -> list[Building]:
                     "area_m2": footprint_m2,
                     "footprint_m2": footprint_m2,
                     "height_m": height_m,
+                    "height_source": "mock",
                     "floors": max(1, int(height_m / METERS_PER_FLOOR)),
                     "footprint_m": [
                         [x - half_side, y - half_side],

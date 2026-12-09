@@ -39,6 +39,7 @@ TYPE_STYLES = {
 }
 OTHER_TYPE_STYLE = ([180, 180, 180], "⬜", "other / unknown")
 SOURCE_STYLES = {
+    "mock": ([171, 71, 188], "🟪", "simulated height (development data)"),
     "obm": ([46, 125, 50], "🟩", "height from OpenBuildingMap"),
     "gba_estimate": ([251, 140, 0], "🟧", "height estimated (GlobalBuildingAtlas)"),
 }
@@ -163,7 +164,7 @@ def build_deck(
     )
 
 
-def footprints_geojson(footprints: list[dict[str, Any]]) -> str:
+def footprints_geojson(footprints: list[dict[str, Any]], attribution: str = "") -> str:
     """GeoJSON com as pegadas e as alturas, para QGIS, Cesium, Blender ou Unity."""
     features = [
         {
@@ -179,7 +180,10 @@ def footprints_geojson(footprints: list[dict[str, Any]]) -> str:
         }
         for footprint in footprints
     ]
-    return json.dumps({"type": "FeatureCollection", "features": features})
+    collection: dict[str, Any] = {"type": "FeatureCollection", "features": features}
+    if attribution:
+        collection["attribution"] = attribution
+    return json.dumps(collection)
 
 
 def render_building_3d(data: dict[str, Any]) -> None:
@@ -210,7 +214,7 @@ def render_building_3d(data: dict[str, Any]) -> None:
         )
     st.download_button(
         "Download footprints with heights (GeoJSON)",
-        footprints_geojson(footprints),
+        footprints_geojson(footprints, data["details"].get("attribution", "")),
         file_name="building_footprints.geojson",
         mime="application/geo+json",
     )

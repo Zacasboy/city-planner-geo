@@ -513,6 +513,11 @@ def test_building_3d_helpers_colour_and_export() -> None:
     assert "unknown" in rows[1]["info"]
     geojson = building_3d.footprints_geojson([FOOTPRINT, unknown])
     assert '"height_m": null' in geojson and '"height_m": 12.0' in geojson
+    assert '"attribution"' not in geojson
+    attributed = building_3d.footprints_geojson([FOOTPRINT], "OBM + GBA (CC BY-NC 4.0)")
+    assert '"attribution": "OBM + GBA (CC BY-NC 4.0)"' in attributed
+    mock = building_3d.layer_rows([FOOTPRINT | {"height_source": "mock"}], "Height source")
+    assert mock[0]["fill_color"][:3] == [171, 71, 188]
     state = building_3d.view_state([FOOTPRINT], 55, -25)
     assert abs(state.latitude - 38.72) < 0.01
     assert building_3d.MIN_ZOOM <= state.zoom <= building_3d.MAX_ZOOM

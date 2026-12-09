@@ -55,6 +55,7 @@ GBA_HEIGHT_RMSE_M = 5.5
 SAMPLE_BUILDINGS = 5
 MOCK_SOURCE_REQUEST = "mock"
 MAX_REAL_AREA_M2 = 5_000_000
+MAX_CONTEXT_AREA_M2 = 20_000_000
 FETCH_TIMEOUT_S = 60
 CACHE_TTL_SECONDS = 24 * 3600
 CACHE_MAX_ENTRIES = 200
@@ -116,6 +117,14 @@ def _parse_area(geojson: dict[str, Any]) -> tuple[Polygon, Polygon]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
+def _check_area(polygon_m: Polygon, limit_m2: float, what: str) -> None:
+    if polygon_m.area > limit_m2:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{what} too large: the limit is {int(limit_m2)} m²",
+        )
+
+
 def _ring_around(polygon_m: Polygon, buffer_m: float) -> Polygon:
     """Faixa de ``buffer_m`` metros à volta da área (a maior parte, se houver várias)."""
     ring = polygon_m.buffer(buffer_m).difference(polygon_m)
@@ -170,6 +179,7 @@ class MorphologyService:
             HTTPException: 400 se o GeoJSON for inválido, 500 se a análise falhar.
         """
         polygon, polygon_m = _parse_area(request.geojson)
+        _check_area(polygon_m, MAX_REAL_AREA_M2, "Area")
         return await _with_error_mapping(self._analyze_polygon(polygon, polygon_m, request))
 
     async def compare_with_surroundings(self, request: ContextRequest) -> ContextComparison:
@@ -185,15 +195,19 @@ class MorphologyService:
             HTTPException: 400 se o GeoJSON for inválido ou a faixa for grande demais.
         """
         polygon, polygon_m = _parse_area(request.geojson)
+        _check_area(polygon_m, MAX_REAL_AREA_M2, "Area")
         ring_m = _ring_around(polygon_m, request.buffer_m)
+        _check_area(ring_m, MAX_CONTEXT_AREA_M2, "Surroundings (reduce the width or the area)")
         ring = polygon_tm06_to_wgs84(ring_m)
         morphology_request = MorphologyRequest(
             geojson=request.geojson, data_source=request.data_source, include_detailed_metrics=False
         )
 
         async def both() -> ContextComparison:
-            area = await self._analyze_polygon(polygon, polygon_m, morphology_request)
-            context = await self._analyze_polygon(ring, ring_m, morphology_request)
+            area, context = await asyncio.gather(
+                self._analyze_polygon(polygon, polygon_m, morphology_request),
+                self._analyze_polygon(ring, ring_m, morphology_request),
+            )
             return build_comparison(area, context, request.buffer_m)
 
         return await _with_error_mapping(both())
@@ -204,16 +218,14 @@ class MorphologyService:
         """Obtém os edifícios (simulados só se pedido) e converte os centroides para WGS84."""
         if request.data_source == MOCK_SOURCE_REQUEST:
             return generate_mock_buildings(polygon_m), []
-        if polygon_m.area > MAX_REAL_AREA_M2:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Area too large: the limit is {MAX_REAL_AREA_M2} m²",
-            )
         key = _cache_key(polygon_m)
         if key not in _cache:
-            _cache[key] = await asyncio.wait_for(
+            fetched = await asyncio.wait_for(
                 asyncio.to_thread(self._fetcher, polygon, polygon_m), FETCH_TIMEOUT_S
             )
+            if gba_source.UNAVAILABLE in fetched[1]:
+                return [dict(b) for b in fetched[0]], fetched[1]  # falha pontual: não guardar
+            _cache[key] = fetched
         buildings, missing = _cache[key]
         return [dict(b) for b in buildings], missing
 
