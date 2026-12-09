@@ -41,6 +41,7 @@ COLUMNS = ["geometry", "height", "bbox"]
 NO_DATA_HEIGHT = -999.0
 METERS_PER_FLOOR = 3.0
 MIN_OVERLAP_FRACTION = 0.3
+BOUNDARY_MARGIN_DEGREES = 0.0005  # ~50 m: pegadas na fronteira tocam polígonos fora da área
 HEIGHT_SOURCE_OBM = "obm"
 HEIGHT_SOURCE_GBA = "gba_estimate"
 MISSING_PREFIX = "gba:"
@@ -119,27 +120,25 @@ def _valid_heights(table: pa.Table) -> tuple[list[Any], np.ndarray]:
 
 def _match_heights(
     points: np.ndarray, footprints: np.ndarray, areas_m2: list[float], projected: np.ndarray
-) -> dict[int, int]:
-    """Posição do edifício → polígono GBA (pelo centroide ou, sem ele, pela maior sobreposição)."""
+) -> tuple[dict[int, int], dict[int, int]]:
+    """Posição do edifício → polígono GBA, pelo centroide e (separado) pela maior sobreposição."""
     tree = shapely.STRtree(projected)
-    matched: dict[int, int] = {}
+    by_centroid: dict[int, int] = {}
     for position, polygon in zip(*tree.query(points, predicate="within"), strict=True):
-        matched.setdefault(int(position), int(polygon))
-    rest = [i for i in range(len(points)) if i not in matched]
-    if not rest:
-        return matched
-    boxes_index, polygon_index = tree.query(footprints[rest], predicate="intersects")
+        by_centroid.setdefault(int(position), int(polygon))
+    rest = [i for i in range(len(points)) if i not in by_centroid]
     best: dict[int, tuple[float, int]] = {}
-    for box_position, polygon in zip(boxes_index, polygon_index, strict=True):
-        position = rest[int(box_position)]
-        overlap = footprints[position].intersection(projected[polygon]).area
-        if (
-            overlap >= MIN_OVERLAP_FRACTION * areas_m2[position]
-            and overlap > best.get(position, (0.0, 0))[0]
-        ):
-            best[position] = (overlap, int(polygon))
-    matched.update({position: polygon for position, (_, polygon) in best.items()})
-    return matched
+    if rest:
+        boxes_index, polygon_index = tree.query(footprints[rest], predicate="intersects")
+        for box_position, polygon in zip(boxes_index, polygon_index, strict=True):
+            position = rest[int(box_position)]
+            overlap = footprints[position].intersection(projected[polygon]).area
+            if (
+                overlap >= MIN_OVERLAP_FRACTION * areas_m2[position]
+                and overlap > best.get(position, (0.0, 0))[0]
+            ):
+                best[position] = (overlap, int(polygon))
+    return by_centroid, {position: polygon for position, (_, polygon) in best.items()}
 
 
 def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
@@ -168,7 +167,8 @@ def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
         ],
         dtype=object,
     )
-    assigned: dict[int, float] = {}
+    by_centroid: dict[int, float] = {}
+    by_overlap: dict[int, float] = {}
     for table in tables:
         geometries, heights = _valid_heights(table)
         if not geometries:
@@ -177,8 +177,13 @@ def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
             np.array(geometries, dtype=object),
             lambda coords: np.column_stack(to_m.transform(coords[:, 0], coords[:, 1])),
         )
-        for position, polygon in _match_heights(points, footprints, areas, projected).items():
-            assigned.setdefault(pending[position], float(heights[polygon]))
+        projected = shapely.make_valid(projected)
+        centroid_hits, overlap_hits = _match_heights(points, footprints, areas, projected)
+        for position, polygon in centroid_hits.items():
+            by_centroid.setdefault(pending[position], float(heights[polygon]))
+        for position, polygon in overlap_hits.items():
+            by_overlap.setdefault(pending[position], float(heights[polygon]))
+    assigned = {**by_overlap, **by_centroid}
     for index, height in assigned.items():
         building = buildings[index]
         floors = max(1, round(height / METERS_PER_FLOOR))
@@ -194,8 +199,15 @@ def _read_tiles(
 ) -> tuple[list[pa.Table], list[str]]:
     tables: list[pa.Table] = []
     missing: list[str] = []
+    west, south, east, north = polygon_wgs84.bounds
+    padded = (
+        west - BOUNDARY_MARGIN_DEGREES,
+        south - BOUNDARY_MARGIN_DEGREES,
+        east + BOUNDARY_MARGIN_DEGREES,
+        north + BOUNDARY_MARGIN_DEGREES,
+    )
     for tile in tiles_for_bbox(*polygon_wgs84.bounds):
-        table = read_tile(tile, polygon_wgs84.bounds, filesystem, dataset_path)
+        table = read_tile(tile, padded, filesystem, dataset_path)
         if table is None:
             missing.append(f"{MISSING_PREFIX}{tile}")
         else:

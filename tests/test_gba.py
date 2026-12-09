@@ -238,3 +238,50 @@ def test_overlap_below_the_threshold_is_not_used() -> None:
     building = _shifted_building(0, 10.0, area_m2=4000.0)
     assert gba_source.apply_gba_heights([building], [table]) == 0
     assert building["height_m"] is None
+
+
+def _overlap_fraction_building(fraction: float) -> dict[str, object]:
+    """Edifício cuja pegada (quadrado de igual área) sobrepõe `fraction` do polígono GBA."""
+    polygon_m = polygon_wgs84_to_tm06(box(WEST, SOUTH, WEST + SIZE, SOUTH + SIZE))
+    min_x, min_y, max_x, max_y = polygon_m.bounds
+    side = 10.0
+    building = _obm_building(0, None)
+    # Centroide fora do polígono, à direita; a pegada entra `fraction * side` metros.
+    building["centroid"] = [max_x + side / 2 - fraction * side, (min_y + max_y) / 2]
+    building["footprint_m2"] = side * side
+    return building
+
+
+@pytest.mark.parametrize(("fraction", "expected"), [(0.25, None), (0.35, 9.0)])
+def test_overlap_threshold_is_thirty_percent(fraction: float, expected: float | None) -> None:
+    building = _overlap_fraction_building(fraction)
+    gba_source.apply_gba_heights([building], [pa.Table.from_pylist(_gba_rows([9.0]))])
+    assert building["height_m"] == expected
+
+
+def test_centroid_match_in_a_later_tile_beats_an_overlap_in_an_earlier_one() -> None:
+    building = _overlap_fraction_building(0.5)  # fora do polígono do 1.º tile, mas a sobrepô-lo
+    lon, lat = point_tm06_to_wgs84(*building["centroid"])  # type: ignore[misc]
+    around = box(lon - 0.0001, lat - 0.0001, lon + 0.0001, lat + 0.0001)
+    later = _gba_rows([30.0])[0] | {"geometry": shapely.to_wkb(around)}
+    first = pa.Table.from_pylist(_gba_rows([9.0]))
+    assert gba_source.apply_gba_heights([building], [first, pa.Table.from_pylist([later])]) == 1
+    assert building["height_m"] == 30.0
+
+
+def test_invalid_gba_polygons_do_not_abort_the_assignment() -> None:
+    bowtie = shapely.Polygon(
+        [(WEST, SOUTH), (WEST + SIZE, SOUTH + SIZE), (WEST + SIZE, SOUTH), (WEST, SOUTH + SIZE)]
+    )
+    row = _gba_rows([9.0])[0] | {"geometry": shapely.to_wkb(bowtie)}
+    building = _obm_building(0, None)
+    gba_source.apply_gba_heights([building], [pa.Table.from_pylist([row])])
+    assert building["height_source"] in (None, "gba_estimate")  # não lança
+
+
+def test_reads_gba_rows_just_outside_the_area(tmp_path: Path) -> None:
+    _write(tmp_path, _gba_rows([9.0, 12.0]))
+    inner = box(WEST + SIZE + 0.0001, SOUTH, WEST + 0.0004, SOUTH + SIZE)  # entre os dois polígonos
+    tables, missing = gba_source._read_tiles(inner, pafs.LocalFileSystem(), str(tmp_path))
+    assert missing == []
+    assert tables[0].num_rows == 2
