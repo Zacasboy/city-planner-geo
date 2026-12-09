@@ -209,3 +209,32 @@ def test_obm_failure_still_propagates(tmp_path: Path, monkeypatch: pytest.Monkey
         gba_source.fetch_buildings_with_heights(
             polygon, polygon_wgs84_to_tm06(polygon), pafs.LocalFileSystem(), str(tmp_path)
         )
+
+
+def _shifted_building(index: int, east_m: float, area_m2: float = 100.0) -> dict[str, object]:
+    building = _obm_building(index, None)
+    building["centroid"] = [building["centroid"][0] + east_m, building["centroid"][1]]  # type: ignore[index]
+    building["footprint_m2"] = area_m2
+    return building
+
+
+def test_height_comes_from_the_largest_overlap_when_the_centroid_misses() -> None:
+    # Polígonos GBA com ~17 m de largura; o centroide desloca-se 14 m para leste: fica fora.
+    table = pa.Table.from_pylist(_gba_rows([9.0, 30.0]))
+    on_edge = _shifted_building(0, 10.0)
+    assert not shapely.within(
+        shapely.points(on_edge["centroid"]),  # type: ignore[arg-type]
+        polygon_wgs84_to_tm06(box(WEST, SOUTH, WEST + SIZE, SOUTH + SIZE)),
+    )
+    buildings = [on_edge]
+    assert gba_source.apply_gba_heights(buildings, [table]) == 1
+    assert buildings[0]["height_m"] == 9.0
+    assert buildings[0]["height_source"] == "gba_estimate"
+
+
+def test_overlap_below_the_threshold_is_not_used() -> None:
+    table = pa.Table.from_pylist(_gba_rows([9.0]))
+    # Pegada grande que só toca ~5 % do polígono: não é o mesmo edifício.
+    building = _shifted_building(0, 10.0, area_m2=4000.0)
+    assert gba_source.apply_gba_heights([building], [table]) == 0
+    assert building["height_m"] is None

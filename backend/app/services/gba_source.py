@@ -6,7 +6,8 @@ geometria, ``height`` em metros (-999 = sem dados) e ``bbox``. As alturas são e
 modelo de deep learning, não medições: ficam sempre identificadas como tal.
 
 Cada edifício do OpenBuildingMap sem altura recebe a altura do polígono do GBA que contém o
-seu centroide.
+seu centroide; se nenhum o contiver (os dois conjuntos nunca coincidem ao metro), recebe a do
+polígono que mais se sobrepõe à sua pegada, desde que a sobreposição seja relevante.
 """
 
 import logging
@@ -39,6 +40,7 @@ TILE_DEGREES = 5
 COLUMNS = ["geometry", "height", "bbox"]
 NO_DATA_HEIGHT = -999.0
 METERS_PER_FLOOR = 3.0
+MIN_OVERLAP_FRACTION = 0.3
 HEIGHT_SOURCE_OBM = "obm"
 HEIGHT_SOURCE_GBA = "gba_estimate"
 MISSING_PREFIX = "gba:"
@@ -115,10 +117,37 @@ def _valid_heights(table: pa.Table) -> tuple[list[Any], np.ndarray]:
     return list(geometries[keep]), heights[keep]
 
 
-def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
-    """Preenche a altura dos edifícios sem ela com a do polígono GBA que contém o centroide.
+def _match_heights(
+    points: np.ndarray, footprints: np.ndarray, areas_m2: list[float], projected: np.ndarray
+) -> dict[int, int]:
+    """Posição do edifício → polígono GBA (pelo centroide ou, sem ele, pela maior sobreposição)."""
+    tree = shapely.STRtree(projected)
+    matched: dict[int, int] = {}
+    for position, polygon in zip(*tree.query(points, predicate="within"), strict=True):
+        matched.setdefault(int(position), int(polygon))
+    rest = [i for i in range(len(points)) if i not in matched]
+    if not rest:
+        return matched
+    boxes_index, polygon_index = tree.query(footprints[rest], predicate="intersects")
+    best: dict[int, tuple[float, int]] = {}
+    for box_position, polygon in zip(boxes_index, polygon_index, strict=True):
+        position = rest[int(box_position)]
+        overlap = footprints[position].intersection(projected[polygon]).area
+        if (
+            overlap >= MIN_OVERLAP_FRACTION * areas_m2[position]
+            and overlap > best.get(position, (0.0, 0))[0]
+        ):
+            best[position] = (overlap, int(polygon))
+    matched.update({position: polygon for position, (_, polygon) in best.items()})
+    return matched
 
-    As alturas do OpenBuildingMap nunca são substituídas. Altera ``buildings`` no local.
+
+def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
+    """Preenche a altura dos edifícios sem ela com a do polígono GBA que os cobre.
+
+    Primeiro tenta o polígono que contém o centroide; sem ele, o de maior sobreposição com uma
+    pegada aproximada (quadrado com a mesma área, centrado no centroide). As alturas do
+    OpenBuildingMap nunca são substituídas. Altera ``buildings`` no local.
 
     Returns:
         O número de edifícios que ganharam uma altura estimada.
@@ -129,7 +158,16 @@ def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
     if not pending:
         return 0
     to_m = Transformer.from_crs(WGS84_EPSG, TM06_EPSG, always_xy=True)
-    points = shapely.points([buildings[i]["centroid"] for i in pending])
+    centroids = [buildings[i]["centroid"] for i in pending]
+    areas = [float(buildings[i]["footprint_m2"]) for i in pending]
+    points = shapely.points(centroids)
+    footprints = np.array(
+        [
+            shapely.box(x - side / 2, y - side / 2, x + side / 2, y + side / 2)
+            for (x, y), side in zip(centroids, (math.sqrt(a) for a in areas), strict=True)
+        ],
+        dtype=object,
+    )
     assigned: dict[int, float] = {}
     for table in tables:
         geometries, heights = _valid_heights(table)
@@ -139,9 +177,8 @@ def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
             np.array(geometries, dtype=object),
             lambda coords: np.column_stack(to_m.transform(coords[:, 0], coords[:, 1])),
         )
-        point_index, polygon_index = shapely.STRtree(projected).query(points, predicate="within")
-        for position, polygon in zip(point_index, polygon_index, strict=True):
-            assigned.setdefault(pending[int(position)], float(heights[polygon]))
+        for position, polygon in _match_heights(points, footprints, areas, projected).items():
+            assigned.setdefault(pending[position], float(heights[polygon]))
     for index, height in assigned.items():
         building = buildings[index]
         floors = max(1, round(height / METERS_PER_FLOOR))
