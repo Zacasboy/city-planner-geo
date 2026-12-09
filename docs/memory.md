@@ -116,11 +116,12 @@
 - **D37** T2.3 (2026-11-10): catálogo de materiais com carbono do ÖKOBAUDAT 2024-II (CSV descarregado pelo utilizador; o site é inacessível ao assistente). Rejeitados ICE v5 (só educativo), EC3 (API sem produção) e ECO Portal (aprovação). Sem custos por omissão (não há fonte aberta; INE/IMPIC só índices) e sem durabilidade (sem fonte). Ordenação por GWP fóssil por omissão porque o biogénico da madeira é negativo. Por confirmar: página "Data Policy" do ÖKOBAUDAT antes de uso comercial
 - **D38** T2.4 (2026-11-10): `POST /bim/quantities` com IfcOpenShell (LGPL). Declarado primeiro, geometria como alternativa para o volume, com a origem de cada valor à vista. Corpo bruto (sem multipart, evita dependência nova), limite 25 MB. LivingBIM (um edifício, multi-GB, licença por confirmar) e IFC-Bench (modelos com licenças mistas, benchmark de Q&A) descartados como fonte. Por fazer: testar com um IFC real; página no frontend; ligar as quantidades ao catálogo ÖKOBAUDAT
 - **D39** T2.4 com IFC real (2026-11-16): `Building-Architecture.ifc` (buildingSMART). Declarado = geometria (razão 1,000) em 7 elementos. Proxies virtuais inflacionavam o total (180,9 m³ contra ≈30 m³): ficam fora do total por omissão (`include_proxies`). Agregados (telhado) não contam como sem volume. Chaminé sem geometria calculável: por investigar
+- **D40** Angola como segundo território-alvo (decisão do utilizador, 2026-10-13; auditoria reconstruída em 2026-12-09 sobre o `develop` atual, substitui o PR #11). Fontes globais como contexto (ESA WorldCover 76,7% de exatidão global, Hansen GFC-2024-v1.12, Copernicus DEM, um modelo de superfície), GBIF só regional, CRS local por fuso UTM. Floresta de Angola **nunca** apresentada como informação oficial. Decisões P6–P10 por aprovar; nada alterado no PRD, na arquitetura nem nas Rules
 
 **Pendente**
 - Verificar o login com o Supabase real (`iss`/`aud`); limite de pedidos (`slowapi`) por decidir
 - Painel florestal com dados reais; relatório PDF com contexto ecológico
-- Estrutural: falta validar com o TimoDS e suportar perfis IPE/HEA/HEB; licença DGT; PROF; T0.6; PR #11 (Angola) e decisões P6–P10 por aprovar
+- Estrutural: falta validar com o TimoDS e suportar perfis IPE/HEA/HEB; licença DGT; PROF; T0.6; auditoria de Angola (T0.5b, `docs/angola-audit-v2`) e decisões P6–P10 por aprovar
 
 **Próximo passo:** verificar o relatório PDF e o Sentry em staging
 - Última alteração: 2026-11-01 (fim do dia)
@@ -174,6 +175,7 @@
 | R10 | Licença da camada "Regime florestal" por confirmar | Média | Médio | Bloqueio da T1.5: confirmar com ICNF/DGT antes de redistribuir |
 | R11 | Cálculo estrutural simplificado pode ser lido como dimensionamento | Média | Alto | Aviso obrigatório; FEM de Timoshenko validado com o TimoDS (flexão); torção não suportada |
 | R12 | Sem limite de pedidos nas rotas autenticadas | Média | Médio | Avaliar `slowapi` (nova dependência) |
+| R13 | Dados oficiais de Angola (floresta, cartografia) podem não existir em formato digital aberto | Alta | Médio | Fontes globais abertas com avisos nos relatórios; email ao IDF |
 
 ## 6.7 Modelo de entrada diária (copiar)
 

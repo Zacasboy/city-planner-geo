@@ -4,6 +4,7 @@
 **Método:** consulta a documentação oficial e a registos públicos. Os endpoints **não** foram
 testados a partir do ambiente de desenvolvimento (sem acesso de rede a esses domínios): os testes
 ao vivo estão na secção 6 e devem ser corridos na máquina do utilizador.
+**Estrutura:** Parte I (secções 1–8) = Portugal. Parte II (secções 9–16) = Angola, segundo território-alvo.
 **Legenda:** ✅ confirmado em fonte oficial · ⚠️ confirmado só em fonte de terceiros · ❓ não confirmado
 
 ## 1. Resumo
@@ -215,3 +216,129 @@ curl -s "$BASE/1562/query?where=1%3D1&returnCountOnly=true&f=json"; echo
 - [x] Id e campos da camada florestal; conteúdo da coleção `0` da DGT
 - [x] Testes ao vivo (GBIF e regime florestal)
 - [x] Licença dos 15 datasets restantes do The Well: dispensada (P2 aprovada)
+
+# Parte II: Angola (segunda ronda da auditoria)
+
+**Data:** 2026-10-13, revista em 2026-12-09 | **Método:** documentação oficial e registos públicos; nada foi testado ao vivo a partir do ambiente de desenvolvimento
+(secção 14 tem os testes para correr no Mac). A revisão de 2026-12-09 confirmou por pesquisa a versão atual do Hansen, a exatidão oficial do WorldCover, o EPSG de Angola e a atividade do IDF; os pontos que continuam por confirmar estão na secção 16.
+
+## 9. Âmbito
+
+Angola é um **segundo território-alvo**; Portugal continua (decisão do utilizador, 2026-10-13). Consequências:
+
+- Tudo o que a Parte I diz sobre floresta (DGT, camada 1562, ICNF) e sobre Lisboa **não se aplica a Angola**.
+- Independentes do território: TimoDS (estrutural), GBIF (API global), Supabase, CI.
+- Relevo (altitude, declive) não tinha fonte na Parte I: passa a ser auditado para os dois territórios.
+
+| Fonte | Uso | Licença | Estado para Angola |
+|-------|-----|---------|--------------------|
+| IDF (autoridade florestal) | Cartografia florestal oficial | ❓ | ❓ Email redigido; sem resposta |
+| ESA WorldCover 10 m (2020, 2021) | Cobertura do solo, incl. *tree cover* | CC BY 4.0 | ⚠️ Utilizável como contexto; exatidão em Angola não validada |
+| Hansen Global Forest Change (v1.12, 2000–2024) | Cobertura arbórea e perda anual | CC BY 4.0 | ⚠️ Utilizável como contexto; não é regime florestal |
+| Copernicus DEM GLO-30 | Altitude, declive, exposição | Licença gratuita com atribuição | ⚠️ É modelo de **superfície**, não de terreno; tiles de Angola por confirmar |
+| GBIF | Biodiversidade | Por registo | ⚠️ Dados esparsos e grosseiros; ver secção 12 |
+
+## 10. Floresta e cobertura do solo
+
+**IDF (fonte oficial, por confirmar)**
+- O Instituto de Desenvolvimento Florestal é a entidade pública do setor florestal, com um Departamento de Inventário e Maneio Florestal ✅
+  (Decreto Presidencial 5/14, de 7 de janeiro; regulamento interno no Decreto Executivo 535/15). Em 2026 continua ativo (notícias sobre restauro florestal no Huambo) ⚠️.
+  O ministério de tutela aparece hoje como "Ministério da Agricultura e Florestas" em publicações oficiais ⚠️: confirmar a designação e o contacto atuais antes de escrever ao IDF.
+- O primeiro Inventário Florestal Nacional pós-independência divulgou resultados preliminares em 2017: 199 de 591 unidades de amostragem
+  e cerca de 60 milhões de hectares de cobertura florestal ⚠️ (notícia). Se existe cartografia digital completa e acessível ❓.
+- Email ao IDF redigido (existência, formato, licença, procedimento); **por enviar e sem resposta**.
+
+**ESA WorldCover**
+- 10 m, edições 2020 (v100) e 2021 (v200), 11 classes, **CC BY 4.0**, Cloud Optimized GeoTIFF em EPSG:4326, tiles de 3×3°,
+  bucket S3 `esa-worldcover` (eu-central-1), sem conta ✅.
+- Não comparar 2020 e 2021 para deteção de mudança: algoritmos diferentes ✅.
+- Exatidão global de **76,7%** na versão 2021 (v200), validada de forma independente (Wageningen e IIASA) ✅ (página oficial da ESA). **Não validada para Angola** ❓:
+  a literatura aponta imprecisões substanciais dos mapas globais de cobertura do solo em África ⚠️, e a distinção entre árvores, arbustos e savana (miombo) é o ponto fraco provável.
+- Atribuição obrigatória: "© ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium" ✅.
+
+**Hansen Global Forest Change (UMD/GLAD)**
+- ~30 m. Cobertura de copado em 2000 ("vegetação com mais de 5 m", pode ser floresta natural ou plantação), perda anual e ganho 2000–2012. **CC BY 4.0** ✅.
+- A versão atual é a **GFC-2024-v1.12** (2000–2024) ✅ (catálogo do Earth Engine). Os rasters também são distribuídos fora do Earth Engine, em `storage.googleapis.com/earthenginepartners-hansen/GFC-2024-v1.12/` ⚠️ (indicado por terceiros; confirmar o acesso).
+- "Perda" **não é desflorestação**, e a cobertura atual **não** se obtém subtraindo a perda à de 2000 ✅ (aviso do Global Forest Watch).
+- Atribuição: "Source: Hansen/UMD/Google/USGS/NASA" ✅.
+
+**Uso recomendado:** indicadores de contexto (cobertura arbórea, proximidade a vegetação densa). **Nunca** delimitação de reservas, regime ou
+licenciamento. Os relatórios para Angola devem dizer que a fonte é global, a resolução e a exatidão, e que não é informação oficial.
+
+## 11. Relevo (aplica-se também a Portugal)
+
+- **Copernicus DEM GLO-30** (30 m) e **GLO-90** (90 m): licença **gratuita** para o público ✅. Quando os dados são adaptados, a licença exige um
+  aviso de atribuição ("produced using Copernicus WorldDEM-30 © DLR e.V. …", texto completo na licença) ✅.
+- É um **modelo digital de superfície (DSM)**: inclui edifícios, infraestruturas e vegetação ✅. Em zonas florestais a "altitude" inclui o copado, por isso
+  o declive e a altitude calculados podem não representar o terreno. **Os relatórios têm de o dizer.**
+- Acesso: buckets S3 `copernicus-dem-30m` (GLO-30 Public) e `copernicus-dem-90m`, COG, sem conta, edição de 2021 ✅. A Digital Earth Africa
+  mantém uma cópia sobre África ✅.
+- O GLO-30 Public pode não ter todos os tiles: alguns países ficaram de fora ❓. Angola não está entre os casos mencionados nas fontes que li,
+  mas é preciso confirmar com os tiles reais (secção 14).
+
+## 12. GBIF em Angola
+
+- Existem registos de Angola, mas de natureza muito diferente dos de Lisboa (secção 2): em Lisboa, 19 965 ocorrências num polígono de ~3,8 km².
+- Exemplos de datasets sobre Angola ✅: cerca de **10 mil** registos bibliográficos de mamíferos, atribuídos a **quadrículas de 1/4 de grau**
+  (~25 km), compilados a partir de expedições do século XX e de museus; cerca de 4 mil registos de biodiversidade aquática.
+- Consequência: consultas por polígono de ≤ 1 km² devolvem **poucos ou nenhuns registos**, e os que devolvem podem ter coordenadas grosseiras.
+  Usar o filtro `coordinateUncertaintyInMeters` e uma consulta **regional** (polígono ampliado), apresentada como "registos na região", **nunca** como inventário local.
+- Total de registos de Angola ❓ (por obter, secção 14). A regra de licenças (só CC0 e CC BY 4.0) mantém-se.
+
+## 13. Sistema de coordenadas
+
+- Datum histórico **Camacupa 1948** (EPSG:4220, elipsoide Clarke 1880 RGS), com UTM 32S (EPSG:22032, a oeste de 12°E) e UTM 33S (EPSG:22033, 12°–18°E, âmbito de topografia e cartografia) ✅.
+  O fuso 34S (18°–24°E, a leste) ❓: não confirmado nesta pesquisa.
+- `WGS 84 / UTM zone 32S` (EPSG:32732) tem Angola como área de uso ✅.
+- Um documento IOGP/ANPG (junho de 2023) refere a adoção do **RSAO13** como datum geodésico de toda a cartografia topográfica de Angola, com uma rede de 18 estações de referência (CORS) ✅.
+  A projeção da cartografia nacional ❓ (a menção a uma Lambert cónica conforme ficou por confirmar). O EPSG assume o RSAO13 coincidente com o WGS 84 dentro da exatidão da transformação ✅.
+  Existem várias transformações Camacupa 1948 → RSAO13 do EPSG, cada uma com a sua área de uso (por exemplo, blocos offshore) ✅: não há uma única transformação nacional.
+- **Proposta para a regra R1:** API sempre em WGS 84; cálculos locais em Portugal em EPSG:3763 e em Angola em WGS 84 / UTM do fuso do
+  **centroide** da área (32S, 33S ou 34S). Entregáveis oficiais ou cadastrais podem exigir RSAO13/Camacupa: **[VERIFICAR]** com topógrafos locais.
+
+## 14. Testes ao vivo para Angola (correr no Mac)
+
+Compatível com zsh (sem comentários `#` na colagem). Trocar o email. Uma lista **vazia** nos dois últimos testes provavelmente indica prefixo errado, não falta de cobertura.
+
+```bash
+EMAIL="o-seu-email@exemplo.com"
+LUANDA="POLYGON((13.22%20-8.85,13.24%20-8.85,13.24%20-8.83,13.22%20-8.83,13.22%20-8.85))"
+REGIAO="POLYGON((13.00%20-9.10,13.50%20-9.10,13.50%20-8.60,13.00%20-8.60,13.00%20-9.10))"
+
+echo "--- GBIF: total em Angola com coordenadas ---"
+curl -s -A "city-planner-geo (contacto: $EMAIL)" "https://api.gbif.org/v1/occurrence/search?country=AO&hasCoordinate=true&limit=0" | head -c 200; echo
+
+echo "--- GBIF: poligono pequeno em Luanda (~5 km2) ---"
+curl -s -A "city-planner-geo (contacto: $EMAIL)" "https://api.gbif.org/v1/occurrence/search?geometry=$LUANDA&hasCoordinate=true&limit=0" | head -c 200; echo
+
+echo "--- GBIF: regiao de Luanda (~55 x 55 km) ---"
+curl -s -A "city-planner-geo (contacto: $EMAIL)" "https://api.gbif.org/v1/occurrence/search?geometry=$REGIAO&hasCoordinate=true&limit=0" | head -c 200; echo
+
+echo "--- GBIF: regiao com incerteza de coordenadas ate 1000 m ---"
+curl -s -A "city-planner-geo (contacto: $EMAIL)" "https://api.gbif.org/v1/occurrence/search?geometry=$REGIAO&hasCoordinate=true&coordinateUncertaintyInMeters=0,1000&limit=0" | head -c 200; echo
+
+echo "--- DEM: tile de Luanda ---"
+curl -s "https://copernicus-dem-30m.s3.amazonaws.com/?list-type=2&prefix=Copernicus_DSM_COG_10_S09_00_E013&max-keys=3" | head -c 600; echo
+
+echo "--- WorldCover: tile de Luanda ---"
+curl -s "https://esa-worldcover.s3.eu-central-1.amazonaws.com/?list-type=2&prefix=v200/2021/map/ESA_WorldCover_10m_2021_v200_S09E012&max-keys=3" | head -c 600; echo
+```
+
+## 15. Decisões propostas (por aprovar; PRD, arquitetura, Rules e Tasks não foram alterados)
+
+| # | Proposta | Documentos afetados |
+|---|----------|---------------------|
+| P6 | **Território** como conceito do sistema (PT, AO), com configuração por território: CRS local, fontes por camada e idioma | PRD (1.1, 1.8, F1, F2), System_Architecture, Rules (R1), Tasks (T1.3, T1.5) |
+| P7 | **Faseamento:** o MVP fica só com Portugal; Angola entra em v1.0 com fontes globais, mais dados do IDF se existirem | PRD (1.8, 1.10), Tasks |
+| P8 | **Relevo** como nova capacidade (altitude, declive, exposição) a partir do Copernicus DEM, para os dois territórios, com aviso de que é um modelo de superfície | PRD (nova feature), System_Architecture, Tasks |
+| P9 | **Floresta em Angola** por indicadores de contexto (WorldCover e Hansen), com aviso de que não é fonte oficial; os dados do IDF substituem ou complementam se existirem | PRD (F2), Tasks |
+| P10 | **GBIF em Angola:** consultas regionais com filtro de incerteza de coordenadas, nunca apresentadas como inventário local | PRD (F2), Rules (R2), Tasks (T1.4) |
+
+## 16. Pontos em aberto (Angola)
+
+- [ ] Enviar o email ao IDF e registar a resposta (existência de dados, formato, licença, procedimento). Confirmar antes a designação do ministério de tutela e o contacto atuais
+- [ ] Testes ao vivo da secção 14 (cobertura de tiles de DEM e WorldCover, contagens do GBIF)
+- [ ] Exatidão do ESA WorldCover **em Angola** (savana e miombo); a exatidão global é 76,7%
+- [x] Versão mais recente do Hansen: GFC-2024-v1.12 (revisão de 2026-12-09); falta confirmar o acesso aos rasters fora do Earth Engine
+- [ ] Fuso 34S e prática local de coordenadas (RSAO13, Camacupa); projeção da cartografia nacional
+- [ ] Outras fontes oficiais angolanas (cartografia nacional, áreas de conservação): **não pesquisadas**
