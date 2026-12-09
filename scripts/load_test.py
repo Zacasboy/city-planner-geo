@@ -1,0 +1,178 @@
+"""Teste de carga do backend (T2.8): N utilizadores simultâneos a usar a API durante X segundos.
+
+Uso:
+    LOAD_TOKEN=<JWT de um utilizador de teste> poetry run python scripts/load_test.py URL \
+        --users 50 --duration 60
+O token vem do ambiente para não ficar no histórico do terminal. Cada utilizador escolhe, em
+ciclo, um cenário (saúde, catálogo de materiais, viga, morfologia com dados simulados) e espera
+um tempo de reflexão. Termina com código 1 se a taxa de erros ou o p95 passarem os limites.
+Não usa dados reais (morfologia em modo `mock`), por isso não carrega serviços externos.
+Num serviço no plano gratuito, o primeiro pedido pode demorar (arranque a frio).
+"""
+
+import argparse
+import asyncio
+import os
+import random
+import statistics
+import sys
+import time
+from dataclasses import dataclass, field
+from typing import Any
+
+import httpx
+
+DEFAULT_USERS = 50
+DEFAULT_DURATION_S = 60
+DEFAULT_THINK_S = 1.0
+REQUEST_TIMEOUT_S = 60.0
+MAX_ERROR_RATE = 0.01
+MAX_P95_S = 3.0
+P95 = 0.95
+P50 = 0.50
+BEAM = {
+    "length": 5.0,
+    "width": 0.3,
+    "height": 0.5,
+    "youngs_modulus": 200e9,
+    "density": 7850,
+    "yield_stress": 250e6,
+    "include_self_weight": False,
+    "include_shear_deformation": False,
+    "point_loads": [{"position": 2.5, "magnitude": 10_000.0}],
+    "supports": [{"position": 0.0, "type": "pin"}, {"position": 5.0, "type": "roller"}],
+}
+AREA = {
+    "type": "Feature",
+    "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+            [[-9.14, 38.72], [-9.14, 38.725], [-9.135, 38.725], [-9.135, 38.72], [-9.14, 38.72]]
+        ],
+    },
+    "properties": {},
+}
+# (nome, método, caminho, corpo/params, peso)
+SCENARIOS: tuple[tuple[str, str, str, dict[str, Any], int], ...] = (
+    ("health", "GET", "/health", {}, 2),
+    ("materials", "GET", "/materials/suggest", {"params": {"category": "structural"}}, 3),
+    ("beam", "POST", "/structural/beam", {"json": BEAM}, 3),
+    (
+        "morphology_mock",
+        "POST",
+        "/morphology/analyze",
+        {"json": {"geojson": AREA, "data_source": "mock", "include_footprints": True}},
+        2,
+    ),
+)
+
+
+@dataclass
+class Stats:
+    """Tempos de resposta (s) e erros de um cenário."""
+
+    times: list[float] = field(default_factory=list)
+    errors: int = 0
+
+
+def percentile(values: list[float], fraction: float) -> float:
+    """Percentil pelo método do posto mais próximo (0 para uma lista vazia)."""
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, int(fraction * len(ordered)))]
+
+
+async def _user(
+    client: httpx.AsyncClient,
+    stop_at: float,
+    think_s: float,
+    results: dict[str, Stats],
+    rng: random.Random,
+) -> None:
+    names = [scenario[0] for scenario in SCENARIOS]
+    weights = [scenario[4] for scenario in SCENARIOS]
+    while time.monotonic() < stop_at:
+        name, method, path, kwargs, _weight = SCENARIOS[names.index(rng.choices(names, weights)[0])]
+        started = time.monotonic()
+        try:
+            response = await client.request(method, path, **kwargs)
+            failed = response.status_code != httpx.codes.OK
+        except httpx.HTTPError:
+            failed = True
+        elapsed = time.monotonic() - started
+        stats = results[name]
+        stats.times.append(elapsed)
+        stats.errors += int(failed)
+        await asyncio.sleep(rng.uniform(0.5, 1.5) * think_s)
+
+
+async def run_load(
+    client: httpx.AsyncClient, users: int, duration_s: float, think_s: float, seed: int = 0
+) -> dict[str, Stats]:
+    """Corre os utilizadores em paralelo e devolve as estatísticas por cenário."""
+    results = {scenario[0]: Stats() for scenario in SCENARIOS}
+    stop_at = time.monotonic() + duration_s
+    await asyncio.gather(
+        *(
+            _user(client, stop_at, think_s, results, random.Random(seed + index))  # noqa: S311
+            for index in range(users)
+        )
+    )
+    return results
+
+
+def report(results: dict[str, Stats], duration_s: float) -> tuple[str, bool]:
+    """Tabela de resultados e se passou os limites (erros <= 1 %, p95 <= 3 s por cenário)."""
+    lines = [f"{'scenario':18}{'n':>7}{'err':>6}{'p50 s':>8}{'p95 s':>8}{'max s':>8}"]
+    total = errors = 0
+    passed = True
+    for name, stats in results.items():
+        p95 = percentile(stats.times, P95)
+        lines.append(
+            f"{name:18}{len(stats.times):>7}{stats.errors:>6}"
+            f"{percentile(stats.times, P50):>8.3f}{p95:>8.3f}{max(stats.times, default=0):>8.3f}"
+        )
+        total += len(stats.times)
+        errors += stats.errors
+        passed = passed and p95 <= MAX_P95_S
+    rate = errors / total if total else 1.0
+    passed = passed and rate <= MAX_ERROR_RATE and total > 0
+    mean = statistics.fmean(t for s in results.values() for t in s.times) if total else 0.0
+    lines.append(
+        f"total {total} requests, {total / duration_s:.1f} req/s, mean {mean:.3f} s, "
+        f"errors {rate:.2%} -> {'PASS' if passed else 'FAIL'}"
+    )
+    return "\n".join(lines), passed
+
+
+def main() -> None:
+    """Lê os argumentos, corre o teste e termina com código 1 se falhar os limites."""
+    parser = argparse.ArgumentParser(description="Teste de carga do backend")
+    parser.add_argument("url")
+    parser.add_argument("--users", type=int, default=DEFAULT_USERS)
+    parser.add_argument("--duration", type=float, default=DEFAULT_DURATION_S)
+    parser.add_argument("--think", type=float, default=DEFAULT_THINK_S)
+    args = parser.parse_args()
+    token = os.environ.get("LOAD_TOKEN")
+    if not token:
+        sys.stderr.write("Defina LOAD_TOKEN com o JWT de um utilizador de teste.\n")
+        sys.exit(2)
+
+    async def go() -> dict[str, Stats]:
+        limits = httpx.Limits(max_connections=args.users * 2)
+        async with httpx.AsyncClient(
+            base_url=args.url.rstrip("/"),
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=REQUEST_TIMEOUT_S,
+            limits=limits,
+        ) as client:
+            return await run_load(client, args.users, args.duration, args.think)
+
+    text, passed = report(asyncio.run(go()), args.duration)
+    sys.stdout.write(text + "\n")
+    sys.exit(0 if passed else 1)
+
+
+if __name__ == "__main__":
+    main()
