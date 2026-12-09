@@ -7,9 +7,9 @@ T2.1: edifícios do OpenBuildingMap (ODbL), alturas em falta estimadas pelo Glob
 import asyncio
 import hashlib
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, TypeVar
 
 from cachetools import TTLCache
 from fastapi import HTTPException, status
@@ -17,18 +17,30 @@ from shapely.geometry import Polygon
 
 from backend.app.services import gba_source
 from backend.app.services import morphology_metrics as metrics
-from backend.app.services.geo_utils import point_tm06_to_wgs84, polygon_wgs84_to_tm06
+from backend.app.services.geo_utils import (
+    point_tm06_to_wgs84,
+    polygon_tm06_to_wgs84,
+    polygon_wgs84_to_tm06,
+)
+from backend.app.services.morphology_context import (
+    ContextComparison,
+    ContextRequest,
+    build_comparison,
+)
 from backend.app.services.morphology_data import (
     Building,
     extract_polygon,
     generate_mock_buildings,
     is_valid_geojson,
 )
+from backend.app.services.morphology_footprints import build_footprints
 from backend.app.services.morphology_models import MorphologyRequest, MorphologyResponse
 from backend.app.services.morphology_typology import classify_typology
 from backend.app.services.obm_source import ATTRIBUTION, BuildingSourceError
 
-__all__ = ["MorphologyRequest", "MorphologyResponse", "MorphologyService"]
+__all__ = ["ContextRequest", "MorphologyRequest", "MorphologyResponse", "MorphologyService"]
+
+T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +98,55 @@ def _estimated_height_details(
     }
 
 
+def _parse_area(geojson: dict[str, Any]) -> tuple[Polygon, Polygon]:
+    """Valida o GeoJSON e devolve a área em WGS84 e em PT-TM06."""
+    if not is_valid_geojson(geojson):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid GeoJSON provided"
+        )
+    polygon = extract_polygon(geojson)
+    if polygon is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not extract valid polygon from GeoJSON",
+        )
+    try:
+        return polygon, polygon_wgs84_to_tm06(polygon)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+def _ring_around(polygon_m: Polygon, buffer_m: float) -> Polygon:
+    """Faixa de ``buffer_m`` metros à volta da área (a maior parte, se houver várias)."""
+    ring = polygon_m.buffer(buffer_m).difference(polygon_m)
+    parts = [g for g in getattr(ring, "geoms", [ring]) if isinstance(g, Polygon)]
+    return max(parts, key=lambda g: g.area)
+
+
+async def _with_error_mapping(work: Awaitable[T]) -> T:
+    """Traduz os erros das fontes de dados em respostas HTTP."""
+    try:
+        return await work
+    except HTTPException:
+        raise
+    except BuildingSourceError as e:
+        logger.error("Building source failed: %s", e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Building data source unavailable",
+        ) from e
+    except TimeoutError as e:
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail="Building data source timed out"
+        ) from e
+    except Exception as e:
+        logger.error("Morphology analysis failed: %s", e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Morphology analysis failed: {e}",
+        ) from e
+
+
 class MorphologyService:
     """Análise de morfologia com edifícios reais do OpenBuildingMap (ou simulados, em dev)."""
 
@@ -108,43 +169,34 @@ class MorphologyService:
         Raises:
             HTTPException: 400 se o GeoJSON for inválido, 500 se a análise falhar.
         """
-        try:
-            if not is_valid_geojson(request.geojson):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid GeoJSON provided"
-                )
-            polygon = extract_polygon(request.geojson)
-            if polygon is None:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Could not extract valid polygon from GeoJSON",
-                )
-            try:
-                polygon_m = polygon_wgs84_to_tm06(polygon)
-            except ValueError as exc:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-                ) from exc
-            return await self._analyze_polygon(polygon, polygon_m, request)
-        except HTTPException:
-            raise
-        except BuildingSourceError as e:
-            logger.error("Building source failed: %s", e, exc_info=True)
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Building data source unavailable",
-            ) from e
-        except TimeoutError as e:
-            raise HTTPException(
-                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
-                detail="Building data source timed out",
-            ) from e
-        except Exception as e:
-            logger.error("Morphology analysis failed: %s", e, exc_info=True)
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Morphology analysis failed: {e}",
-            ) from e
+        polygon, polygon_m = _parse_area(request.geojson)
+        return await _with_error_mapping(self._analyze_polygon(polygon, polygon_m, request))
+
+    async def compare_with_surroundings(self, request: ContextRequest) -> ContextComparison:
+        """Compara uma área com a faixa que a rodeia, medida com os mesmos dados.
+
+        Args:
+            request: GeoJSON da área e largura da faixa envolvente.
+
+        Returns:
+            As métricas da área e da envolvente lado a lado.
+
+        Raises:
+            HTTPException: 400 se o GeoJSON for inválido ou a faixa for grande demais.
+        """
+        polygon, polygon_m = _parse_area(request.geojson)
+        ring_m = _ring_around(polygon_m, request.buffer_m)
+        ring = polygon_tm06_to_wgs84(ring_m)
+        morphology_request = MorphologyRequest(
+            geojson=request.geojson, data_source=request.data_source, include_detailed_metrics=False
+        )
+
+        async def both() -> ContextComparison:
+            area = await self._analyze_polygon(polygon, polygon_m, morphology_request)
+            context = await self._analyze_polygon(ring, ring_m, morphology_request)
+            return build_comparison(area, context, request.buffer_m)
+
+        return await _with_error_mapping(both())
 
     async def _load_buildings(
         self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest
@@ -204,7 +256,16 @@ class MorphologyService:
             if gba_missing:
                 details["gba_tiles_missing"] = gba_missing
         if request.include_detailed_metrics and buildings:
-            details["building_samples"] = buildings[:SAMPLE_BUILDINGS]
+            details["building_samples"] = [
+                {k: v for k, v in b.items() if k != "footprint_m"}
+                for b in buildings[:SAMPLE_BUILDINGS]
+            ]
+        footprints = None
+        if request.include_footprints:
+            footprints, truncated = build_footprints(buildings)
+            details["footprints_count"] = len(footprints)
+            if truncated:
+                details["footprints_truncated"] = True
 
         occupation = metrics.occupation_metrics(buildings, area_m2)
         height = metrics.height_metrics(with_height)
@@ -225,6 +286,7 @@ class MorphologyService:
                 height,
                 details["height_coverage_percent"],
             ),
+            footprints=footprints,
             data_source_used=_data_source_label(is_mock, estimated),
             analysis_method=MOCK_ANALYSIS_METHOD if is_mock else OBM_ANALYSIS_METHOD,
             details=details,

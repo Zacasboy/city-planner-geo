@@ -33,9 +33,9 @@
 - [x] **T2.2** Tipologia morfológica por regras (`morphology_typology.py`; limiares em `docs/data_sources.md` 5d; campo `typology` da resposta e página Urban Morphology), sobre as métricas já calculadas. O UMCC foi descartado: é um conjunto de imagens para treino de modelos (23 cidades), sem classes; o Urban Taxonomy (ODbL) não cobre Portugal
 - [x] **T2.3** Catálogo de materiais + `GET /materials/suggest` (24 materiais com GWP A1-A3 do ÖKOBAUDAT, licença sem restrições segundo o site; sem custos por omissão, o utilizador indica os seus; sem durabilidade; ver `docs/data_sources.md` 5e). Falta: página no frontend e dashboard (T2.7)
 - [x] **T2.4** Quantidades IFC: `POST /bim/quantities` com IfcOpenShell (LGPL-3.0-or-later); LivingBIM e IFC-Bench **não** usados como fonte (ver `docs/data_sources.md` 5f). Falta: página no frontend e ligação das quantidades ao catálogo de materiais (carbono incorporado)
-- [ ] **T2.5** Fonte para simulações físicas/térmicas: avaliar alternativas (The Well está fora do âmbito, ver `docs/data_sources.md`); só implementar `POST /physics/simulate` se houver dados relevantes
-- [ ] **T2.6** Visualização 3D / LiDAR (PyDeck, PyVista; CITYLID/Glasgow para validação)
-- [ ] **T2.7** Dashboards de morfologia e materiais; exportação CSV/GeoJSON
+- [-] **T2.5** (proposta: não usar The Well; módulo leve de ações/térmica por Eurocódigos, a validar com os Anexos Nacionais) Fonte para simulações físicas/térmicas: avaliar alternativas (The Well está fora do âmbito, ver `docs/data_sources.md`); só implementar `POST /physics/simulate` se houver dados relevantes
+- [x] **T2.6** Vista 3D (PyDeck, blocos LoD1 extrudidos, 3 modos de cor, exportação GeoJSON) e comparação com a faixa envolvente (`POST /morphology/context`, 100–1500 m; não é a média oficial da região). LiDAR/CITYLID/Glasgow adiados; modelo realista (Cesium/glTF) como evolução futura
+- [~] **T2.7** Dashboards de morfologia (feito em T2.6: tabs Metrics/3D/Compare, CSV e GeoJSON) e de materiais (falta: páginas de materiais e de IFC no frontend)
 - [ ] **T2.8** Teste de carga (50 utilizadores), documentação OpenAPI, release v1.0.0
 
 ## Fase 3 — v1.1

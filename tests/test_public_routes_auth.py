@@ -20,6 +20,7 @@ PROTECTED_REQUESTS = [
     ("post", "/structural/beam", {"json": {}}),
     ("get", "/materials/suggest?category=structural", {}),
     ("post", "/bim/quantities", {"content": b""}),
+    ("post", "/morphology/context", {"json": {}}),
 ]
 
 

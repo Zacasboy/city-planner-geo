@@ -423,3 +423,98 @@ def test_morphology_page_shows_the_typology_and_its_reason() -> None:
     assert not app.exception
     assert any("Compact urban fabric" in s.value for s in app.subheader)
     assert any("built-up share 40 %" in c.value for c in app.caption)
+
+
+FOOTPRINT = {
+    "id": "a",
+    "polygon": [[-9.14, 38.72], [-9.14, 38.7201], [-9.1399, 38.7201], [-9.14, 38.72]],
+    "height_m": 12.0,
+    "height_known": True,
+    "height_source": "obm",
+    "building_type": "residential",
+    "floors": 4,
+}
+COMPARISON = {
+    "buffer_m": 500,
+    "area_building_count": 40,
+    "context_building_count": 300,
+    "context_area_m2": 800000.0,
+    "rows": [
+        {
+            "metric": "average_height_m",
+            "label": "Average height",
+            "unit": "m",
+            "area_value": 12.0,
+            "context_value": 8.0,
+            "difference_percent": 50.0,
+        },
+        {
+            "metric": "floor_area_ratio",
+            "label": "Floor area ratio",
+            "unit": "",
+            "area_value": 0.5,
+            "context_value": 0.0,
+            "difference_percent": None,
+        },
+    ],
+    "notes": ["Surroundings are not the official regional average."],
+}
+
+
+def _mock_responses(*payloads: dict) -> list[MagicMock]:
+    responses = []
+    for payload in payloads:
+        response = MagicMock(status_code=200)
+        response.json.return_value = payload
+        responses.append(response)
+    return responses
+
+
+def test_morphology_page_sends_include_footprints_and_draws_the_3d_view() -> None:
+    data = MORPHOLOGY | {"footprints": [FOOTPRINT]}
+    with (
+        patch("frontend.components.map_selector.render_map_selector", return_value=AREA),
+        patch("requests.post", return_value=_mock_responses(data)[0]) as post,
+    ):
+        app = _page("morphology.py", LOGGED_IN).run()
+        app.button[0].click().run()
+    assert not app.exception
+    assert post.call_args.kwargs["json"]["include_footprints"] is True
+    assert [t.label for t in app.tabs] == ["Metrics", "3D view", "Compare with surroundings"]
+    assert any("LoD1" in c.value for c in app.caption)
+    assert any("under 10 m" in c.value for c in app.caption)
+
+
+def test_morphology_page_compares_with_the_surroundings() -> None:
+    first, second = _mock_responses(MORPHOLOGY | {"footprints": []}, COMPARISON)
+    with (
+        patch("frontend.components.map_selector.render_map_selector", return_value=AREA),
+        patch("requests.post", side_effect=[first, second]) as post,
+    ):
+        app = _page("morphology.py", LOGGED_IN).run()
+        app.button[0].click().run()
+        next(b for b in app.button if b.label == "Compare with surroundings").click().run()
+    assert not app.exception
+    assert post.call_args.args[0].endswith("/morphology/context")
+    assert post.call_args.kwargs["json"]["buffer_m"] == 500
+    table = app.dataframe[-1].value
+    assert list(table["Difference"]) == ["+50 %", "n/a"]
+    assert any("not the official regional average" in c.value for c in app.caption)
+
+
+def test_building_3d_helpers_colour_and_export() -> None:
+    from frontend.components import building_3d
+
+    assert building_3d.height_color(5.0)[:3] == [66, 133, 244]
+    assert building_3d.height_color(500.0)[:3] == [217, 48, 38]
+    unknown = FOOTPRINT | {"height_known": False, "height_m": 3.0}
+    rows = building_3d.layer_rows([FOOTPRINT, unknown], "Height source")
+    assert rows[0]["fill_color"] != rows[1]["fill_color"]
+    assert "unknown" in rows[1]["info"]
+    geojson = building_3d.footprints_geojson([FOOTPRINT, unknown])
+    assert '"height_m": null' in geojson and '"height_m": 12.0' in geojson
+    state = building_3d.view_state([FOOTPRINT], 55, -25)
+    assert abs(state.latitude - 38.72) < 0.01
+    assert building_3d.MIN_ZOOM <= state.zoom <= building_3d.MAX_ZOOM
+    assert building_3d.view_state([], 0, 0).zoom > 0
+    assert len(building_3d.legend_lines("Building type")) == 4

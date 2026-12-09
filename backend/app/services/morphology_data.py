@@ -83,6 +83,7 @@ def generate_mock_buildings(polygon: Polygon) -> list[Building]:
                 continue
             footprint_m2 = rng.uniform(*MOCK_WIDTH_RANGE) * rng.uniform(*MOCK_LENGTH_RANGE)
             height_m = rng.uniform(*MOCK_HEIGHT_RANGE)
+            half_side = footprint_m2**0.5 / 2
             buildings.append(
                 {
                     "id": f"building_{i}_{j}",
@@ -91,6 +92,13 @@ def generate_mock_buildings(polygon: Polygon) -> list[Building]:
                     "footprint_m2": footprint_m2,
                     "height_m": height_m,
                     "floors": max(1, int(height_m / METERS_PER_FLOOR)),
+                    "footprint_m": [
+                        [x - half_side, y - half_side],
+                        [x + half_side, y - half_side],
+                        [x + half_side, y + half_side],
+                        [x - half_side, y + half_side],
+                        [x - half_side, y - half_side],
+                    ],
                 }
             )
     return buildings
