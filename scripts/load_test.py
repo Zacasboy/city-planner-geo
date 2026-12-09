@@ -1,9 +1,9 @@
 """Teste de carga do backend (T2.8): N utilizadores simultâneos a usar a API durante X segundos.
 
-Uso:
-    LOAD_TOKEN=<JWT de um utilizador de teste> poetry run python scripts/load_test.py URL \
-        --users 50 --duration 60
-O token vem do ambiente para não ficar no histórico do terminal. Cada utilizador escolhe, em
+Uso (o token entra sem ficar no histórico do terminal):
+    read -s LOAD_TOKEN && export LOAD_TOKEN
+    poetry run python scripts/load_test.py https://<serviço> --users 50 --duration 60
+O token só é enviado a URLs HTTPS (ou a localhost em HTTP). Cada utilizador escolhe, em
 ciclo, um cenário (saúde, catálogo de materiais, viga, morfologia com dados simulados) e espera
 um tempo de reflexão. Termina com código 1 se a taxa de erros ou o p95 passarem os limites.
 Não usa dados reais (morfologia em modo `mock`), por isso não carrega serviços externos.
@@ -12,6 +12,7 @@ Num serviço no plano gratuito, o primeiro pedido pode demorar (arranque a frio)
 
 import argparse
 import asyncio
+import math
 import os
 import random
 import statistics
@@ -19,6 +20,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
@@ -28,6 +30,7 @@ DEFAULT_THINK_S = 1.0
 REQUEST_TIMEOUT_S = 60.0
 MAX_ERROR_RATE = 0.01
 MAX_P95_S = 3.0
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 P95 = 0.95
 P50 = 0.50
 BEAM = {
@@ -80,7 +83,7 @@ def percentile(values: list[float], fraction: float) -> float:
     if not values:
         return 0.0
     ordered = sorted(values)
-    return ordered[min(len(ordered) - 1, int(fraction * len(ordered)))]
+    return ordered[max(0, min(len(ordered) - 1, math.ceil(fraction * len(ordered)) - 1))]
 
 
 async def _user(
@@ -122,8 +125,23 @@ async def run_load(
     return results
 
 
-def report(results: dict[str, Stats], duration_s: float) -> tuple[str, bool]:
-    """Tabela de resultados e se passou os limites (erros <= 1 %, p95 <= 3 s por cenário)."""
+def unsafe_url_reason(url: str) -> str | None:
+    """Motivo para recusar o URL (o token não deve seguir em HTTP nem para hosts em claro)."""
+    parsed = urlparse(url)
+    if parsed.scheme == "https" and parsed.hostname:
+        return None
+    if parsed.scheme == "http" and parsed.hostname in LOCAL_HOSTS:
+        return None
+    return "Use um URL https:// (ou http://localhost) para não enviar o token em claro."
+
+
+def report(results: dict[str, Stats], elapsed_s: float) -> tuple[str, bool]:
+    """Tabela de resultados e se passou os limites.
+
+    Falha se os erros passarem 1 %, se o p95 de algum cenário passar 3 s ou se algum cenário
+    não tiver sido exercitado. O débito usa o tempo real decorrido (inclui os pedidos que
+    terminam depois da janela de carga).
+    """
     lines = [f"{'scenario':18}{'n':>7}{'err':>6}{'p50 s':>8}{'p95 s':>8}{'max s':>8}"]
     total = errors = 0
     passed = True
@@ -135,25 +153,50 @@ def report(results: dict[str, Stats], duration_s: float) -> tuple[str, bool]:
         )
         total += len(stats.times)
         errors += stats.errors
-        passed = passed and p95 <= MAX_P95_S
+        passed = passed and p95 <= MAX_P95_S and bool(stats.times)
     rate = errors / total if total else 1.0
     passed = passed and rate <= MAX_ERROR_RATE and total > 0
     mean = statistics.fmean(t for s in results.values() for t in s.times) if total else 0.0
     lines.append(
-        f"total {total} requests, {total / duration_s:.1f} req/s, mean {mean:.3f} s, "
+        f"total {total} requests, {total / max(elapsed_s, 1e-9):.1f} req/s, mean {mean:.3f} s, "
         f"errors {rate:.2%} -> {'PASS' if passed else 'FAIL'}"
     )
     return "\n".join(lines), passed
+
+
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError("deve ser >= 1")
+    return value
+
+
+def _positive_float(text: str) -> float:
+    value = float(text)
+    if not value > 0:
+        raise argparse.ArgumentTypeError("deve ser > 0")
+    return value
+
+
+def _non_negative_float(text: str) -> float:
+    value = float(text)
+    if not value >= 0:
+        raise argparse.ArgumentTypeError("deve ser >= 0")
+    return value
 
 
 def main() -> None:
     """Lê os argumentos, corre o teste e termina com código 1 se falhar os limites."""
     parser = argparse.ArgumentParser(description="Teste de carga do backend")
     parser.add_argument("url")
-    parser.add_argument("--users", type=int, default=DEFAULT_USERS)
-    parser.add_argument("--duration", type=float, default=DEFAULT_DURATION_S)
-    parser.add_argument("--think", type=float, default=DEFAULT_THINK_S)
+    parser.add_argument("--users", type=_positive_int, default=DEFAULT_USERS)
+    parser.add_argument("--duration", type=_positive_float, default=DEFAULT_DURATION_S)
+    parser.add_argument("--think", type=_non_negative_float, default=DEFAULT_THINK_S)
     args = parser.parse_args()
+    reason = unsafe_url_reason(args.url)
+    if reason:
+        sys.stderr.write(reason + "\n")
+        sys.exit(2)
     token = os.environ.get("LOAD_TOKEN")
     if not token:
         sys.stderr.write("Defina LOAD_TOKEN com o JWT de um utilizador de teste.\n")
@@ -169,7 +212,9 @@ def main() -> None:
         ) as client:
             return await run_load(client, args.users, args.duration, args.think)
 
-    text, passed = report(asyncio.run(go()), args.duration)
+    started = time.monotonic()
+    results = asyncio.run(go())
+    text, passed = report(results, time.monotonic() - started)
     sys.stdout.write(text + "\n")
     sys.exit(0 if passed else 1)
 
