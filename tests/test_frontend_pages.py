@@ -44,6 +44,8 @@ def _without_supabase_config(monkeypatch: pytest.MonkeyPatch) -> None:
         "morphology.py",
         "structural.py",
         "orchestration.py",
+        "materials.py",
+        "bim.py",
     ],
 )
 def test_page_runs_without_exception(name: str) -> None:
@@ -423,3 +425,277 @@ def test_morphology_page_shows_the_typology_and_its_reason() -> None:
     assert not app.exception
     assert any("Compact urban fabric" in s.value for s in app.subheader)
     assert any("built-up share 40 %" in c.value for c in app.caption)
+
+
+SUGGEST = {
+    "category": "structural",
+    "basis": "per_m3",
+    "carbon_metric": "fossil",
+    "sort": "carbon",
+    "results": [
+        {
+            "id": "timber-glulam",
+            "name": "Glulam",
+            "category": "structural",
+            "unit": "kg CO2e per m3",
+            "gwp": 120.0,
+            "density_kg_m3": 470.0,
+            "user_cost": None,
+            "dataset": {},
+            "notes": [],
+        },
+        {
+            "id": "concrete-c30-37",
+            "name": "Concrete C30/37",
+            "category": "structural",
+            "unit": "kg CO2e per m3",
+            "gwp": 280.0,
+            "density_kg_m3": 2400.0,
+            "user_cost": None,
+            "dataset": {},
+            "notes": [],
+        },
+    ],
+    "unavailable_on_basis": ["steel-hea"],
+    "notes": ["A1-A3 only (test)."],
+    "source": {"name": "ÖKOBAUDAT (test)"},
+}
+
+
+def _get_response(payload: dict) -> MagicMock:
+    response = MagicMock(status_code=200)
+    response.json.return_value = payload
+    return response
+
+
+def test_materials_page_lists_materials_and_sends_costs() -> None:
+    with patch("requests.get", return_value=_get_response(SUGGEST)) as get:
+        app = _page("materials.py", LOGGED_IN).run()
+        assert not app.exception
+        assert get.call_args.args[0].endswith("/materials/suggest")
+        assert get.call_args.kwargs["params"]["category"] == "structural"
+        assert "cost" not in get.call_args.kwargs["params"]
+        assert list(app.dataframe[0].value["Material"]) == ["Glulam", "Concrete C30/37"]
+        assert any("steel-hea" in c.value for c in app.caption)
+        app.text_area[0].set_value("timber-glulam: 900").run()
+    assert get.call_args.kwargs["params"]["cost"] == ["timber-glulam:900.0"]
+    assert not app.exception
+
+
+def test_materials_page_rejects_a_malformed_cost_without_calling_the_backend() -> None:
+    with patch("requests.get", return_value=_get_response(SUGGEST)) as get:
+        app = _page("materials.py", LOGGED_IN).run()
+        get.reset_mock()
+        app.text_area[0].set_value("sem-valor").run()
+    assert any("Invalid cost line" in e.value for e in app.error)
+    get.assert_not_called()
+
+
+def test_materials_page_shows_backend_errors() -> None:
+    response = MagicMock(status_code=503)
+    response.json.return_value = {"error": {"message": "catalogue offline"}}
+    with patch("requests.get", return_value=response):
+        app = _page("materials.py", LOGGED_IN).run()
+    assert any("catalogue offline" in e.value for e in app.error)
+
+
+IFC_RESULT = {
+    "schema_name": "IFC4",
+    "project_name": "Casa",
+    "elements_total": 3,
+    "total_volume_m3": 50.0,
+    "by_class": [
+        {
+            "ifc_class": "IfcWall",
+            "count": 2,
+            "volume_m3": 30.0,
+            "area_m2": 100.0,
+            "length_m": 20.0,
+            "volume_declared_count": 2,
+            "volume_computed_count": 0,
+            "without_volume_count": 0,
+            "in_total": True,
+        },
+        {
+            "ifc_class": "IfcBuildingElementProxy",
+            "count": 1,
+            "volume_m3": 9.0,
+            "area_m2": 0.0,
+            "length_m": 0.0,
+            "volume_declared_count": 1,
+            "volume_computed_count": 0,
+            "without_volume_count": 0,
+            "in_total": False,
+        },
+    ],
+    "by_material": [
+        {"material": "Concrete", "composite": False, "count": 2, "volume_m3": 30.0},
+        {"material": "Timber", "composite": False, "count": 1, "volume_m3": 20.0},
+    ],
+    "warnings": ["1 element without volume"],
+    "notes": ["Nota IFC"],
+}
+
+
+def _bim_app() -> AppTest:
+    app = _page("bim.py", LOGGED_IN).run()
+    app.file_uploader[0].upload("casa.ifc", b"ISO-10303-21;", "application/octet-stream")
+    return app.run()
+
+
+def test_bim_page_extracts_quantities_and_estimates_carbon() -> None:
+    post = _get_response(IFC_RESULT)
+    with (
+        patch("requests.post", return_value=post) as sent,
+        patch("requests.get", return_value=_get_response(SUGGEST)),
+    ):
+        app = _bim_app()
+        app.button[0].click().run()
+        assert not app.exception
+        assert sent.call_args.args[0].endswith("/bim/quantities")
+        assert sent.call_args.kwargs["params"] == {"include_proxies": "false"}
+        assert sent.call_args.kwargs["headers"]["Content-Type"] == "application/octet-stream"
+        assert sent.call_args.kwargs["data"] == b"ISO-10303-21;"
+        assert [m.value for m in app.metric][:2] == ["3", "50.0 m³"]
+        assert any("1 element without volume" in w.value for w in app.warning)
+        classes = app.dataframe[0].value
+        assert "IfcBuildingElementProxy (not in total)" in classes.index
+        next(s for s in app.selectbox if s.label.startswith("Concrete")).select(
+            "Concrete C30/37 (concrete-c30-37)"
+        ).run()
+    assert not app.exception
+    assert app.metric[-1].value == "8.4 t CO₂e"
+    assert any("20.0 m³ have no material assigned" in w.value for w in app.warning)
+
+
+def test_bim_page_shows_backend_errors() -> None:
+    response = MagicMock(status_code=422)
+    response.json.return_value = {"error": {"message": "not a valid IFC"}}
+    with patch("requests.post", return_value=response):
+        app = _bim_app()
+        app.button[0].click().run()
+    assert any("not a valid IFC" in e.value for e in app.error)
+
+
+def test_bim_page_without_upload_shows_no_button() -> None:
+    app = _page("bim.py", LOGGED_IN).run()
+    assert not app.exception
+    assert all(b.label != "Extract quantities" for b in app.button)
+
+
+def test_bim_carbon_estimate_math_and_unassigned() -> None:
+    from frontend.components import bim_carbon
+
+    catalogue = [{"id": "c", "name": "Concrete", "gwp": 250.0}]
+    rows, total, unassigned = bim_carbon.estimate(
+        IFC_RESULT["by_material"], ["Concrete (c)", bim_carbon.NOT_ASSIGNED], catalogue
+    )
+    assert total == 7500.0 and unassigned == 20.0
+    assert rows[0]["Carbon A1-A3 (kg CO₂e)"] == 7500.0
+    assert rows[1]["IFC material"] == "Timber" and rows[1]["Carbon A1-A3 (kg CO₂e)"] is None
+
+
+def test_csv_export_neutralises_spreadsheet_formulas() -> None:
+    import pandas as pd
+
+    from frontend.components.csv_export import to_safe_csv
+
+    table = pd.DataFrame(
+        {"name": ['=HYPERLINK("x")', "+1", "-2", "@a", "ok"], "n": [1, 2, 3, 4, 5]}
+    )
+    lines = to_safe_csv(table).splitlines()[1:]
+    assert all(
+        line.startswith("'") or line.startswith("\"'") or line.startswith("ok") for line in lines
+    )
+    assert to_safe_csv(pd.DataFrame({"=x": [1]})).startswith("'=x")
+    indexed = pd.DataFrame({"n": [1]}, index=pd.Index(["=A1"], name="IFC class"))
+    assert "'=A1" in to_safe_csv(indexed, index=True)
+
+
+def test_bim_page_ignores_a_stale_result_when_the_file_or_option_changes() -> None:
+    post = _get_response(IFC_RESULT)
+    with (
+        patch("requests.post", return_value=post),
+        patch("requests.get", return_value=_get_response(SUGGEST)),
+    ):
+        app = _bim_app()
+        app.button[0].click().run()
+        assert len(app.metric) > 0
+        app.checkbox[0].check().run()
+        assert len(app.metric) == 0
+        app.checkbox[0].uncheck().run()
+        assert len(app.metric) > 0
+        app.file_uploader[0].upload("casa.ifc", b"OTHER BYTES", "application/octet-stream").run()
+        assert len(app.metric) == 0
+
+
+def test_bim_page_survives_duplicate_material_labels_and_empty_models() -> None:
+    twin = IFC_RESULT | {
+        "by_material": [
+            {"material": "Concrete", "composite": False, "count": 1, "volume_m3": 10.0},
+            {"material": "Concrete", "composite": True, "count": 1, "volume_m3": 5.0},
+        ]
+    }
+    empty = IFC_RESULT | {"by_class": [], "by_material": [], "elements_total": 0}
+    for payload, expect_info in ((twin, False), (empty, True)):
+        with (
+            patch("requests.post", return_value=_get_response(payload)),
+            patch("requests.get", return_value=_get_response(SUGGEST)),
+        ):
+            app = _bim_app()
+            app.button[0].click().run()
+        assert not app.exception
+        assert any("no building elements" in i.value for i in app.info) is expect_info
+
+
+def test_bim_page_warns_about_elements_without_volume_and_lists_unassigned_rows() -> None:
+    data = IFC_RESULT | {
+        "by_class": [IFC_RESULT["by_class"][0] | {"without_volume_count": 2}],
+    }
+    with (
+        patch("requests.post", return_value=_get_response(data)),
+        patch("requests.get", return_value=_get_response(SUGGEST)),
+    ):
+        app = _bim_app()
+        app.button[0].click().run()
+        next(s for s in app.selectbox if s.label.startswith("Concrete")).select(
+            "Concrete C30/37 (concrete-c30-37)"
+        ).run()
+    assert any("2 elements have no usable volume" in w.value for w in app.warning)
+    assert list(app.dataframe[-1].value["IFC material"]) == ["Concrete", "Timber"]
+
+
+def test_bim_page_refuses_files_over_the_limit() -> None:
+    app = _page("bim.py", LOGGED_IN).run()
+    big = b"x" * (26 * 1024 * 1024)
+    app.file_uploader[0].upload("big.ifc", big, "application/octet-stream")
+    with patch("requests.post") as post:
+        app.run()
+    assert any("larger than 25 MB" in e.value for e in app.error)
+    assert all(b.label != "Extract quantities" for b in app.button)
+    post.assert_not_called()
+
+
+def test_materials_page_rejects_non_finite_costs() -> None:
+    with patch("requests.get", return_value=_get_response(SUGGEST)):
+        app = _page("materials.py", LOGGED_IN).run()
+        for text in ("a: nan", "a: inf"):
+            app.text_area[0].set_value(text).run()
+            assert any("Invalid cost line" in e.value for e in app.error)
+
+
+def test_backend_client_reports_network_errors_timeouts_and_bad_json() -> None:
+    import requests
+
+    from frontend.components import backend_client
+
+    with patch("requests.get", side_effect=requests.ConnectionError):
+        assert backend_client.get_json("/x") == (None, backend_client.UNREACHABLE)
+    with patch("requests.post", side_effect=requests.ConnectionError):
+        assert backend_client.post_bytes("/x", b"") == (None, backend_client.UNREACHABLE)
+    with patch("requests.post", side_effect=requests.Timeout):
+        assert backend_client.post_bytes("/x", b"") == (None, backend_client.TIMED_OUT)
+    broken = MagicMock(status_code=200)
+    broken.json.side_effect = ValueError("not json")
+    with patch("requests.get", return_value=broken):
+        assert backend_client.get_json("/x") == (None, backend_client.INVALID_RESPONSE)

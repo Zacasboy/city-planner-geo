@@ -1,5 +1,6 @@
 """Rotas da API do catálogo de materiais (T2.3)."""
 
+import math
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -32,7 +33,7 @@ def parse_costs(raw: list[str]) -> dict[str, float]:
             number = float(value)
         except ValueError:
             number = -1.0
-        if not separator or not material_id or number < 0:
+        if not separator or not material_id or not math.isfinite(number) or number < 0:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Invalid cost '{item}': use material-id:value with value >= 0",
