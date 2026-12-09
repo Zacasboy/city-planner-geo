@@ -36,7 +36,7 @@
 - [ ] **T2.5** Fonte para simulações físicas/térmicas: avaliar alternativas (The Well está fora do âmbito, ver `docs/data_sources.md`); só implementar `POST /physics/simulate` se houver dados relevantes
 - [ ] **T2.6** Visualização 3D / LiDAR (PyDeck, PyVista; CITYLID/Glasgow para validação)
 - [ ] **T2.7** Dashboards de morfologia e materiais; exportação CSV/GeoJSON
-- [ ] **T2.8** Teste de carga (50 utilizadores), documentação OpenAPI, release v1.0.0
+- [~] **T2.8** Teste de carga feito (`scripts/load_test.py`: 50 utilizadores, 30 s, backend local, dados simulados: 1518 pedidos, 0 erros, p95 ≤ 27 ms; repetir contra o staging). Falta: documentação OpenAPI/guia de utilizador, release v1.0.0
 
 ## Fase 3 — v1.1
 - [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) com dados regionais reais do utilizador (sem fonte pública) + gestão de checkpoints; condicionada à disponibilidade desses dados
