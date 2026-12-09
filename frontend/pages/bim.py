@@ -4,12 +4,14 @@ T2.7: quantidades (volume, área, comprimento) de um ficheiro IFC e carbono inco
 com os materiais do catálogo que o utilizador atribuir a cada material do modelo.
 """
 
+import hashlib
 from typing import Any
 
 import pandas as pd
 import streamlit as st
 
 from frontend.components.bim_carbon import NOT_ASSIGNED, estimate, label
+from frontend.components.csv_export import to_safe_csv
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.materials_client import fetch_catalogue_per_m3, fetch_ifc_quantities
 from frontend.components.sidebar import render_sidebar
@@ -36,6 +38,10 @@ st.write(
 
 
 def _class_table(data: dict[str, Any]) -> pd.DataFrame:
+    if not data["by_class"]:
+        return pd.DataFrame(
+            columns=[name for name in CLASS_COLUMNS.values() if name != "IFC class"]
+        )
     table = pd.DataFrame(data["by_class"])
     table["IFC class"] = [
         name if in_total else f"{name} (not in total)"
@@ -55,10 +61,13 @@ def _render_quantities(data: dict[str, Any]) -> None:
     for warning in data["warnings"]:
         st.warning(warning)
     classes = _class_table(data)
+    if classes.empty:
+        st.info("This model has no building elements with quantities.")
+        return
     st.dataframe(classes, width="stretch")
     st.download_button(
         "Download quantities per class (CSV)",
-        classes.to_csv(),
+        to_safe_csv(classes, index=True),
         file_name="ifc_quantities.csv",
         mime="text/csv",
     )
@@ -90,17 +99,17 @@ def _render_carbon(data: dict[str, Any]) -> None:
     if not catalogue or not data["by_material"]:
         return
     options = [NOT_ASSIGNED, *(label(material) for material in catalogue)]
-    assignments = {
-        item["material"]: st.selectbox(
+    assignments = [
+        st.selectbox(
             f"{item['material']} ({item['volume_m3']:.1f} m³)",
             options,
-            key=f"assign_{item['material']}",
+            key=f"assign_{position}_{item['material']}",
         )
         or NOT_ASSIGNED
-        for item in data["by_material"]
-    }
+        for position, item in enumerate(data["by_material"])
+    ]
     rows, total_kg, unassigned_m3 = estimate(data["by_material"], assignments, catalogue)
-    if not rows:
+    if unassigned_m3 >= sum(item["volume_m3"] for item in data["by_material"]):
         st.info("Assign at least one material to see the carbon estimate.")
         return
     table = pd.DataFrame(rows)
@@ -108,28 +117,50 @@ def _render_carbon(data: dict[str, Any]) -> None:
     st.metric("Embodied carbon A1-A3", f"{total_kg / KG_PER_TONNE:.1f} t CO₂e")
     if unassigned_m3 > 0:
         st.warning(f"{unassigned_m3:.1f} m³ have no material assigned and are not counted.")
+    without_volume = sum(row["without_volume_count"] for row in data["by_class"])
+    if without_volume:
+        st.warning(
+            f"{without_volume} elements have no usable volume and are not in this estimate, "
+            "so the real figure is higher."
+        )
     st.download_button(
         "Download carbon estimate (CSV)",
-        table.to_csv(index=False),
+        to_safe_csv(table),
         file_name="ifc_carbon_a1_a3.csv",
         mime="text/csv",
     )
+
+
+def _signature(content: bytes, proxies: bool) -> str:
+    return f"{hashlib.sha256(content).hexdigest()}:{proxies}"
 
 
 uploaded = st.file_uploader("IFC file", type=["ifc"])
 include_proxies = st.checkbox(
     "Include IfcBuildingElementProxy in the total (often placeholders; off by default)"
 )
-if uploaded is not None and st.button("Extract quantities", type="primary"):
+content = uploaded.getvalue() if uploaded is not None else b""
+too_big = len(content) > MAX_IFC_MB * BYTES_PER_MB
+if too_big:
+    st.error(f"This file is larger than {MAX_IFC_MB} MB, the upload limit.")
+if uploaded is not None and not too_big and st.button("Extract quantities", type="primary"):
     with st.spinner("Reading the model..."):
-        result, error = fetch_ifc_quantities(uploaded.getvalue(), include_proxies)
+        result, error = fetch_ifc_quantities(content, include_proxies)
     if error or result is None:
         st.session_state.pop(RESULT_KEY, None)
         st.error(error)
     else:
-        st.session_state[RESULT_KEY] = {"name": uploaded.name, "data": result}
+        st.session_state[RESULT_KEY] = {
+            "signature": _signature(content, include_proxies),
+            "data": result,
+        }
 stored = st.session_state.get(RESULT_KEY)
-if stored and uploaded is not None and stored["name"] == uploaded.name:
+if (
+    stored
+    and uploaded is not None
+    and not too_big
+    and stored["signature"] == _signature(content, include_proxies)
+):
     _render_quantities(stored["data"])
     _render_carbon(stored["data"])
 

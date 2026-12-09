@@ -1,5 +1,6 @@
 """Pedidos ao backend (POST, GET e ficheiros) com o token da sessão e erros uniformes."""
 
+import logging
 from typing import Any
 
 import requests
@@ -10,6 +11,13 @@ HTTP_OK = 200
 HTTP_UNAUTHORIZED = 401
 UPLOAD_TIMEOUT_S = 120
 UNREACHABLE = "Could not reach the backend. Please try again later."
+TIMED_OUT = (
+    "The backend took too long to answer. A large file may still be processing; "
+    "wait a moment and try again, or use a smaller model."
+)
+INVALID_RESPONSE = "Backend error: the response was not valid JSON."
+
+logger = logging.getLogger(__name__)
 
 
 def _error_message(response: requests.Response) -> str:
@@ -22,10 +30,18 @@ def _error_message(response: requests.Response) -> str:
     return f"Backend error {response.status_code}: {detail}"
 
 
+def _failure(path: str, error: requests.RequestException) -> tuple[None, str]:
+    logger.warning("Backend request to %s failed: %r", path, error)
+    return None, TIMED_OUT if isinstance(error, requests.Timeout) else UNREACHABLE
+
+
 def _result(response: requests.Response) -> tuple[dict[str, Any] | None, str]:
     if response.status_code != HTTP_OK:
         return None, _error_message(response)
-    result: dict[str, Any] = response.json()
+    try:
+        result: dict[str, Any] = response.json()
+    except ValueError:
+        return None, INVALID_RESPONSE
     return result, ""
 
 
@@ -46,8 +62,8 @@ def post_json(path: str, payload: dict[str, Any]) -> tuple[dict[str, Any] | None
             headers=auth_headers(),
             timeout=REQUEST_TIMEOUT_S,
         )
-    except requests.RequestException:
-        return None, UNREACHABLE
+    except requests.RequestException as error:
+        return _failure(path, error)
     return _result(response)
 
 
@@ -68,8 +84,8 @@ def get_json(path: str, params: dict[str, Any] | None = None) -> tuple[dict[str,
             headers=auth_headers(),
             timeout=REQUEST_TIMEOUT_S,
         )
-    except requests.RequestException:
-        return None, UNREACHABLE
+    except requests.RequestException as error:
+        return _failure(path, error)
     return _result(response)
 
 
@@ -94,6 +110,6 @@ def post_bytes(
             headers={"Content-Type": "application/octet-stream"} | auth_headers(),
             timeout=UPLOAD_TIMEOUT_S,
         )
-    except requests.RequestException:
-        return None, UNREACHABLE
+    except requests.RequestException as error:
+        return _failure(path, error)
     return _result(response)

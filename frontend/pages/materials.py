@@ -4,12 +4,14 @@ T2.7: catálogo de materiais (ÖKOBAUDAT) ordenado por pegada de carbono A1-A3, 
 que o utilizador indicar (o sistema não inventa preços).
 """
 
+import math
 from typing import Any
 
 import altair as alt
 import pandas as pd
 import streamlit as st
 
+from frontend.components.csv_export import to_safe_csv
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.materials_client import CATEGORIES, fetch_materials
 from frontend.components.sidebar import render_sidebar
@@ -62,7 +64,7 @@ def _render_result(data: dict[str, Any], costs: dict[str, float]) -> None:
         st.dataframe(table.drop(columns="id"), hide_index=True, width="stretch")
         st.download_button(
             "Download table (CSV)",
-            table.to_csv(index=False),
+            to_safe_csv(table),
             file_name="materials.csv",
             mime="text/csv",
         )
@@ -92,7 +94,7 @@ def _parse_costs(text: str) -> tuple[dict[str, float], str]:
             number = float(value)
         except ValueError:
             number = -1.0
-        if not separator or not material_id.strip() or number < 0:
+        if not separator or not material_id.strip() or not math.isfinite(number) or number < 0:
             return {}, f"Invalid cost line '{line}': use material-id: value (value >= 0)."
         costs[material_id.strip()] = number
     return costs, ""
