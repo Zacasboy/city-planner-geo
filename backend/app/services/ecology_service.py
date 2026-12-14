@@ -15,12 +15,13 @@ from typing import Any
 import httpx
 from cachetools import TTLCache
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry.polygon import orient
 
 from backend.app.config import settings
+from backend.app.openapi_docs import EXAMPLE_POLYGON
 from backend.app.services.geo_utils import parse_area
 from backend.app.services.http_retry import request_with_retry
 
@@ -57,6 +58,10 @@ ATTRIBUTION_NOTE = (
 
 class SpeciesRequest(BaseModel):
     """Request model for species lookup."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"scientific_name": "Quercus suber"}]}
+    )
 
     scientific_name: str
     kingdom: str | None = None
@@ -96,6 +101,10 @@ class SpeciesResponse(BaseModel):
 
 class AreaSpeciesRequest(BaseModel):
     """Request model for species observed inside an area."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"geojson": EXAMPLE_POLYGON, "limit": 50}]}
+    )
 
     geojson: dict[str, Any]
     limit: int = Field(default=DEFAULT_FACET_LIMIT, ge=1, le=MAX_FACET_LIMIT)
@@ -412,7 +421,7 @@ async def get_area_species(request: AreaSpeciesRequest) -> AreaSpeciesResponse:
 
 
 # API Routes
-@router.post("/area-species", tags=["ecology"])
+@router.post("/area-species", summary="Species observed in an area")
 async def area_species_endpoint(request: AreaSpeciesRequest) -> AreaSpeciesResponse:
     """Species recorded in a polygon (GeoJSON, EPSG:4326), using only CC0 / CC BY 4.0 records.
 
@@ -421,7 +430,7 @@ async def area_species_endpoint(request: AreaSpeciesRequest) -> AreaSpeciesRespo
     return await get_area_species(request)
 
 
-@router.post("/species", tags=["ecology"])
+@router.post("/species", summary="Match a species name")
 async def lookup_species_endpoint(request: SpeciesRequest) -> SpeciesResponse:
     """Look up species information from GBIF.
 
@@ -442,7 +451,7 @@ async def lookup_species_endpoint(request: SpeciesRequest) -> SpeciesResponse:
         ) from e
 
 
-@router.get("/species/{species_key}/occurrences", tags=["ecology"])
+@router.get("/species/{species_key}/occurrences", summary="Occurrences of a species")
 async def get_species_occurrences_endpoint(species_key: int, limit: int = 100) -> dict[str, Any]:
     """Get occurrence data for a species from GBIF.
 
@@ -464,7 +473,7 @@ async def get_species_occurrences_endpoint(species_key: int, limit: int = 100) -
         ) from e
 
 
-@router.get("/cache/stats", tags=["ecology"])
+@router.get("/cache/stats", summary="GBIF cache statistics")
 async def get_cache_stats() -> dict[str, Any]:
     """Get cache statistics for debugging/monitoring.
 
@@ -478,7 +487,7 @@ async def get_cache_stats() -> dict[str, Any]:
     }
 
 
-@router.delete("/cache", tags=["ecology"])
+@router.delete("/cache", summary="Clear the GBIF cache")
 async def clear_cache() -> dict[str, str]:
     """Clear the species cache.
 

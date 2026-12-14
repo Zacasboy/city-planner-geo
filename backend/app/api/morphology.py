@@ -21,7 +21,7 @@ router = APIRouter(prefix="/morphology", tags=["morphology"])
 morphology_service = MorphologyService()
 
 
-@router.post("/analyze", response_model=MorphologyResponse)
+@router.post("/analyze", response_model=MorphologyResponse, summary="Analyse urban morphology")
 async def analyze_morphology(
     request: MorphologyRequest,
     current_user: Annotated[dict[str, Any], Depends(get_current_user)],
@@ -38,7 +38,9 @@ async def analyze_morphology(
     return await morphology_service.analyze_morphology(request)
 
 
-@router.post("/context", response_model=ContextComparison)
+@router.post(
+    "/context", response_model=ContextComparison, summary="Compare an area with its surroundings"
+)
 async def compare_with_surroundings(
     request: ContextRequest,
     current_user: Annotated[dict[str, Any], Depends(get_current_user)],

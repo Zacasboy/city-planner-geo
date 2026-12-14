@@ -42,7 +42,7 @@ def parse_costs(raw: list[str]) -> dict[str, float]:
     return costs
 
 
-@router.get("/suggest", response_model=SuggestResponse)
+@router.get("/suggest", response_model=SuggestResponse, summary="Rank materials by carbon")
 async def suggest(
     category: Category,
     basis: Basis = "per_m3",
