@@ -42,7 +42,12 @@ with col2:
         st.switch_page("pages/reports.py")
 
 with col3:
-    st.info("More features coming soon...")
+    if st.button("🏙️ Urban Morphology", use_container_width=True):
+        st.switch_page("pages/morphology.py")
+    if st.button("🧱 Materials", use_container_width=True):
+        st.switch_page("pages/materials.py")
+    if st.button("🏢 IFC Quantities", use_container_width=True):
+        st.switch_page("pages/bim.py")
     st.write("")
     st.write("")
     st.write("")

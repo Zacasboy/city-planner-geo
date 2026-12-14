@@ -15,6 +15,7 @@ supabase/
 | `…120000_enable_postgis` | Extensão PostGIS no schema `extensions` |
 | `…120100_create_projects_and_analysis_areas` | Tabelas `projects` e `analysis_areas`, índices (incl. GIST), triggers `updated_at`, RLS |
 | `…120200_create_storage_buckets` | Buckets privados `lidar`, `bim`, `reports`, `datasets`, `models` e policies |
+| `20261209120000_reject_empty_analysis_areas` | Constraint `analysis_areas_geom_not_empty`: sem `POLYGON EMPTY` em áreas ativas (as existentes ficam em soft delete) |
 
 `users` é o `auth.users` do Supabase Auth, não existe tabela própria. As restantes tabelas
 da arquitetura (`reports`, `materials`, …) entram com as tarefas que as usam.
@@ -73,8 +74,8 @@ supabase start
 supabase test db
 ```
 
-Os testes estão em `tests/database/rls.test.sql` (22 verificações: isolamento entre utilizadores,
-ausência de `DELETE`, geometrias inválidas, acesso anónimo, pastas do Storage).
+Os testes estão em `tests/database/rls.test.sql` (23 verificações: isolamento entre utilizadores,
+ausência de `DELETE`, geometrias inválidas e vazias, acesso anónimo, pastas do Storage).
 
 ## Limites a confirmar [VERIFICAR]
 
