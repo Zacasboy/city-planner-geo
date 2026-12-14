@@ -1,0 +1,53 @@
+# Changelog
+
+Todas as alterações relevantes deste projeto ficam registadas aqui.
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e as versões seguem o
+[Semantic Versioning](https://semver.org/lang/pt-BR/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-14
+
+Primeira versão para utilizadores: análise preliminar de um lote em Portugal continental.
+
+### Adicionado
+- **Autenticação** com Supabase Auth (JWT validado por JWKS); todas as rotas, exceto `/health`
+  e `/`, exigem sessão (#13, #14, #26).
+- **Base de dados** Supabase com PostGIS: `projects` e `analysis_areas` com RLS, índice GIST,
+  soft delete e buckets privados por utilizador (#4).
+- **Geo:** validação de polígonos e conversão WGS84 ↔ PT-TM06 (EPSG:3763).
+- **Ecologia:** espécies na área a partir do GBIF, só com licenças CC0 e CC BY 4.0, cache de 24 h
+  e notas por região (#16, #34).
+- **Floresta:** sobreposição com o regime florestal da DGT (#29).
+- **Estrutural:** vigas por elementos finitos (PyNite), Timoshenko ou Euler-Bernoulli, validadas
+  contra soluções fechadas e comparadas com o TimoDS (#20, #21, #22, #25).
+- **Relatórios PDF** (WeasyPrint) com contexto ecológico e aviso legal, guardados no Storage
+  (#30, #31).
+- **Morfologia urbana:** edifícios reais do OpenBuildingMap, alturas em falta pelo
+  GlobalBuildingAtlas, métricas, tipologia por regras, vista 3D LoD1 em PyDeck, exportação
+  GeoJSON e comparação com a faixa envolvente (#32, #33, #35, #36, #38, #43).
+- **Materiais:** catálogo de 24 materiais com carbono A1-A3 do ÖKOBAUDAT e
+  `GET /materials/suggest` (#37).
+- **IFC:** levantamento de quantidades com IfcOpenShell (`POST /bim/quantities`) e página com
+  carbono incorporado por associação manual de materiais (#41).
+- **Teste de carga** `scripts/load_test.py` para 50 utilizadores (#42).
+- **Documentação:** OpenAPI com exemplos e erros, `docs/openapi.json` (#44), e guia de
+  utilizador (#45).
+- **Operação:** CI no GitHub Actions, Sentry, Dockerfile e blueprint do Render (#3, #19);
+  script de smoke test do staging (#24).
+- Auditoria de fontes de dados de Portugal e Angola (#8, #9, #10, #40).
+
+### Corrigido
+- Área da morfologia calculada em m² no EPSG:3763 (#15).
+- Navegação após o registo (#18).
+- `analysis_areas` passa a recusar geometrias vazias (#39).
+- `IfcBuildingElementProxy` fora do total por omissão.
+
+### Limitações conhecidas
+- O GlobalBuildingAtlas (alturas) só permite uso não comercial.
+- A licença do regime florestal da DGT ainda não está confirmada.
+- O teste de carga ainda não foi corrido contra o staging.
+- Simulações físicas (T2.5) e LiDAR ficaram fora desta versão.
+
+[Unreleased]: https://github.com/Zacasboy/city-planner-geo/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Zacasboy/city-planner-geo/releases/tag/v1.0.0

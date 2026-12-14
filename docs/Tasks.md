@@ -4,39 +4,42 @@
 
 ## Fase 0 — Setup
 - [x] **T0.1** Criar repositório `city-planner-geo`, `.gitignore`, licença, README, estrutura de pastas (local concluído; remoto GitHub e branch protection pendentes, requerem a conta do utilizador)
-- [ ] **T0.2** `pyproject.toml` (Poetry), ruff, black, mypy, pytest, pre-commit, `.env.example`
-- [ ] **T0.3** CI GitHub Actions (lint + testes em PR)
-- [ ] **T0.4** Projeto Supabase: PostGIS, esquema inicial, RLS, buckets
-- [ ] **T0.5** Auditoria de fontes: confirmar URL, licença, esquema e limites de cada dataset/API do MVP (GBIF, InterGeoPT, TimoDS, The Well); registar em `docs/data_sources.md`
-- [ ] **T0.6** Configurar Sentry e CD para staging
+- [x] **T0.2** `pyproject.toml` (Poetry), ruff, black, mypy, pytest, pre-commit, `.env.example`
+- [x] **T0.3** CI GitHub Actions (lint + testes em PR) (workflow concluído; falta o utilizador exigir o check `checks` na branch protection depois da primeira execução)
+- [x] **T0.4** Projeto Supabase: PostGIS, esquema inicial, RLS, buckets (migrações aplicadas e verificadas no projeto remoto; ver `supabase/README.md`)
+- [x] **T0.5** Auditoria de fontes: confirmar URL, licença, esquema e limites de cada dataset/API do MVP (GBIF, InterGeoPT, TimoDS, The Well); registar em `docs/data_sources.md` (concluída em 2026-10-06; a licença da camada florestal e o PROF passam a ser verificações da T1.5)
+- [~] **T0.5b** Auditoria de fontes para Angola (floresta, relevo, cobertura do solo, GBIF, CRS): `docs/data_sources.md`, secções 9–16 (documento escrito, revisto em 2026-12-09; faltam os testes ao vivo da secção 14, o email ao IDF e a aprovação das decisões P6–P10)
+- [~] **T0.6** Configurar Sentry e CD para staging (código pronto: Sentry opcional por `SENTRY_DSN`, `Dockerfile`, `render.yaml` com deploy após CI verde; falta criar as contas e seguir `docs/deploy.md`)
 
 ## Fase 1 — MVP
-- [ ] **T1.1** Backend base: FastAPI, config Pydantic, logging, CORS, `/health`
-- [ ] **T1.2** Autenticação: validação JWT Supabase, dependency `get_current_user`
-- [ ] **T1.3** Serviço Geo: `POST /geo/validate`, conversões 4326↔3763, testes
-- [ ] **T1.4** Serviço Ecológico (GBIF) com cache e testes mock — `POST /ecology/species`
-- [ ] **T1.5** Serviço Florestal (InterGeoPT) — `POST /forest/overlap`
-- [ ] **T1.6** Serviço Estrutural: viga de aço com PyNite + validação com casos de referência/TimoDS — `POST /structural/beam`
-- [ ] **T1.7** Orquestração: Celery + Redis, modelo de tarefa, `GET /analysis/{id}` com estado/progresso
-- [ ] **T1.8** Frontend base: `app.py`, multipage, login, sidebar, `DisclaimerBanner`
-- [ ] **T1.9** `MapSelector` (desenho de polígono, validação, envio)
-- [ ] **T1.10** Dashboards ecológico/florestal e `ProgressTracker`
-- [ ] **T1.11** Vista estrutural (formulário + resultados)
-- [ ] **T1.12** Relatório PDF (Jinja2 + WeasyPrint, upload a Storage, `GET /reports/{id}`)
-- [ ] **T1.13** Teste end-to-end e deploy em staging
+- [x] **T1.1** Backend base: FastAPI, config Pydantic, logging, CORS, `/health` (CORS restrito por defeito a `http://localhost:8501`, `*` rejeitado; `HOST` 127.0.0.1)
+- [x] **T1.2** Autenticação: validação JWT Supabase (JWKS ES256/RS256 e HS256; `exp`, `sub`, `aud`, `iss` obrigatórios), dependency `get_current_user`; exigida em `/geo`, `/ecology`, `/forest`, `/structural`, `/morphology`, `/reports`, `/orchestration` (falta verificar o login com o Supabase real; limite de pedidos por fazer)
+- [x] **T1.3** Serviço Geo: `POST /geo/validate`, conversões 4326↔3763, testes
+- [x] **T1.4** Serviço Ecológico (GBIF) com cache e testes mock; filtro de licenças (só CC0 e CC BY), lista de espécies por facetas (`speciesKey`; nomes via `/species/{key}` por verificar), `User-Agent`, backoff em HTTP 429, polígono anti-horário — `POST /ecology/area-species` (cache 24 h, retry)
+- [x] **T1.5** Serviço Florestal (DGT, camada 1562 com 209 polígonos: avaliar sincronizar para o PostGIS em vez de consultar ao vivo; **confirmar a licença antes de redistribuir**) — `POST /forest/overlap`
+- [x] **T1.6** Serviço Estrutural: viga de aço, `POST /structural/beam` (FEM de Timoshenko com apoios `pin`/`roller`/`fixed`, cargas pontuais, carga uniforme e peso próprio; secção retangular ou propriedades explícitas de um perfil; validado contra soluções analíticas e contra o TimoDS: flexão e axial com erro < 0,011 % em 2000 instâncias, ver `docs/memory.md` D30). **Torção não validada e não suportada** (T1.6b); catálogo IPE/HEA/HEB com alturas por criar (T1.6c)
+- [x] **T1.6b** Torção: diagnóstico concluído (2364 instâncias do caso 4, `scripts/diagnose_timods_torsion.py`). O TimoDS é consistente em A e no binário aplicado, mas a rotação em B não corresponde a uma mola passiva com o valor de `c_x_B` (mola implícita negativa nalgumas instâncias). Torção fica fora do O3 e da API; reabrir se os autores do TimoDS esclarecerem a convenção
+- [ ] **T1.6c** Catálogo de perfis IPE/HEA/HEB (o CSV do TimoDS dá S, I, J e áreas de corte mas não a altura da secção)
+- [x] **T1.7** Orquestração: Celery + Redis, modelo de tarefa, estado/progresso em `/orchestration` (tarefas com dono; 404 para quem não é dono)
+- [x] **T1.8** Frontend base: `app.py`, multipage, login, sidebar, `DisclaimerBanner`
+- [x] **T1.9** `MapSelector` (desenho de polígono, validação, envio) (usado pelo painel ecológico; `send_polygon_to_backend` da página Geo ainda é simulado)
+- [x] **T1.10** Dashboards ecológico/florestal (ecológico com dados reais do GBIF via `/ecology/area-species`; florestal com a sobreposição real com o regime florestal da DGT via `/forest/overlap`; só Portugal, licença da camada por confirmar). O componente `ProgressTracker` deixou de ser usado
+- [x] **T1.11** Vista estrutural (formulário + resultados)
+- [x] **T1.12** Relatório PDF (Jinja2 + WeasyPrint, com fontes, licenças e o aviso do PRD 1.7; upload a Storage, `GET /reports/{id}`; ficheiros em `<user_id>/<report_id>.pdf`, só o dono acede; secção opcional de contexto ecológico GBIF com as 15 espécies mais registadas, vinda do último resultado da página Ecology)
+- [x] **T1.13** Teste end-to-end e deploy em staging (backend no Render e frontend no Streamlit Community Cloud no ar desde 2026-11-02; login Supabase e análise estrutural verificados no browser: 0,20 mm, 3,9 MPa, utilização 0,02; `tests/test_e2e_flow.py` e `scripts/smoke_staging.py`). Por verificar em staging: relatório PDF (bibliotecas do WeasyPrint no Docker), Sentry (sem DSN), worker Celery (inexistente)
 
 ## Fase 2 — v1.0
-- [ ] **T2.1** Morfologia: OpenBuildingMap/DBSM + métricas (densidade, altura, ocupação)
-- [ ] **T2.2** Classificação morfológica (UMCC)
-- [ ] **T2.3** Catálogo de materiais + `GET /materials/suggest`
-- [ ] **T2.4** Quantidades IFC (IfcOpenShell; LivingBIM/IFC-Bench)
-- [ ] **T2.5** The Well em streaming com cache LRU + `POST /physics/simulate`
-- [ ] **T2.6** Visualização 3D / LiDAR (PyDeck, PyVista; CITYLID/Glasgow para validação)
-- [ ] **T2.7** Dashboards de morfologia e materiais; exportação CSV/GeoJSON
-- [ ] **T2.8** Teste de carga (50 utilizadores), documentação OpenAPI, release v1.0.0
+- [~] **T2.1** Morfologia com edifícios reais do OpenBuildingMap (Parquet público, ODbL) + métricas (densidade, altura, ocupação): `POST /morphology/analyze` lê por tile com filtro `bbox`, cache 24 h, limite de 5 km², 503/504 se a fonte falhar; `data_source` `auto` (OBM) ou `mock` (só desenvolvimento). Testado ao vivo (Lisboa: 2065 edifícios em 11,8 s; 19 % com altura); página `Urban Morphology` no frontend. Alturas em falta completadas pelo GlobalBuildingAtlas (estimativas, CC BY-NC 4.0; testado ao vivo: Lisboa passa de 19 % para 71 % de edifícios com altura). Falta: DBSM (UE)
+- [x] **T2.2** Tipologia morfológica por regras (`morphology_typology.py`; limiares em `docs/data_sources.md` 5d; campo `typology` da resposta e página Urban Morphology), sobre as métricas já calculadas. O UMCC foi descartado: é um conjunto de imagens para treino de modelos (23 cidades), sem classes; o Urban Taxonomy (ODbL) não cobre Portugal
+- [x] **T2.3** Catálogo de materiais + `GET /materials/suggest` (24 materiais com GWP A1-A3 do ÖKOBAUDAT, licença sem restrições segundo o site; sem custos por omissão, o utilizador indica os seus; sem durabilidade; ver `docs/data_sources.md` 5e). Falta: página no frontend e dashboard (T2.7)
+- [x] **T2.4** Quantidades IFC: `POST /bim/quantities` com IfcOpenShell (LGPL-3.0-or-later); LivingBIM e IFC-Bench **não** usados como fonte (ver `docs/data_sources.md` 5f). Falta: página no frontend e ligação das quantidades ao catálogo de materiais (carbono incorporado)
+- [-] **T2.5** (proposta: não usar The Well; módulo leve de ações/térmica por Eurocódigos, a validar com os Anexos Nacionais) Fonte para simulações físicas/térmicas: avaliar alternativas (The Well está fora do âmbito, ver `docs/data_sources.md`); só implementar `POST /physics/simulate` se houver dados relevantes
+- [x] **T2.6** Vista 3D (PyDeck, blocos LoD1 extrudidos, 3 modos de cor, exportação GeoJSON) e comparação com a faixa envolvente (`POST /morphology/context`, 100–1500 m; não é a média oficial da região). LiDAR/CITYLID/Glasgow adiados; modelo realista (Cesium/glTF) como evolução futura
+- [x] **T2.7** Frontend de materiais (`pages/materials.py`: ranking por carbono A1-A3, custos do utilizador, CSV) e de IFC (`pages/bim.py`: upload, quantidades, CSV, carbono incorporado A1-A3 com atribuição manual material IFC → catálogo). Morfologia 3D na T2.6 (PR #38)
+- [~] **T2.8** Teste de carga feito (`scripts/load_test.py`: 50 utilizadores, 30 s, backend local, dados simulados: 1518 pedidos, 0 erros, p95 ≤ 27 ms; repetir contra o staging). Documentação OpenAPI feita (resumos, grupos, erros e exemplos; `docs/openapi.json` gerado por `scripts/export_openapi.py`). Guia de utilizador em `docs/user_guide.md`. Release v1.0.0 preparado (`CHANGELOG.md`). Falta: teste de carga contra o staging
 
 ## Fase 3 — v1.1
-- [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) + gestão de checkpoints
+- [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) com dados regionais reais do utilizador (sem fonte pública) + gestão de checkpoints; condicionada à disponibilidade desses dados
 - [ ] **T3.2** Upload de dados do utilizador para *fine-tuning*
 - [ ] **T3.3** API REST pública: chaves, rate limiting, SDK Python
 - [ ] **T3.4** Exportação para QGIS/ArcGIS (GeoJSON, Shapefile)
@@ -45,5 +48,7 @@
 ## Fase 4 — v2.0
 - [ ] **T4.1** Expansão UE (DBSM) e adaptação por país
 - [ ] **T4.2** Fontes opcionais: STEEL-3dPointClouds, Bridge Datasets, EarthworkSat-7K, LUPAN, BuildingWorld, SUM4Re
+
+**Estado (2026-11-01):** CI (`checks`) verde, 199 testes, cobertura ≥ 85%. Pendentes: T0.6, T1.6 (FEM/TimoDS), T1.13, painel florestal real, licença DGT.
 
 **Cadeia de dependências:** T0.1→T0.2→T0.3→T0.4→T0.5→T0.6 → T1.1→…→T1.13 → T2.1→…→T2.8 → T3.1→…→T3.5 → T4.1→T4.2

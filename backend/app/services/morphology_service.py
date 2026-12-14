@@ -1,0 +1,305 @@
+"""Análise de morfologia urbana.
+
+T2.1: edifícios do OpenBuildingMap (ODbL), alturas em falta estimadas pelo GlobalBuildingAtlas
+(CC BY-NC 4.0, uso não comercial) e métricas (densidade, altura, ocupação).
+"""
+
+import asyncio
+import hashlib
+import logging
+from collections.abc import Awaitable, Callable
+from datetime import datetime
+from typing import Any, TypeVar
+
+from cachetools import TTLCache
+from fastapi import HTTPException, status
+from shapely.geometry import Polygon
+
+from backend.app.services import gba_source
+from backend.app.services import morphology_metrics as metrics
+from backend.app.services.geo_utils import (
+    point_tm06_to_wgs84,
+    polygon_tm06_to_wgs84,
+    polygon_wgs84_to_tm06,
+)
+from backend.app.services.morphology_context import (
+    ContextComparison,
+    ContextRequest,
+    build_comparison,
+)
+from backend.app.services.morphology_data import (
+    Building,
+    extract_polygon,
+    generate_mock_buildings,
+    is_valid_geojson,
+)
+from backend.app.services.morphology_footprints import build_footprints
+from backend.app.services.morphology_models import MorphologyRequest, MorphologyResponse
+from backend.app.services.morphology_typology import classify_typology
+from backend.app.services.obm_source import ATTRIBUTION, BuildingSourceError
+
+__all__ = ["ContextRequest", "MorphologyRequest", "MorphologyResponse", "MorphologyService"]
+
+T = TypeVar("T")
+
+logger = logging.getLogger(__name__)
+
+MOCK_DATA_SOURCE = "mock/sample"
+MOCK_ANALYSIS_METHOD = "Simulated buildings on a grid (development only, not real data)"
+OBM_DATA_SOURCE = "OpenBuildingMap"
+OBM_ANALYSIS_METHOD = "Building footprints from OpenBuildingMap; metrics computed in EPSG:3763"
+OBM_LICENSE = "ODbL-1.0"
+GBA_LICENSE = "CC-BY-NC-4.0"
+GBA_DATA_SOURCE = "OpenBuildingMap + GlobalBuildingAtlas (estimated heights)"
+GBA_HEIGHT_RMSE_M = 5.5
+SAMPLE_BUILDINGS = 5
+MOCK_SOURCE_REQUEST = "mock"
+MAX_REAL_AREA_M2 = 5_000_000
+MAX_CONTEXT_AREA_M2 = 20_000_000
+FETCH_TIMEOUT_S = 60
+CACHE_TTL_SECONDS = 24 * 3600
+CACHE_MAX_ENTRIES = 200
+PERCENT = 100
+FLOOR_AREA_NOTE = (
+    "floor_area_ratio is a lower bound: buildings without a known height count as one floor."
+)
+
+BuildingFetcher = Callable[[Any, Any], tuple[list[Building], list[str]]]
+_cache: TTLCache[str, tuple[list[Building], list[str]]] = TTLCache(
+    maxsize=CACHE_MAX_ENTRIES, ttl=CACHE_TTL_SECONDS
+)
+
+
+def _cache_key(polygon_m: Polygon) -> str:
+    return hashlib.sha256(polygon_m.normalize().wkb).hexdigest()
+
+
+def _data_source_label(is_mock: bool, estimated: int) -> str:
+    if is_mock:
+        return MOCK_DATA_SOURCE
+    return GBA_DATA_SOURCE if estimated else OBM_DATA_SOURCE
+
+
+def _estimated_height_details(
+    estimated: int, total: int, details: dict[str, Any]
+) -> dict[str, Any]:
+    """Campos extra quando parte das alturas vem de estimativas do GlobalBuildingAtlas."""
+    share = round(estimated / total * PERCENT, 1)
+    return {
+        "buildings_with_estimated_height": estimated,
+        "estimated_height_percent": share,
+        "attribution": f"{details['attribution']}; {gba_source.ATTRIBUTION}",
+        "license": f"{OBM_LICENSE}; heights: {GBA_LICENSE}",
+        "notes": [
+            *details["notes"],
+            f"{share:.0f} % of the buildings have a model-estimated height "
+            f"(GlobalBuildingAtlas, global RMSE about {GBA_HEIGHT_RMSE_M} m); "
+            "treat height-based figures as indicative. Non-commercial use only.",
+        ],
+    }
+
+
+def _parse_area(geojson: dict[str, Any]) -> tuple[Polygon, Polygon]:
+    """Valida o GeoJSON e devolve a área em WGS84 e em PT-TM06."""
+    if not is_valid_geojson(geojson):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid GeoJSON provided"
+        )
+    polygon = extract_polygon(geojson)
+    if polygon is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not extract valid polygon from GeoJSON",
+        )
+    try:
+        return polygon, polygon_wgs84_to_tm06(polygon)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+def _check_area(polygon_m: Polygon, limit_m2: float, what: str) -> None:
+    if polygon_m.area > limit_m2:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{what} too large: the limit is {int(limit_m2)} m²",
+        )
+
+
+def _ring_around(polygon_m: Polygon, buffer_m: float) -> Polygon:
+    """Faixa de ``buffer_m`` metros à volta da área (a maior parte, se houver várias)."""
+    ring = polygon_m.buffer(buffer_m).difference(polygon_m)
+    parts = [g for g in getattr(ring, "geoms", [ring]) if isinstance(g, Polygon)]
+    return max(parts, key=lambda g: g.area)
+
+
+async def _with_error_mapping(work: Awaitable[T]) -> T:
+    """Traduz os erros das fontes de dados em respostas HTTP."""
+    try:
+        return await work
+    except HTTPException:
+        raise
+    except BuildingSourceError as e:
+        logger.error("Building source failed: %s", e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Building data source unavailable",
+        ) from e
+    except TimeoutError as e:
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT, detail="Building data source timed out"
+        ) from e
+    except Exception as e:
+        logger.error("Morphology analysis failed: %s", e, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Morphology analysis failed",
+        ) from e
+
+
+class MorphologyService:
+    """Análise de morfologia com edifícios reais do OpenBuildingMap (ou simulados, em dev)."""
+
+    def __init__(self, fetcher: BuildingFetcher = gba_source.fetch_buildings_with_heights) -> None:
+        """Cria o serviço; ``fetcher`` permite injetar outra fonte de edifícios (testes)."""
+        self._fetcher = fetcher
+
+    async def close(self) -> None:
+        """Fecha o serviço (não faz nada por agora)."""
+
+    async def analyze_morphology(self, request: MorphologyRequest) -> MorphologyResponse:
+        """Calcula as métricas de morfologia de uma área.
+
+        Args:
+            request: Pedido com o GeoJSON da área e os parâmetros da análise.
+
+        Returns:
+            Métricas de densidade, altura, ocupação e tipologia.
+
+        Raises:
+            HTTPException: 400 se o GeoJSON for inválido, 500 se a análise falhar.
+        """
+        polygon, polygon_m = _parse_area(request.geojson)
+        _check_area(polygon_m, MAX_REAL_AREA_M2, "Area")
+        return await _with_error_mapping(self._analyze_polygon(polygon, polygon_m, request))
+
+    async def compare_with_surroundings(self, request: ContextRequest) -> ContextComparison:
+        """Compara uma área com a faixa que a rodeia, medida com os mesmos dados.
+
+        Args:
+            request: GeoJSON da área e largura da faixa envolvente.
+
+        Returns:
+            As métricas da área e da envolvente lado a lado.
+
+        Raises:
+            HTTPException: 400 se o GeoJSON for inválido ou a faixa for grande demais.
+        """
+        polygon, polygon_m = _parse_area(request.geojson)
+        _check_area(polygon_m, MAX_REAL_AREA_M2, "Area")
+        ring_m = _ring_around(polygon_m, request.buffer_m)
+        _check_area(ring_m, MAX_CONTEXT_AREA_M2, "Surroundings (reduce the width or the area)")
+        ring = polygon_tm06_to_wgs84(ring_m)
+        morphology_request = MorphologyRequest(
+            geojson=request.geojson, data_source=request.data_source, include_detailed_metrics=False
+        )
+
+        async def both() -> ContextComparison:
+            area, context = await asyncio.gather(
+                self._analyze_polygon(polygon, polygon_m, morphology_request),
+                self._analyze_polygon(ring, ring_m, morphology_request),
+            )
+            return build_comparison(area, context, request.buffer_m)
+
+        return await _with_error_mapping(both())
+
+    async def _load_buildings(
+        self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest
+    ) -> tuple[list[Building], list[str]]:
+        """Obtém os edifícios (simulados só se pedido) e converte os centroides para WGS84."""
+        if request.data_source == MOCK_SOURCE_REQUEST:
+            return generate_mock_buildings(polygon_m), []
+        key = _cache_key(polygon_m)
+        if key not in _cache:
+            fetched = await asyncio.wait_for(
+                asyncio.to_thread(self._fetcher, polygon, polygon_m), FETCH_TIMEOUT_S
+            )
+            if gba_source.UNAVAILABLE in fetched[1]:
+                return [dict(b) for b in fetched[0]], fetched[1]  # falha pontual: não guardar
+            _cache[key] = fetched
+        buildings, missing = _cache[key]
+        return [dict(b) for b in buildings], missing
+
+    async def _analyze_polygon(
+        self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest
+    ) -> MorphologyResponse:
+        """Analisa uma área; a API devolve coordenadas em WGS84 e áreas em m²."""
+        area_m2 = polygon_m.area
+        buildings, missing_tiles = await self._load_buildings(polygon, polygon_m, request)
+        for building in buildings:
+            building["centroid"] = list(point_tm06_to_wgs84(*building["centroid"]))
+        is_mock = request.data_source == MOCK_SOURCE_REQUEST
+        gba_missing = [t for t in missing_tiles if t.startswith(gba_source.MISSING_PREFIX)]
+        missing_tiles = [t for t in missing_tiles if t not in gba_missing]
+        estimated = sum(b.get("height_source") == gba_source.HEIGHT_SOURCE_GBA for b in buildings)
+        with_height = [b for b in buildings if b.get("height_m") is not None]
+
+        details: dict[str, Any] = {
+            "analysis_area_m2": area_m2,
+            "building_count": len(buildings),
+            "buildings_with_height": len(with_height),
+            "height_coverage_percent": (
+                round(len(with_height) / len(buildings) * PERCENT, 1) if buildings else 0.0
+            ),
+            "include_detailed_metrics": request.include_detailed_metrics,
+            "timestamp": datetime.now().isoformat(),
+        }
+        if not is_mock:
+            details |= {
+                "attribution": ATTRIBUTION,
+                "license": OBM_LICENSE,
+                "tiles_missing": missing_tiles,
+                "notes": [
+                    FLOOR_AREA_NOTE,
+                    "Height metrics use only buildings with a known height.",
+                ],
+            }
+            if estimated:
+                details |= _estimated_height_details(estimated, len(buildings), details)
+            if gba_missing:
+                details["gba_tiles_missing"] = gba_missing
+        if request.include_detailed_metrics and buildings:
+            details["building_samples"] = [
+                {k: v for k, v in b.items() if k != "footprint_m"}
+                for b in buildings[:SAMPLE_BUILDINGS]
+            ]
+        footprints = None
+        if request.include_footprints:
+            footprints, truncated = build_footprints(buildings)
+            details["footprints_count"] = len(footprints)
+            if truncated:
+                details["footprints_truncated"] = True
+
+        occupation = metrics.occupation_metrics(buildings, area_m2)
+        height = metrics.height_metrics(with_height)
+        type_metrics = metrics.building_type_metrics(buildings)
+        return MorphologyResponse(
+            analysis_area_m2=area_m2,
+            building_count=len(buildings),
+            density_metrics=metrics.density_metrics(buildings, area_m2),
+            height_metrics=height,
+            height_percentiles=metrics.height_percentiles(with_height),
+            occupation_metrics=occupation,
+            building_type_metrics=type_metrics,
+            typology=classify_typology(
+                len(buildings),
+                area_m2,
+                occupation,
+                type_metrics,
+                height,
+                details["height_coverage_percent"],
+            ),
+            footprints=footprints,
+            data_source_used=_data_source_label(is_mock, estimated),
+            analysis_method=MOCK_ANALYSIS_METHOD if is_mock else OBM_ANALYSIS_METHOD,
+            details=details,
+        )
