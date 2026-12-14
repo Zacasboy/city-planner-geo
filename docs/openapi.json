@@ -1,0 +1,3954 @@
+{
+  "components": {
+    "schemas": {
+      "AreaSpeciesItem": {
+        "description": "One species and its number of allowed-license records in the area.",
+        "properties": {
+          "records": {
+            "title": "Records",
+            "type": "integer"
+          },
+          "scientific_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scientific Name"
+          },
+          "species_key": {
+            "title": "Species Key",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "species_key",
+          "records"
+        ],
+        "title": "AreaSpeciesItem",
+        "type": "object"
+      },
+      "AreaSpeciesRequest": {
+        "description": "Request model for species observed inside an area.",
+        "examples": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  [
+                    -9.14,
+                    38.71
+                  ],
+                  [
+                    -9.138,
+                    38.71
+                  ],
+                  [
+                    -9.138,
+                    38.7115
+                  ],
+                  [
+                    -9.14,
+                    38.7115
+                  ],
+                  [
+                    -9.14,
+                    38.71
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "limit": 50
+          }
+        ],
+        "properties": {
+          "geojson": {
+            "additionalProperties": true,
+            "title": "Geojson",
+            "type": "object"
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "geojson"
+        ],
+        "title": "AreaSpeciesRequest",
+        "type": "object"
+      },
+      "AreaSpeciesResponse": {
+        "description": "Species observed in an area, using only allowed-license records.",
+        "properties": {
+          "allowed_licenses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allowed Licenses",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "records_excluded_by_license": {
+            "title": "Records Excluded By License",
+            "type": "integer"
+          },
+          "species": {
+            "items": {
+              "$ref": "#/components/schemas/AreaSpeciesItem"
+            },
+            "title": "Species",
+            "type": "array"
+          },
+          "species_limit_reached": {
+            "default": false,
+            "title": "Species Limit Reached",
+            "type": "boolean"
+          },
+          "total_records": {
+            "title": "Total Records",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_records",
+          "records_excluded_by_license",
+          "allowed_licenses",
+          "species",
+          "notes"
+        ],
+        "title": "AreaSpeciesResponse",
+        "type": "object"
+      },
+      "BeamRequest": {
+        "description": "Pedido de análise de uma viga de aço: secção retangular ou propriedades explícitas.",
+        "examples": [
+          {
+            "density": 7850,
+            "length": 6.0,
+            "section": {
+              "area": 0.005381,
+              "height": 0.3,
+              "moment_of_inertia": 8.356e-05
+            },
+            "supports": [
+              {
+                "position": 0,
+                "type": "pin"
+              },
+              {
+                "position": 6.0,
+                "type": "roller"
+              }
+            ],
+            "uniform_load": 10000,
+            "yield_stress": 355000000.0,
+            "youngs_modulus": 210000000000.0
+          }
+        ],
+        "properties": {
+          "density": {
+            "description": "Material density in kg/m^3",
+            "exclusiveMinimum": 0.0,
+            "title": "Density",
+            "type": "number"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rectangle height in meters",
+            "title": "Height"
+          },
+          "include_self_weight": {
+            "default": true,
+            "description": "Add the beam's own weight",
+            "title": "Include Self Weight",
+            "type": "boolean"
+          },
+          "include_shear_deformation": {
+            "default": true,
+            "description": "Timoshenko beam (True) or Euler-Bernoulli (False)",
+            "title": "Include Shear Deformation",
+            "type": "boolean"
+          },
+          "length": {
+            "description": "Beam length in meters",
+            "exclusiveMinimum": 0.0,
+            "title": "Length",
+            "type": "number"
+          },
+          "point_loads": {
+            "items": {
+              "$ref": "#/components/schemas/PointLoad"
+            },
+            "title": "Point Loads",
+            "type": "array"
+          },
+          "poisson_ratio": {
+            "default": 0.3,
+            "exclusiveMaximum": 0.5,
+            "exclusiveMinimum": 0.0,
+            "title": "Poisson Ratio",
+            "type": "number"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SectionProperties"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Explicit section properties; replaces width and height"
+          },
+          "supports": {
+            "items": {
+              "$ref": "#/components/schemas/Support"
+            },
+            "minItems": 1,
+            "title": "Supports",
+            "type": "array"
+          },
+          "uniform_load": {
+            "default": 0.0,
+            "description": "Uniform load over the whole beam in N/m, positive downward",
+            "title": "Uniform Load",
+            "type": "number"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rectangle width in meters",
+            "title": "Width"
+          },
+          "yield_stress": {
+            "description": "Yield stress in Pa",
+            "exclusiveMinimum": 0.0,
+            "title": "Yield Stress",
+            "type": "number"
+          },
+          "youngs_modulus": {
+            "description": "Young's modulus in Pa",
+            "exclusiveMinimum": 0.0,
+            "title": "Youngs Modulus",
+            "type": "number"
+          }
+        },
+        "required": [
+          "length",
+          "youngs_modulus",
+          "density",
+          "yield_stress",
+          "supports"
+        ],
+        "title": "BeamRequest",
+        "type": "object"
+      },
+      "BeamResponse": {
+        "description": "Resultado da análise de uma viga.",
+        "properties": {
+          "details": {
+            "additionalProperties": true,
+            "description": "Additional analysis details",
+            "title": "Details",
+            "type": "object"
+          },
+          "max_deflection": {
+            "description": "Maximum deflection in meters (absolute value)",
+            "title": "Max Deflection",
+            "type": "number"
+          },
+          "max_stress": {
+            "description": "Maximum bending stress in Pa (absolute value, extreme fibre)",
+            "title": "Max Stress",
+            "type": "number"
+          },
+          "utilization_ratio": {
+            "description": "Utilization ratio (max_stress / yield_stress)",
+            "title": "Utilization Ratio",
+            "type": "number"
+          }
+        },
+        "required": [
+          "max_deflection",
+          "max_stress",
+          "utilization_ratio",
+          "details"
+        ],
+        "title": "BeamResponse",
+        "type": "object"
+      },
+      "BimQuantitiesResponse": {
+        "description": "Resultado do levantamento de quantidades de um modelo IFC.",
+        "properties": {
+          "by_class": {
+            "items": {
+              "$ref": "#/components/schemas/ClassQuantities"
+            },
+            "title": "By Class",
+            "type": "array"
+          },
+          "by_material": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialQuantities"
+            },
+            "title": "By Material",
+            "type": "array"
+          },
+          "elements_total": {
+            "title": "Elements Total",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "project_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Name"
+          },
+          "schema_name": {
+            "title": "Schema Name",
+            "type": "string"
+          },
+          "total_volume_m3": {
+            "title": "Total Volume M3",
+            "type": "number"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_name",
+          "project_name",
+          "elements_total",
+          "total_volume_m3",
+          "by_class",
+          "by_material",
+          "warnings",
+          "notes"
+        ],
+        "title": "BimQuantitiesResponse",
+        "type": "object"
+      },
+      "ClassQuantities": {
+        "description": "Quantidades somadas por classe IFC.",
+        "properties": {
+          "area_m2": {
+            "title": "Area M2",
+            "type": "number"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "ifc_class": {
+            "title": "Ifc Class",
+            "type": "string"
+          },
+          "in_total": {
+            "default": true,
+            "title": "In Total",
+            "type": "boolean"
+          },
+          "length_m": {
+            "title": "Length M",
+            "type": "number"
+          },
+          "volume_computed_count": {
+            "title": "Volume Computed Count",
+            "type": "integer"
+          },
+          "volume_declared_count": {
+            "title": "Volume Declared Count",
+            "type": "integer"
+          },
+          "volume_m3": {
+            "title": "Volume M3",
+            "type": "number"
+          },
+          "without_volume_count": {
+            "title": "Without Volume Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ifc_class",
+          "count",
+          "volume_m3",
+          "area_m2",
+          "length_m",
+          "volume_declared_count",
+          "volume_computed_count",
+          "without_volume_count"
+        ],
+        "title": "ClassQuantities",
+        "type": "object"
+      },
+      "ComparisonRow": {
+        "description": "Uma métrica na área e na envolvente.",
+        "properties": {
+          "area_value": {
+            "title": "Area Value",
+            "type": "number"
+          },
+          "context_value": {
+            "title": "Context Value",
+            "type": "number"
+          },
+          "difference_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference Percent"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "label",
+          "unit",
+          "area_value",
+          "context_value",
+          "difference_percent"
+        ],
+        "title": "ComparisonRow",
+        "type": "object"
+      },
+      "ContextComparison": {
+        "description": "Resultado da comparação.",
+        "properties": {
+          "area_building_count": {
+            "title": "Area Building Count",
+            "type": "integer"
+          },
+          "area_typology": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Typology"
+          },
+          "buffer_m": {
+            "title": "Buffer M",
+            "type": "integer"
+          },
+          "context_area_m2": {
+            "title": "Context Area M2",
+            "type": "number"
+          },
+          "context_building_count": {
+            "title": "Context Building Count",
+            "type": "integer"
+          },
+          "context_typology": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Typology"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "buffer_m",
+          "area_building_count",
+          "context_building_count",
+          "context_area_m2",
+          "rows",
+          "area_typology",
+          "context_typology",
+          "notes"
+        ],
+        "title": "ContextComparison",
+        "type": "object"
+      },
+      "ContextRequest": {
+        "description": "Pedido de comparação de uma área com a sua envolvente.",
+        "examples": [
+          {
+            "buffer_m": 500,
+            "geojson": {
+              "coordinates": [
+                [
+                  [
+                    -9.14,
+                    38.71
+                  ],
+                  [
+                    -9.138,
+                    38.71
+                  ],
+                  [
+                    -9.138,
+                    38.7115
+                  ],
+                  [
+                    -9.14,
+                    38.7115
+                  ],
+                  [
+                    -9.14,
+                    38.71
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            }
+          }
+        ],
+        "properties": {
+          "buffer_m": {
+            "default": 500,
+            "description": "Width in metres of the surrounding ring",
+            "maximum": 1500.0,
+            "minimum": 100.0,
+            "title": "Buffer M",
+            "type": "integer"
+          },
+          "data_source": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "mock"
+            ],
+            "title": "Data Source",
+            "type": "string"
+          },
+          "geojson": {
+            "additionalProperties": true,
+            "description": "GeoJSON polygon defining the analysis area",
+            "title": "Geojson",
+            "type": "object"
+          }
+        },
+        "required": [
+          "geojson"
+        ],
+        "title": "ContextRequest",
+        "type": "object"
+      },
+      "EcologyContext": {
+        "description": "Resultado de `/ecology/area-species` que acompanha o relatório.",
+        "properties": {
+          "allowed_licenses": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Allowed Licenses",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Notes",
+            "type": "array"
+          },
+          "records_excluded_by_license": {
+            "minimum": 0.0,
+            "title": "Records Excluded By License",
+            "type": "integer"
+          },
+          "species": {
+            "items": {
+              "$ref": "#/components/schemas/EcologySpecies"
+            },
+            "maxItems": 100,
+            "title": "Species",
+            "type": "array"
+          },
+          "species_limit_reached": {
+            "default": false,
+            "title": "Species Limit Reached",
+            "type": "boolean"
+          },
+          "total_records": {
+            "minimum": 0.0,
+            "title": "Total Records",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_records",
+          "records_excluded_by_license",
+          "allowed_licenses",
+          "species"
+        ],
+        "title": "EcologyContext",
+        "type": "object"
+      },
+      "EcologySpecies": {
+        "description": "Uma espécie do contexto ecológico.",
+        "properties": {
+          "records": {
+            "minimum": 0.0,
+            "title": "Records",
+            "type": "integer"
+          },
+          "scientific_name": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scientific Name"
+          }
+        },
+        "required": [
+          "records"
+        ],
+        "title": "EcologySpecies",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "description": "Conteúdo de um erro da API.",
+        "properties": {
+          "code": {
+            "description": "HTTP status code",
+            "title": "Code",
+            "type": "integer"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Field errors, only for 422",
+            "title": "Details"
+          },
+          "message": {
+            "description": "Human-readable message",
+            "title": "Message"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Same as the X-Request-ID header",
+            "title": "Request Id"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "Formato comum de todos os erros.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "MaterialQuantities": {
+        "description": "Volume somado por material (ou combinação de materiais) atribuído.",
+        "properties": {
+          "composite": {
+            "title": "Composite",
+            "type": "boolean"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "material": {
+            "title": "Material",
+            "type": "string"
+          },
+          "volume_m3": {
+            "title": "Volume M3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "material",
+          "composite",
+          "count",
+          "volume_m3"
+        ],
+        "title": "MaterialQuantities",
+        "type": "object"
+      },
+      "MaterialResult": {
+        "description": "Um material com a sua pegada de carbono A1-A3 na base pedida.",
+        "properties": {
+          "category": {
+            "enum": [
+              "structural",
+              "reinforcement",
+              "masonry",
+              "insulation",
+              "glazing"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "dataset": {
+            "additionalProperties": true,
+            "title": "Dataset",
+            "type": "object"
+          },
+          "density_kg_m3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Density Kg M3"
+          },
+          "gwp": {
+            "description": "Selected carbon metric on the requested basis",
+            "title": "Gwp",
+            "type": "number"
+          },
+          "gwp_biogenic": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gwp Biogenic"
+          },
+          "gwp_fossil": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gwp Fossil"
+          },
+          "gwp_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gwp Total"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "unit": {
+            "description": "Unit of the GWP values, e.g. 'kg CO2e per m3'",
+            "title": "Unit",
+            "type": "string"
+          },
+          "user_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cost supplied by the user, in the same unit as the basis",
+            "title": "User Cost"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "unit",
+          "gwp",
+          "dataset"
+        ],
+        "title": "MaterialResult",
+        "type": "object"
+      },
+      "MorphologyRequest": {
+        "description": "Pedido de análise de morfologia.",
+        "examples": [
+          {
+            "data_source": "auto",
+            "geojson": {
+              "coordinates": [
+                [
+                  [
+                    -9.14,
+                    38.71
+                  ],
+                  [
+                    -9.138,
+                    38.71
+                  ],
+                  [
+                    -9.138,
+                    38.7115
+                  ],
+                  [
+                    -9.14,
+                    38.7115
+                  ],
+                  [
+                    -9.14,
+                    38.71
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "include_footprints": false
+          }
+        ],
+        "properties": {
+          "data_source": {
+            "default": "auto",
+            "description": "Data source: 'auto' (OpenBuildingMap) or 'mock' (simulated, development only)",
+            "enum": [
+              "auto",
+              "mock"
+            ],
+            "title": "Data Source",
+            "type": "string"
+          },
+          "geojson": {
+            "additionalProperties": true,
+            "description": "GeoJSON polygon defining the analysis area",
+            "title": "Geojson",
+            "type": "object"
+          },
+          "include_detailed_metrics": {
+            "default": true,
+            "description": "Include detailed morphological metrics",
+            "title": "Include Detailed Metrics",
+            "type": "boolean"
+          },
+          "include_footprints": {
+            "default": false,
+            "description": "Include building footprints (WGS84) for 3D views",
+            "title": "Include Footprints",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "geojson"
+        ],
+        "title": "MorphologyRequest",
+        "type": "object"
+      },
+      "MorphologyResponse": {
+        "description": "Resultado da análise de morfologia.",
+        "properties": {
+          "analysis_area_m2": {
+            "description": "Analysis area in square meters",
+            "title": "Analysis Area M2",
+            "type": "number"
+          },
+          "analysis_method": {
+            "description": "Method used for analysis",
+            "title": "Analysis Method",
+            "type": "string"
+          },
+          "building_count": {
+            "description": "Number of buildings in the area",
+            "title": "Building Count",
+            "type": "integer"
+          },
+          "building_type_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Building type distribution metrics",
+            "title": "Building Type Metrics",
+            "type": "object"
+          },
+          "data_source_used": {
+            "description": "Actual data source used for analysis",
+            "title": "Data Source Used",
+            "type": "string"
+          },
+          "density_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Density-related metrics",
+            "title": "Density Metrics",
+            "type": "object"
+          },
+          "details": {
+            "additionalProperties": true,
+            "description": "Additional analysis details",
+            "title": "Details",
+            "type": "object"
+          },
+          "footprints": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Building footprints with height, only if requested",
+            "title": "Footprints"
+          },
+          "height_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Height-related metrics",
+            "title": "Height Metrics",
+            "type": "object"
+          },
+          "height_percentiles": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Height distribution percentiles",
+            "title": "Height Percentiles",
+            "type": "object"
+          },
+          "occupation_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Occupation-related metrics",
+            "title": "Occupation Metrics",
+            "type": "object"
+          },
+          "typology": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rule-based morphological type of the area (heuristic)",
+            "title": "Typology"
+          }
+        },
+        "required": [
+          "analysis_area_m2",
+          "building_count",
+          "density_metrics",
+          "height_metrics",
+          "height_percentiles",
+          "occupation_metrics",
+          "building_type_metrics",
+          "data_source_used",
+          "analysis_method",
+          "details"
+        ],
+        "title": "MorphologyResponse",
+        "type": "object"
+      },
+      "OverlapRequest": {
+        "description": "Request model for forest overlap check.",
+        "examples": [
+          {
+            "geojson": {
+              "coordinates": [
+                [
+                  [
+                    -9.14,
+                    38.71
+                  ],
+                  [
+                    -9.138,
+                    38.71
+                  ],
+                  [
+                    -9.138,
+                    38.7115
+                  ],
+                  [
+                    -9.14,
+                    38.7115
+                  ],
+                  [
+                    -9.14,
+                    38.71
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            }
+          }
+        ],
+        "properties": {
+          "geojson": {
+            "additionalProperties": true,
+            "title": "Geojson",
+            "type": "object"
+          }
+        },
+        "required": [
+          "geojson"
+        ],
+        "title": "OverlapRequest",
+        "type": "object"
+      },
+      "OverlapResponse": {
+        "description": "Response model for forest overlap result.",
+        "properties": {
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "overlap_area_km2": {
+            "title": "Overlap Area Km2",
+            "type": "number"
+          },
+          "percentage_covered": {
+            "title": "Percentage Covered",
+            "type": "number"
+          }
+        },
+        "required": [
+          "overlap_area_km2",
+          "percentage_covered",
+          "details"
+        ],
+        "title": "OverlapResponse",
+        "type": "object"
+      },
+      "PointLoad": {
+        "description": "Carga pontual vertical.",
+        "properties": {
+          "magnitude": {
+            "description": "Force in N, positive downward",
+            "title": "Magnitude",
+            "type": "number"
+          },
+          "position": {
+            "description": "Position in meters from the left end",
+            "minimum": 0.0,
+            "title": "Position",
+            "type": "number"
+          }
+        },
+        "required": [
+          "position",
+          "magnitude"
+        ],
+        "title": "PointLoad",
+        "type": "object"
+      },
+      "SectionProperties": {
+        "description": "Propriedades de uma secção (por exemplo IPE, HEA ou HEB) em torno do eixo de flexão.",
+        "properties": {
+          "area": {
+            "description": "Cross-section area in m^2",
+            "exclusiveMinimum": 0.0,
+            "title": "Area",
+            "type": "number"
+          },
+          "height": {
+            "description": "Section depth in meters (for bending stress)",
+            "exclusiveMinimum": 0.0,
+            "title": "Height",
+            "type": "number"
+          },
+          "moment_of_inertia": {
+            "description": "Second moment of area in m^4",
+            "exclusiveMinimum": 0.0,
+            "title": "Moment Of Inertia",
+            "type": "number"
+          },
+          "shear_area": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Effective shear area in m^2 (default: 50% of the area, a conservative guess)",
+            "title": "Shear Area"
+          }
+        },
+        "required": [
+          "area",
+          "moment_of_inertia",
+          "height"
+        ],
+        "title": "SectionProperties",
+        "type": "object"
+      },
+      "SpeciesRequest": {
+        "description": "Request model for species lookup.",
+        "examples": [
+          {
+            "scientific_name": "Quercus suber"
+          }
+        ],
+        "properties": {
+          "class_": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "genus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genus"
+          },
+          "kingdom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kingdom"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
+          },
+          "phylum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phylum"
+          },
+          "scientific_name": {
+            "title": "Scientific Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scientific_name"
+        ],
+        "title": "SpeciesRequest",
+        "type": "object"
+      },
+      "SpeciesResponse": {
+        "description": "Response model for species data.",
+        "properties": {
+          "canonical_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Name"
+          },
+          "class_": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class"
+          },
+          "class_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Key"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "family_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Key"
+          },
+          "genus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genus"
+          },
+          "genus_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genus Key"
+          },
+          "kingdom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kingdom"
+          },
+          "kingdom_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kingdom Key"
+          },
+          "match_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Type"
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order"
+          },
+          "order_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Key"
+          },
+          "phylum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phylum"
+          },
+          "phylum_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phylum Key"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "scientific_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scientific Name"
+          },
+          "species": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Species"
+          },
+          "species_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Species Key"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "usage_key": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usage Key"
+          }
+        },
+        "title": "SpeciesResponse",
+        "type": "object"
+      },
+      "StructuralReportRequest": {
+        "description": "Request model for generating a structural analysis report.",
+        "properties": {
+          "analysis_results": {
+            "additionalProperties": true,
+            "title": "Analysis Results",
+            "type": "object"
+          },
+          "beam_data": {
+            "additionalProperties": true,
+            "title": "Beam Data",
+            "type": "object"
+          },
+          "ecology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EcologyContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "beam_data",
+          "analysis_results"
+        ],
+        "title": "StructuralReportRequest",
+        "type": "object"
+      },
+      "SuggestResponse": {
+        "description": "Materiais de uma categoria ordenados por carbono (ou custo).",
+        "properties": {
+          "basis": {
+            "enum": [
+              "per_kg",
+              "per_m3",
+              "per_m2"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "carbon_metric": {
+            "enum": [
+              "fossil",
+              "total"
+            ],
+            "title": "Carbon Metric",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "structural",
+              "reinforcement",
+              "masonry",
+              "insulation",
+              "glazing"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "sort": {
+            "enum": [
+              "carbon",
+              "cost"
+            ],
+            "title": "Sort",
+            "type": "string"
+          },
+          "source": {
+            "additionalProperties": true,
+            "title": "Source",
+            "type": "object"
+          },
+          "unavailable_on_basis": {
+            "description": "Materials with no value on the requested basis",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unavailable On Basis",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "basis",
+          "carbon_metric",
+          "sort",
+          "results",
+          "notes",
+          "source"
+        ],
+        "title": "SuggestResponse",
+        "type": "object"
+      },
+      "Support": {
+        "description": "Apoio no plano da viga: `pin` (fixa a posição), `roller` ou `fixed` (encastramento).",
+        "properties": {
+          "position": {
+            "description": "Position in meters from the left end",
+            "minimum": 0.0,
+            "title": "Position",
+            "type": "number"
+          },
+          "type": {
+            "enum": [
+              "pin",
+              "roller",
+              "fixed"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "type"
+        ],
+        "title": "Support",
+        "type": "object"
+      },
+      "TaskStatus": {
+        "description": "Estado de uma tarefa.",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "status"
+        ],
+        "title": "TaskStatus",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "API do Sistema de Planeamento de Cidades Geolocalizadas: contexto ecológico, regime florestal,\nmorfologia urbana, cálculo de vigas, materiais e quantidades IFC para uma área desenhada no mapa.\n\n**Autenticação.** Todos os endpoints, exceto `/health` e `/`, exigem\n`Authorization: Bearer <access_token>`, o JWT de uma sessão Supabase Auth.\n\n**Convenções.**\n- Coordenadas em WGS84 (EPSG:4326), na ordem `[longitude, latitude]` do GeoJSON.\n- Áreas em m² e comprimentos em m; o frontend converte para hectares quando é útil.\n- Os polígonos são validados e reparados antes da análise; áreas grandes podem ser recusadas.\n\n**Erros.** Todos os erros têm a forma `{\"error\": {\"code\", \"message\", \"request_id\"}}`.\nO `request_id` também vem no cabeçalho `X-Request-ID` e serve para encontrar o pedido nos logs.\n\n**Dados externos.** GBIF, OpenBuildingMap, GlobalBuildingAtlas e ÖKOBAUDAT têm licenças\npróprias, indicadas nas respostas. A licença da camada do regime florestal da DGT ainda não está\nconfirmada: ver o aviso na resposta de `/forest/overlap` antes de redistribuir os dados.\nOs resultados são de apoio à decisão e não substituem pareceres ou projetos oficiais.\n",
+    "license": {
+      "identifier": "MIT",
+      "name": "MIT"
+    },
+    "title": "City Planner Geo",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/": {
+      "get": {
+        "description": "Devolve informação básica da API.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Root  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          }
+        },
+        "summary": "API information",
+        "tags": [
+          "root"
+        ]
+      }
+    },
+    "/bim/quantities": {
+      "post": {
+        "description": "Levanta quantidades (volume, área, comprimento) de um modelo IFC enviado no corpo.\n\nO corpo do pedido é o conteúdo do ficheiro ``.ifc`` (STEP), com o tipo\n``application/octet-stream`` ou ``text/plain``. Limite: 25 MB. Os\n``IfcBuildingElementProxy`` ficam fora do total, salvo ``include_proxies=true``.\n\nRaises:\n    HTTPException: 413 se o ficheiro exceder o limite; 422 se não for um IFC legível.",
+        "operationId": "quantities_bim_quantities_post",
+        "parameters": [
+          {
+            "description": "Add IfcBuildingElementProxy elements to the total",
+            "in": "query",
+            "name": "include_proxies",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Add IfcBuildingElementProxy elements to the total",
+              "title": "Include Proxies",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "Content of the .ifc file (STEP), up to 25 MB",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BimQuantitiesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Ficheiro acima do limite"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Quantities from an IFC model",
+        "tags": [
+          "bim"
+        ]
+      }
+    },
+    "/ecology/area-species": {
+      "post": {
+        "description": "Species recorded in a polygon (GeoJSON, EPSG:4326), using only CC0 / CC BY 4.0 records.\n\nCounts are observation effort, not abundance.",
+        "operationId": "area_species_endpoint_ecology_area_species_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaSpeciesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaSpeciesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Species observed in an area",
+        "tags": [
+          "ecology"
+        ]
+      }
+    },
+    "/ecology/cache": {
+      "delete": {
+        "description": "Clear the species cache.\n\nReturns:\n    Confirmation message",
+        "operationId": "clear_cache_ecology_cache_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Clear Cache Ecology Cache Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Clear the GBIF cache",
+        "tags": [
+          "ecology"
+        ]
+      }
+    },
+    "/ecology/cache/stats": {
+      "get": {
+        "description": "Get cache statistics for debugging/monitoring.\n\nReturns:\n    Dictionary with cache statistics",
+        "operationId": "get_cache_stats_ecology_cache_stats_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Cache Stats Ecology Cache Stats Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "GBIF cache statistics",
+        "tags": [
+          "ecology"
+        ]
+      }
+    },
+    "/ecology/species": {
+      "post": {
+        "description": "Look up species information from GBIF.\n\nArgs:\n    request: SpeciesRequest containing search parameters\n\nReturns:\n    Species information from GBIF",
+        "operationId": "lookup_species_endpoint_ecology_species_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeciesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeciesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Match a species name",
+        "tags": [
+          "ecology"
+        ]
+      }
+    },
+    "/ecology/species/{species_key}/occurrences": {
+      "get": {
+        "description": "Get occurrence data for a species from GBIF.\n\nArgs:\n    species_key: GBIF species key\n    limit: Maximum number of occurrences to return (default: 100)\n\nReturns:\n    Occurrence data for the species",
+        "operationId": "get_species_occurrences_endpoint_ecology_species__species_key__occurrences_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "species_key",
+            "required": true,
+            "schema": {
+              "title": "Species Key",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Get Species Occurrences Endpoint Ecology Species  Species Key  Occurrences Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Occurrences of a species",
+        "tags": [
+          "ecology"
+        ]
+      }
+    },
+    "/forest/overlap": {
+      "post": {
+        "description": "Check overlap of an area (GeoJSON, EPSG:4326) with DGT forest-regime areas.",
+        "operationId": "forest_overlap_endpoint_forest_overlap_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverlapRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverlapResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Overlap with the forest regime",
+        "tags": [
+          "forest"
+        ]
+      }
+    },
+    "/geo/convert": {
+      "post": {
+        "description": "Convert coordinates between different EPSG systems.\n\nArgs:\n    lng: Longitude/X coordinate\n    lat: Latitude/Y coordinate\n    source_epsg: Source EPSG code\n    target_epsg: Target EPSG code\n\nReturns:\n    Converted coordinates",
+        "operationId": "convert_coordinates_endpoint_geo_convert_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lng",
+            "required": true,
+            "schema": {
+              "title": "Lng",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "title": "Lat",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source_epsg",
+            "required": true,
+            "schema": {
+              "title": "Source Epsg",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_epsg",
+            "required": true,
+            "schema": {
+              "title": "Target Epsg",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Convert Coordinates Endpoint Geo Convert Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Convert coordinates between CRSs",
+        "tags": [
+          "geo"
+        ]
+      }
+    },
+    "/geo/tm06-to-wgs84/{easting}/{northing}": {
+      "get": {
+        "description": "Convert coordinates from PT-TM06 (EPSG:3763) to WGS84 (EPSG:4326).\n\nArgs:\n    easting: Easting in PT-TM06\n    northing: Northing in PT-TM06\n\nReturns:\n    Converted coordinates in WGS84",
+        "operationId": "tm06_to_wgs84_endpoint_geo_tm06_to_wgs84__easting___northing__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "easting",
+            "required": true,
+            "schema": {
+              "title": "Easting",
+              "type": "number"
+            }
+          },
+          {
+            "in": "path",
+            "name": "northing",
+            "required": true,
+            "schema": {
+              "title": "Northing",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Tm06 To Wgs84 Endpoint Geo Tm06 To Wgs84  Easting   Northing  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "PT-TM06 to WGS84",
+        "tags": [
+          "geo"
+        ]
+      }
+    },
+    "/geo/validate": {
+      "post": {
+        "description": "Validate a geographical point.\n\nArgs:\n    lng: Longitude coordinate\n    lat: Latitude coordinate\n\nReturns:\n    Validation result with coordinates and optional converted coordinates",
+        "operationId": "validate_geo_point_endpoint_geo_validate_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lng",
+            "required": true,
+            "schema": {
+              "title": "Lng",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "title": "Lat",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Validate Geo Point Endpoint Geo Validate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Validate a WGS84 point",
+        "tags": [
+          "geo"
+        ]
+      }
+    },
+    "/geo/wgs84-to-tm06/{lng}/{lat}": {
+      "get": {
+        "description": "Convert coordinates from WGS84 (EPSG:4326) to PT-TM06 (EPSG:3763).\n\nArgs:\n    lng: Longitude in WGS84\n    lat: Latitude in WGS84\n\nReturns:\n    Converted coordinates in PT-TM06",
+        "operationId": "wgs84_to_tm06_endpoint_geo_wgs84_to_tm06__lng___lat__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lng",
+            "required": true,
+            "schema": {
+              "title": "Lng",
+              "type": "number"
+            }
+          },
+          {
+            "in": "path",
+            "name": "lat",
+            "required": true,
+            "schema": {
+              "title": "Lat",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Wgs84 To Tm06 Endpoint Geo Wgs84 To Tm06  Lng   Lat  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "WGS84 to PT-TM06",
+        "tags": [
+          "geo"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Verifica se a API está a responder.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Check Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          }
+        },
+        "summary": "Service health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/materials/suggest": {
+      "get": {
+        "description": "Sugere materiais de uma categoria ordenados por pegada de carbono A1-A3 (ÖKOBAUDAT).\n\nArgs:\n    category: Categoria do material.\n    basis: Por kg, por m3 ou por m2.\n    carbon_metric: ``fossil`` (por omissão) ou ``total`` (com carbono biogénico).\n    sort: Ordenar por carbono ou pelos custos indicados.\n    exposure: Notas normativas para exposição húmida ou costeira.\n    cost: Custos do utilizador, um por material, no formato ``id:valor``.\n    limit: Número máximo de resultados.\n\nReturns:\n    Os materiais ordenados, com dataset de origem, avisos e licença da fonte.",
+        "operationId": "suggest_materials_suggest_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "enum": [
+                "structural",
+                "reinforcement",
+                "masonry",
+                "insulation",
+                "glazing"
+              ],
+              "title": "Category",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "basis",
+            "required": false,
+            "schema": {
+              "default": "per_m3",
+              "enum": [
+                "per_kg",
+                "per_m3",
+                "per_m2"
+              ],
+              "title": "Basis",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "carbon_metric",
+            "required": false,
+            "schema": {
+              "default": "fossil",
+              "enum": [
+                "fossil",
+                "total"
+              ],
+              "title": "Carbon Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "carbon",
+              "enum": [
+                "carbon",
+                "cost"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "exposure",
+            "required": false,
+            "schema": {
+              "default": "general",
+              "enum": [
+                "general",
+                "humid",
+                "coastal"
+              ],
+              "title": "Exposure",
+              "type": "string"
+            }
+          },
+          {
+            "description": "material-id:value (your own costs)",
+            "in": "query",
+            "name": "cost",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "material-id:value (your own costs)",
+              "title": "Cost"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rank materials by carbon",
+        "tags": [
+          "materials"
+        ]
+      }
+    },
+    "/morphology/analyze": {
+      "post": {
+        "description": "Analisa a morfologia dos edifícios de uma área.\n\nArgs:\n    request: GeoJSON da área e parâmetros da análise.\n    current_user: Utilizador autenticado.\n\nReturns:\n    Métricas de morfologia da área.",
+        "operationId": "analyze_morphology_morphology_analyze_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MorphologyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MorphologyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Analyse urban morphology",
+        "tags": [
+          "morphology"
+        ]
+      }
+    },
+    "/morphology/context": {
+      "post": {
+        "description": "Compara a morfologia de uma área com a faixa que a rodeia.\n\nArgs:\n    request: GeoJSON da área e largura da faixa envolvente (100 a 1500 m).\n    current_user: Utilizador autenticado.\n\nReturns:\n    As métricas da área e da envolvente lado a lado, com a diferença relativa.",
+        "operationId": "compare_with_surroundings_morphology_context_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContextRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextComparison"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compare an area with its surroundings",
+        "tags": [
+          "morphology"
+        ]
+      }
+    },
+    "/orchestration/analysis/{task_id}": {
+      "get": {
+        "description": "Devolve o estado e o progresso de uma tarefa de análise.\n\nArgs:\n    task_id: Identificador da tarefa.\n    user_id: Utilizador autenticado.\n\nReturns:\n    Estado e progresso da tarefa.",
+        "operationId": "get_analysis_status_endpoint_orchestration_analysis__task_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Status of a background task",
+        "tags": [
+          "orchestration"
+        ]
+      }
+    },
+    "/orchestration/tasks/{task_type}": {
+      "post": {
+        "description": "Submete uma tarefa para processamento assíncrono.\n\nArgs:\n    task_type: Tipo de tarefa.\n    payload: Dados da tarefa.\n    user_id: Utilizador autenticado.\n\nReturns:\n    Identificador da tarefa.",
+        "operationId": "submit_task_endpoint_orchestration_tasks__task_type__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_type",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "title": "Task Type",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Payload",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Submit Task Endpoint Orchestration Tasks  Task Type  Post",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Submit a background task",
+        "tags": [
+          "orchestration"
+        ]
+      }
+    },
+    "/protected": {
+      "get": {
+        "description": "Rota de exemplo protegida por JWT; devolve o utilizador do token.",
+        "operationId": "protected_route_protected_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Protected Route Protected Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Check the session token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/reports/structural": {
+      "post": {
+        "description": "Gera o relatório PDF de uma análise de viga e guarda-o para o utilizador.\n\nArgs:\n    request: Dados da viga e resultados da análise.\n    user_id: Utilizador autenticado, dono do relatório.\n\nReturns:\n    O identificador do relatório e o URL de descarga.",
+        "operationId": "generate_structural_report_reports_structural_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructuralReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Generate Structural Report Reports Structural Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a structural PDF report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/{report_id}": {
+      "delete": {
+        "description": "Apaga um relatório do utilizador.\n\nArgs:\n    report_id: Identificador do relatório.\n    user_id: Utilizador autenticado.\n\nReturns:\n    Mensagem de confirmação.",
+        "operationId": "delete_report_reports__report_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Delete Report Reports  Report Id  Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a report",
+        "tags": [
+          "reports"
+        ]
+      },
+      "get": {
+        "description": "Devolve o PDF de um relatório do utilizador.\n\nArgs:\n    report_id: Identificador do relatório.\n    user_id: Utilizador autenticado.\n\nReturns:\n    O ficheiro PDF.",
+        "operationId": "get_report_reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The PDF file"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download a report as PDF",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/structural/beam": {
+      "post": {
+        "description": "Analisa uma viga de aço por elementos finitos.\n\nArgs:\n    request: Geometria, material, cargas e apoios da viga.\n\nReturns:\n    Resultados da análise.",
+        "operationId": "structural_beam_endpoint_structural_beam_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BeamResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Analyse a beam",
+        "tags": [
+          "structural"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Estado do serviço, sem autenticação.",
+      "name": "health"
+    },
+    {
+      "description": "Informação básica da API, sem autenticação.",
+      "name": "root"
+    },
+    {
+      "description": "Verificação do token de sessão.",
+      "name": "auth"
+    },
+    {
+      "description": "Validação de geometrias e conversão WGS84 ↔ PT-TM06.",
+      "name": "geo"
+    },
+    {
+      "description": "Espécies observadas na área (GBIF, cache de 24 h).",
+      "name": "ecology"
+    },
+    {
+      "description": "Sobreposição com o regime florestal (DGT).",
+      "name": "forest"
+    },
+    {
+      "description": "Análise de vigas (Timoshenko ou Euler-Bernoulli).",
+      "name": "structural"
+    },
+    {
+      "description": "Edifícios, métricas e tipologia (OpenBuildingMap e GlobalBuildingAtlas).",
+      "name": "morphology"
+    },
+    {
+      "description": "Catálogo de materiais com carbono A1-A3 (ÖKOBAUDAT).",
+      "name": "materials"
+    },
+    {
+      "description": "Quantidades de um modelo IFC (IfcOpenShell).",
+      "name": "bim"
+    },
+    {
+      "description": "Relatórios PDF guardados no Supabase Storage.",
+      "name": "reports"
+    },
+    {
+      "description": "Tarefas longas em segundo plano (Celery).",
+      "name": "orchestration"
+    }
+  ]
+}

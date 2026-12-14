@@ -6,7 +6,9 @@ Não é uma média regional oficial: o contexto é a faixa de ``buffer_m`` metro
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from backend.app.openapi_docs import EXAMPLE_POLYGON
 
 DEFAULT_BUFFER_M = 500
 MIN_BUFFER_M = 100
@@ -35,6 +37,10 @@ METRIC_SPECS = (
 
 class ContextRequest(BaseModel):
     """Pedido de comparação de uma área com a sua envolvente."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"geojson": EXAMPLE_POLYGON, "buffer_m": 500}]}
+    )
 
     geojson: dict[str, Any] = Field(..., description="GeoJSON polygon defining the analysis area")
     buffer_m: int = Field(

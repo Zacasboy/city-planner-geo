@@ -91,7 +91,7 @@ async def analyze_beam(request: BeamRequest) -> BeamResponse:
     return await structural_service.analyze_beam(request)
 
 
-@router.post("/beam", tags=["structural"])
+@router.post("/beam", summary="Analyse a beam")
 async def structural_beam_endpoint(request: BeamRequest) -> BeamResponse:
     """Analisa uma viga de aço por elementos finitos.
 
