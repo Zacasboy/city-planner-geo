@@ -1,0 +1,144 @@
+# Guia de utilizador — City Planner Geo
+
+**Versão:** 1.0.0 · **Público:** arquitetos, engenheiros e planeadores municipais
+
+O City Planner Geo faz uma análise preliminar de um lote: espécies observadas, regime florestal,
+edifícios existentes, materiais, quantidades de um modelo IFC e pré-dimensionamento de vigas.
+Os resultados são **de apoio à decisão**. Não substituem pareceres, projetos nem consultas às
+entidades oficiais.
+
+## 1. Entrar
+
+1. Abre a aplicação e escolhe **Sign up** para criar conta (email e password).
+2. Confirma o email, se o Supabase o pedir, e entra em **Login**.
+3. A sessão dura cerca de uma hora. Se uma página disser que não tens sessão, volta a entrar.
+
+Depois de entrares, a **Home** tem um botão para cada página. A barra lateral mostra a mesma lista.
+
+## 2. Desenhar uma área
+
+As páginas Geo, Ecological, Forest e Urban Morphology começam com um mapa.
+
+1. Usa o botão de polígono do mapa e clica nos vértices; fecha o polígono no primeiro ponto.
+2. Só conta o **último** polígono desenhado. Para mudar de área, apaga-o ou desenha outro.
+3. Polígonos que se cruzam a si próprios são recusados com uma mensagem «Invalid polygon».
+
+As coordenadas são guardadas em WGS84. As áreas aparecem em hectares no ecrã e em m² na API.
+
+## 3. Páginas
+
+### 🌍 Geo Validation
+Valida o polígono e envia-o para análise. Serve para confirmar que a área é aceite antes das
+outras páginas.
+
+### 🌱 Ecological Analysis
+- **O que faz:** lista as espécies com registos no GBIF dentro da área, com gráfico das mais
+  frequentes.
+- **Como usar:** desenha a área e carrega em **Query species in this area**.
+- **Limites:**
+  - As contagens medem **esforço de observação**, não abundância. Uma espécie sem registos pode
+    existir na área.
+  - Só entram registos com licença CC0 ou CC BY 4.0. Os excluídos são contados à parte.
+  - Em Angola a cobertura do GBIF é esparsa.
+  - Os resultados ficam em cache 24 h.
+
+### 🌲 Forest Analysis
+- **O que faz:** mede a sobreposição da área com o regime florestal publicado pela DGT, em
+  hectares e em percentagem.
+- **Como usar:** desenha a área e carrega em **Check forest regime in this area**.
+- **Limites:** só Portugal continental. Não inclui PROF, REN, RAN nem outras condicionantes.
+  Confirma sempre no PDM e junto do ICNF.
+
+### 🏙️ Urban Morphology
+- **O que faz:** mede os edifícios existentes (densidade, alturas, ocupação do solo, tipos) e
+  propõe uma tipologia morfológica.
+- **Como usar:** desenha uma área até **5 km²** em Portugal continental e carrega em
+  **Analyse morphology**. O resultado tem três separadores:
+  - **Metrics:** tabela e gráficos, com exportação CSV.
+  - **3D view:** blocos extrudidos pela altura (nível LoD1, sem telhados). Podes colorir por
+    altura, tipo ou origem da altura, e mudar a inclinação, a rotação, o exagero da altura e o
+    mapa de base. Exporta as pegadas em GeoJSON.
+  - **Compare with surroundings:** compara a área com uma faixa à volta (250 a 1500 m,
+    500 m por omissão). **Não é a média oficial da região.**
+- **Fontes e limites:**
+  - As pegadas vêm do OpenBuildingMap (ODbL).
+  - As alturas em falta são estimadas com o GlobalBuildingAtlas, que só permite **uso não
+    comercial**.
+  - Edifícios sem altura aparecem a 3 m e assinalados. Se a cobertura de alturas for baixa, a
+    página avisa.
+  - A vista 3D desenha no máximo as 6000 maiores pegadas; as métricas usam todos os edifícios.
+
+### 🧱 Materials
+- **O que faz:** ordena materiais pelo carbono de produção (módulos A1-A3, ÖKOBAUDAT).
+- **Como usar:**
+  - Escolhe a **Category**, a **Basis** (por m³, kg ou m²), o **Carbon** (fóssil ou total com
+    biogénico) e a **Exposure** (geral, húmida ou costeira).
+  - Para comparar custos, escreve os teus, um por linha, no formato `id: valor`, por exemplo
+    `timber-glulam: 900`, e ativa **Sort by my costs**.
+  - Exporta a tabela em CSV.
+- **Limites:** a aplicação **não tem preços**; só usa os que indicares. Não inclui transporte,
+  obra, uso nem fim de vida (módulos A4 e seguintes). A durabilidade não está avaliada.
+
+### 🏢 IFC Quantities
+- **O que faz:** extrai volume, área e comprimento por classe IFC e por material, e estima o
+  carbono incorporado.
+- **Como usar:**
+  1. Carrega um ficheiro `.ifc` até **25 MB** e carrega em **Extract quantities**.
+  2. Os `IfcBuildingElementProxy` ficam fora do total. Ativa a opção para os incluir, se o teu
+     modelo os usar para elementos reais.
+  3. Na secção **Embodied carbon**, associa cada material do IFC a um material do catálogo.
+     O carbono é volume × fator A1-A3.
+  4. Exporta as quantidades e o carbono em CSV.
+- **Limites:** a associação de materiais é manual. O volume sem material associado fica fora do
+  total, com aviso. Elementos sem geometria calculável são assinalados.
+
+### 🏗️ Structural Analysis
+- **O que faz:** pré-dimensiona uma viga de aço por elementos finitos (Timoshenko) e mostra a
+  flecha máxima, a tensão máxima e a taxa de utilização face à tensão de cedência.
+- **Como usar:** indica o comprimento, a secção retangular, o material e a carga.
+- **Limites:**
+  - O formulário usa uma carga pontual a meio vão e apoios simples nas duas pontas. Outras
+    cargas, apoios e secções IPE/HEA/HEB estão disponíveis pela API (`POST /structural/beam`).
+  - Não verifica encurvadura lateral, ligações nem combinações de ações dos Eurocódigos.
+  - É um pré-dimensionamento e não dispensa o projeto de estabilidade.
+
+### 📋 Reports
+- **O que faz:** gera um relatório PDF a partir de uma análise de viga e guarda-o na tua área
+  privada.
+- **Como usar:**
+  - Preenche os dados da viga e gera o relatório.
+  - Em **View Existing Reports**, escolhe um relatório para ver os detalhes ou descarregá-lo.
+- **Limites:** só tu vês os teus relatórios. Se fizeres antes a Ecological Analysis na mesma
+  sessão, o PDF inclui também esse contexto ecológico.
+
+### 🔄 Orchestration
+Página em desenvolvimento, para acompanhar análises longas em segundo plano.
+
+## 4. Mensagens frequentes
+
+| Mensagem | O que fazer |
+|----------|-------------|
+| Please log in | A sessão expirou: volta a entrar. |
+| Invalid polygon | Redesenha sem cruzar lados. |
+| Could not connect to backend | O servidor pode estar a acordar (plano gratuito). Espera 30–60 s e tenta de novo. |
+| Request timed out | Reduz a área ou tenta mais tarde; um serviço externo pode estar lento. |
+| Area too large | Morfologia aceita até 5 km²; a faixa envolvente até 20 km². |
+| File larger than 25 MB | Exporta só a parte do modelo IFC de que precisas. |
+
+## 5. Dados e licenças
+
+| Fonte | Usada em | Licença / condição |
+|-------|----------|--------------------|
+| GBIF | Ecological | CC0 / CC BY 4.0, com atribuição a cada fornecedor |
+| DGT (regime florestal) | Forest | Licença por confirmar junto da DGT |
+| OpenBuildingMap | Urban Morphology | ODbL |
+| GlobalBuildingAtlas | Urban Morphology (alturas) | CC BY-NC 4.0: só uso não comercial |
+| ÖKOBAUDAT | Materials, IFC | Ver `docs/data_sources.md` |
+
+Detalhes de cada fonte em [`docs/data_sources.md`](data_sources.md).
+
+## 6. Integrar com outros sistemas
+
+A API REST está documentada em `/docs` (Swagger) e `/redoc` do backend, e no ficheiro
+[`docs/openapi.json`](openapi.json). Todos os pedidos, exceto `/health`, precisam do token de
+sessão no cabeçalho `Authorization: Bearer <token>`.

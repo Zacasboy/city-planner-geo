@@ -19,6 +19,7 @@ Fase 0 (setup). Ver [`docs/memory.md`](docs/memory.md) e [`docs/Tasks.md`](docs/
 | [Rules](docs/Rules.md) | Regras de contribuição (obrigatórias) |
 | [Tasks](docs/Tasks.md) | Tarefas sequenciais |
 | [Memory](docs/memory.md) | Estado e decisões do projeto |
+| [Guia de utilizador](docs/user_guide.md) | Como usar cada página e os limites das fontes |
 
 ## Estrutura
 ```
