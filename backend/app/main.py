@@ -168,15 +168,17 @@ async def general_exception_handler(request: Request, exc: Exception) -> JSONRes
         _request_id(request) or UNKNOWN_REQUEST_ID,
         exc_info=True,
     )
+    request_id = _request_id(request)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
             "error": {
                 "code": status.HTTP_500_INTERNAL_SERVER_ERROR,
                 "message": "Internal server error",
-                "request_id": _request_id(request),
+                "request_id": request_id,
             }
         },
+        headers={"X-Request-ID": request_id} if request_id else None,
     )
 
 

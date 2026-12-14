@@ -1731,7 +1731,7 @@
     }
   },
   "info": {
-    "description": "API do Sistema de Planeamento de Cidades Geolocalizadas: contexto ecológico, regime florestal,\nmorfologia urbana, cálculo de vigas, materiais e quantidades IFC para uma área desenhada no mapa.\n\n**Autenticação.** Todos os endpoints, exceto `/health` e `/`, exigem\n`Authorization: Bearer <access_token>`, o JWT de uma sessão Supabase Auth.\n\n**Convenções.**\n- Coordenadas em WGS84 (EPSG:4326), na ordem `[longitude, latitude]` do GeoJSON.\n- Áreas em m² e comprimentos em m; o frontend converte para hectares quando é útil.\n- Os polígonos são validados e reparados antes da análise; áreas grandes podem ser recusadas.\n\n**Erros.** Todos os erros têm a forma `{\"error\": {\"code\", \"message\", \"request_id\"}}`.\nO `request_id` também vem no cabeçalho `X-Request-ID` e serve para encontrar o pedido nos logs.\n\n**Dados externos.** GBIF, DGT, OpenBuildingMap, GlobalBuildingAtlas e ÖKOBAUDAT têm licenças\npróprias, indicadas em cada resposta. Os resultados são de apoio à decisão e não substituem\npareceres ou projetos oficiais.\n",
+    "description": "API do Sistema de Planeamento de Cidades Geolocalizadas: contexto ecológico, regime florestal,\nmorfologia urbana, cálculo de vigas, materiais e quantidades IFC para uma área desenhada no mapa.\n\n**Autenticação.** Todos os endpoints, exceto `/health` e `/`, exigem\n`Authorization: Bearer <access_token>`, o JWT de uma sessão Supabase Auth.\n\n**Convenções.**\n- Coordenadas em WGS84 (EPSG:4326), na ordem `[longitude, latitude]` do GeoJSON.\n- Áreas em m² e comprimentos em m; o frontend converte para hectares quando é útil.\n- Os polígonos são validados e reparados antes da análise; áreas grandes podem ser recusadas.\n\n**Erros.** Todos os erros têm a forma `{\"error\": {\"code\", \"message\", \"request_id\"}}`.\nO `request_id` também vem no cabeçalho `X-Request-ID` e serve para encontrar o pedido nos logs.\n\n**Dados externos.** GBIF, OpenBuildingMap, GlobalBuildingAtlas e ÖKOBAUDAT têm licenças\npróprias, indicadas nas respostas. A licença da camada do regime florestal da DGT ainda não está\nconfirmada: ver o aviso na resposta de `/forest/overlap` antes de redistribuir os dados.\nOs resultados são de apoio à decisão e não substituem pareceres ou projetos oficiais.\n",
     "license": {
       "identifier": "MIT",
       "name": "MIT"
@@ -1798,6 +1798,12 @@
         "requestBody": {
           "content": {
             "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "text/plain": {
               "schema": {
                 "format": "binary",
                 "type": "string"
@@ -3751,11 +3757,9 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
-                "schema": {}
-              }
+              "application/pdf": {}
             },
-            "description": "Successful Response"
+            "description": "The PDF file"
           },
           "401": {
             "content": {
@@ -3813,7 +3817,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Download link for a report",
+        "summary": "Download a report as PDF",
         "tags": [
           "reports"
         ]

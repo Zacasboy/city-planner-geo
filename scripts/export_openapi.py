@@ -42,7 +42,10 @@ def main() -> int:
             sys.stderr.write("docs/openapi.json is out of date; run scripts/export_openapi.py\n")
             return 1
         return 0
-    OUTPUT.write_text(rendered, encoding="utf-8")
+    # Escrita atómica: um processo interrompido não deixa o ficheiro vazio ou a meio.
+    partial = OUTPUT.with_name(OUTPUT.name + ".tmp")
+    partial.write_text(rendered, encoding="utf-8")
+    partial.replace(OUTPUT)
     return 0
 
 

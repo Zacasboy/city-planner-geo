@@ -96,7 +96,12 @@ async def generate_structural_report(
     }
 
 
-@router.get("/{report_id}", summary="Download link for a report")
+@router.get(
+    "/{report_id}",
+    summary="Download a report as PDF",
+    response_class=StreamingResponse,
+    responses={200: {"description": "The PDF file", "content": {"application/pdf": {}}}},
+)
 async def get_report(report_id: UUID, user_id: CurrentUserId) -> StreamingResponse:
     """Devolve o PDF de um relatório do utilizador.
 

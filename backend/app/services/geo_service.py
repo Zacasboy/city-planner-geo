@@ -3,6 +3,7 @@
 T1.3: Serviço Geo: POST /geo/validate, conversões 4326↔3763, testes
 """
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
@@ -10,6 +11,7 @@ from pyproj import CRS, Transformer
 from pyproj.exceptions import CRSError
 
 # Create router
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -84,9 +86,10 @@ class GeoService:
                 detail=f"Invalid coordinate reference system: {str(e)}",
             ) from e
         except Exception as e:
+            logger.error("Coordinate conversion failed: %s", e, exc_info=True)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Coordinate conversion failed: {str(e)}",
+                detail="Coordinate conversion failed",
             ) from e
 
     def wgs84_to_tm06(self, lng: float, lat: float) -> tuple[float, float]:
@@ -103,9 +106,10 @@ class GeoService:
             easting, northing = self._to_tm06.transform(lng, lat)
             return (easting, northing)
         except Exception as e:
+            logger.error("WGS84 to TM06 conversion failed: %s", e, exc_info=True)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"WGS84 to TM06 conversion failed: {str(e)}",
+                detail="WGS84 to TM06 conversion failed",
             ) from e
 
     def tm06_to_wgs84(self, easting: float, northing: float) -> tuple[float, float]:
@@ -122,9 +126,10 @@ class GeoService:
             lng, lat = self._to_wgs84.transform(easting, northing)
             return (lng, lat)
         except Exception as e:
+            logger.error("TM06 to WGS84 conversion failed: %s", e, exc_info=True)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"TM06 to WGS84 conversion failed: {str(e)}",
+                detail="TM06 to WGS84 conversion failed",
             ) from e
 
 

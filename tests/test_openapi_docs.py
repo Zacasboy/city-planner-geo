@@ -95,3 +95,48 @@ def test_export_check_flags_a_stale_file(tmp_path: Path, monkeypatch: pytest.Mon
     assert module.main() == 0
     monkeypatch.setattr("sys.argv", ["export_openapi.py", "--check"])
     assert module.main() == 0
+
+
+def test_report_download_is_documented_as_pdf() -> None:
+    operation = app.openapi()["paths"]["/reports/{report_id}"]["get"]
+    assert "application/pdf" in operation["responses"]["200"]["content"]
+
+
+def test_bim_upload_also_accepts_text_plain() -> None:
+    content = app.openapi()["paths"]["/bim/quantities"]["post"]["requestBody"]["content"]
+    assert set(content) == {"application/octet-stream", "text/plain"}
+
+
+def test_unhandled_errors_carry_the_request_id_header() -> None:
+    from fastapi.testclient import TestClient
+
+    async def boom() -> None:
+        raise RuntimeError("secret internal detail")
+
+    app.add_api_route("/__boom", boom)
+    try:
+        response = TestClient(app, raise_server_exceptions=False).get("/__boom")
+    finally:
+        app.router.routes.pop()
+    body = response.json()["error"]
+    assert response.status_code == 500
+    assert response.headers["X-Request-ID"] == body["request_id"]
+    assert "secret" not in response.text
+
+
+class _BrokenTransformer:
+    def transform(self, *_args: float) -> tuple[float, float]:
+        raise ValueError("internal-detail-x9")
+
+
+def test_conversion_failures_do_not_leak_exception_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi import HTTPException
+
+    from backend.app.services.geo_service import GeoService
+
+    service = GeoService()
+    monkeypatch.setattr(service, "_to_tm06", _BrokenTransformer())
+    with pytest.raises(HTTPException) as caught:
+        service.wgs84_to_tm06(-9.14, 38.71)
+    assert caught.value.status_code == 500
+    assert "x9" not in str(caught.value.detail)

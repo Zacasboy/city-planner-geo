@@ -20,9 +20,10 @@ morfologia urbana, cálculo de vigas, materiais e quantidades IFC para uma área
 **Erros.** Todos os erros têm a forma `{"error": {"code", "message", "request_id"}}`.
 O `request_id` também vem no cabeçalho `X-Request-ID` e serve para encontrar o pedido nos logs.
 
-**Dados externos.** GBIF, DGT, OpenBuildingMap, GlobalBuildingAtlas e ÖKOBAUDAT têm licenças
-próprias, indicadas em cada resposta. Os resultados são de apoio à decisão e não substituem
-pareceres ou projetos oficiais.
+**Dados externos.** GBIF, OpenBuildingMap, GlobalBuildingAtlas e ÖKOBAUDAT têm licenças
+próprias, indicadas nas respostas. A licença da camada do regime florestal da DGT ainda não está
+confirmada: ver o aviso na resposta de `/forest/overlap` antes de redistribuir os dados.
+Os resultados são de apoio à decisão e não substituem pareceres ou projetos oficiais.
 """
 
 OPENAPI_TAGS: list[dict[str, str]] = [

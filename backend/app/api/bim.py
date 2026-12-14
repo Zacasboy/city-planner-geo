@@ -29,7 +29,10 @@ IFC_REQUEST_BODY = {
     "requestBody": {
         "required": True,
         "description": "Content of the .ifc file (STEP), up to 25 MB",
-        "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}},
+        "content": {
+            media_type: {"schema": {"type": "string", "format": "binary"}}
+            for media_type in ("application/octet-stream", "text/plain")
+        },
     }
 }
 
