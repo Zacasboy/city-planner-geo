@@ -36,7 +36,7 @@
 - [ ] **T2.5** Fonte para simulações físicas/térmicas: avaliar alternativas (The Well está fora do âmbito, ver `docs/data_sources.md`); só implementar `POST /physics/simulate` se houver dados relevantes
 - [ ] **T2.6** Visualização 3D / LiDAR (PyDeck, PyVista; CITYLID/Glasgow para validação)
 - [x] **T2.7** Frontend de materiais (`pages/materials.py`: ranking por carbono A1-A3, custos do utilizador, CSV) e de IFC (`pages/bim.py`: upload, quantidades, CSV, carbono incorporado A1-A3 com atribuição manual material IFC → catálogo). Morfologia 3D na T2.6 (PR #38)
-- [ ] **T2.8** Teste de carga (50 utilizadores), documentação OpenAPI, release v1.0.0
+- [~] **T2.8** Teste de carga feito (`scripts/load_test.py`: 50 utilizadores, 30 s, backend local, dados simulados: 1518 pedidos, 0 erros, p95 ≤ 27 ms; repetir contra o staging). Falta: documentação OpenAPI/guia de utilizador, release v1.0.0
 
 ## Fase 3 — v1.1
 - [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) com dados regionais reais do utilizador (sem fonte pública) + gestão de checkpoints; condicionada à disponibilidade desses dados
