@@ -158,6 +158,8 @@ def test_suggest_route_accepts_user_costs(auth_headers: Callable[[str], dict[str
         "category=masonry&cost=facing-brick",
         "category=masonry&cost=facing-brick:abc",
         "category=masonry&cost=facing-brick:-1",
+        "category=masonry&cost=facing-brick:nan",
+        "category=masonry&cost=facing-brick:inf",
         "category=masonry&limit=0",
     ],
 )
