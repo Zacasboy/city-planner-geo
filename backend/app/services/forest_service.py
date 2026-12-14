@@ -17,7 +17,7 @@ import numpy as np
 import shapely
 from cachetools import TTLCache
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from pyproj import Transformer
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
@@ -25,6 +25,7 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 from backend.app.config import settings
+from backend.app.openapi_docs import EXAMPLE_POLYGON
 from backend.app.services.geo_utils import parse_area
 from backend.app.services.http_retry import request_with_retry
 
@@ -53,6 +54,8 @@ _to_area_crs = Transformer.from_crs("EPSG:4326", AREA_CRS, always_xy=True).trans
 
 class OverlapRequest(BaseModel):
     """Request model for forest overlap check."""
+
+    model_config = ConfigDict(json_schema_extra={"examples": [{"geojson": EXAMPLE_POLYGON}]})
 
     geojson: dict[str, Any]
 
@@ -219,7 +222,7 @@ async def check_overlap(request: OverlapRequest) -> OverlapResponse:
     return await forest_service.check_overlap(request)
 
 
-@router.post("/overlap", tags=["forest"])
+@router.post("/overlap", summary="Overlap with the forest regime")
 async def forest_overlap_endpoint(request: OverlapRequest) -> OverlapResponse:
     """Check overlap of an area (GeoJSON, EPSG:4326) with DGT forest-regime areas."""
     return await check_overlap(request)

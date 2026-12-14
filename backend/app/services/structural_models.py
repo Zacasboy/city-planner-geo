@@ -2,11 +2,21 @@
 
 from typing import Any, Literal, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SupportType = Literal["pin", "roller", "fixed"]
 POSITION_TOLERANCE_M = 1e-9
 SECTION_SHEAR_FRACTION = 0.5
+# Viga IPE 300 (S355) simplesmente apoiada, 6 m, com 10 kN/m.
+BEAM_EXAMPLE: dict[str, Any] = {
+    "length": 6.0,
+    "section": {"area": 5.381e-3, "moment_of_inertia": 8.356e-5, "height": 0.3},
+    "youngs_modulus": 210e9,
+    "density": 7850,
+    "yield_stress": 355e6,
+    "uniform_load": 10000,
+    "supports": [{"position": 0, "type": "pin"}, {"position": 6.0, "type": "roller"}],
+}
 
 
 class PointLoad(BaseModel):
@@ -38,6 +48,8 @@ class SectionProperties(BaseModel):
 
 class BeamRequest(BaseModel):
     """Pedido de análise de uma viga de aço: secção retangular ou propriedades explícitas."""
+
+    model_config = ConfigDict(json_schema_extra={"examples": [BEAM_EXAMPLE]})
 
     length: float = Field(..., gt=0, description="Beam length in meters")
     width: float | None = Field(default=None, gt=0, description="Rectangle width in meters")

@@ -21,6 +21,14 @@ from backend.app.api import bim, materials, morphology, reports
 from backend.app.auth import get_current_user, get_current_user_id
 from backend.app.config import settings
 from backend.app.observability import init_sentry
+from backend.app.openapi_docs import (
+    API_DESCRIPTION,
+    AUTH_ERRORS,
+    COMMON_ERRORS,
+    EXTERNAL_ERRORS,
+    OPENAPI_TAGS,
+    error_responses,
+)
 from backend.app.services.ecology_service import router as ecology_router
 from backend.app.services.forest_service import router as forest_router
 from backend.app.services.geo_service import router as geo_router
@@ -56,8 +64,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 # Create FastAPI app
 app = FastAPI(
     title=settings.APP_NAME,
-    description="Sistema de Planeamento de Cidades Geolocalizadas - API",
+    description=API_DESCRIPTION,
     version=settings.APP_VERSION,
+    openapi_tags=OPENAPI_TAGS,
+    license_info={"name": "MIT", "identifier": "MIT"},
+    responses=error_responses(status.HTTP_500_INTERNAL_SERVER_ERROR),
     debug=settings.DEBUG,
     docs_url="/docs",
     redoc_url="/redoc",
@@ -170,7 +181,7 @@ async def general_exception_handler(request: Request, exc: Exception) -> JSONRes
 
 
 # Health check endpoint
-@app.get("/health", tags=["health"])
+@app.get("/health", tags=["health"], summary="Service health")
 async def health_check() -> dict[str, str]:
     """Verifica se a API está a responder."""
     return {
@@ -183,7 +194,7 @@ async def health_check() -> dict[str, str]:
 
 
 # Root endpoint
-@app.get("/", tags=["root"])
+@app.get("/", tags=["root"], summary="API information")
 async def root() -> dict[str, str]:
     """Devolve informação básica da API."""
     return {
@@ -196,23 +207,56 @@ async def root() -> dict[str, str]:
 
 
 PROTECTED = [Depends(get_current_user_id)]
+AUTH = error_responses(*AUTH_ERRORS, *COMMON_ERRORS)
+EXTERNAL = error_responses(*AUTH_ERRORS, *COMMON_ERRORS, *EXTERNAL_ERRORS)
+BAD_INPUT = error_responses(status.HTTP_400_BAD_REQUEST)
 
-app.include_router(geo_router, prefix="/geo", tags=["geo"], dependencies=PROTECTED)
-app.include_router(ecology_router, prefix="/ecology", tags=["ecology"], dependencies=PROTECTED)
-app.include_router(forest_router, prefix="/forest", tags=["forest"], dependencies=PROTECTED)
 app.include_router(
-    structural_router, prefix="/structural", tags=["structural"], dependencies=PROTECTED
+    geo_router, prefix="/geo", tags=["geo"], dependencies=PROTECTED, responses=AUTH | BAD_INPUT
 )
-app.include_router(morphology.router)
 app.include_router(
-    materials.router, prefix="/materials", tags=["materials"], dependencies=PROTECTED
+    ecology_router, prefix="/ecology", tags=["ecology"], dependencies=PROTECTED, responses=EXTERNAL
 )
-app.include_router(bim.router, prefix="/bim", tags=["bim"], dependencies=PROTECTED)
-app.include_router(reports.router)
-app.include_router(orchestration_router, prefix="/orchestration", tags=["orchestration"])
+app.include_router(
+    forest_router, prefix="/forest", tags=["forest"], dependencies=PROTECTED, responses=EXTERNAL
+)
+app.include_router(
+    structural_router,
+    prefix="/structural",
+    tags=["structural"],
+    dependencies=PROTECTED,
+    responses=AUTH,
+)
+app.include_router(morphology.router, responses=EXTERNAL | BAD_INPUT)
+app.include_router(
+    materials.router,
+    prefix="/materials",
+    tags=["materials"],
+    dependencies=PROTECTED,
+    responses=AUTH,
+)
+app.include_router(
+    bim.router,
+    prefix="/bim",
+    tags=["bim"],
+    dependencies=PROTECTED,
+    responses=AUTH | error_responses(status.HTTP_413_CONTENT_TOO_LARGE),
+)
+app.include_router(reports.router, responses=AUTH | error_responses(status.HTTP_404_NOT_FOUND))
+app.include_router(
+    orchestration_router,
+    prefix="/orchestration",
+    tags=["orchestration"],
+    responses=AUTH | error_responses(status.HTTP_404_NOT_FOUND),
+)
 
 
-@app.get("/protected", tags=["auth"])
+@app.get(
+    "/protected",
+    tags=["auth"],
+    summary="Check the session token",
+    responses=error_responses(*AUTH_ERRORS),
+)
 async def protected_route(
     current_user: Annotated[dict[str, Any], Depends(get_current_user)],
 ) -> dict[str, Any]:

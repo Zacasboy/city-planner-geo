@@ -2,11 +2,21 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+
+from backend.app.openapi_docs import EXAMPLE_POLYGON
 
 
 class MorphologyRequest(BaseModel):
     """Pedido de análise de morfologia."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {"geojson": EXAMPLE_POLYGON, "data_source": "auto", "include_footprints": False}
+            ]
+        }
+    )
 
     geojson: dict[str, Any] = Field(..., description="GeoJSON polygon defining the analysis area")
     data_source: Literal["auto", "mock"] = Field(

@@ -65,7 +65,9 @@ def _internal_error(action: str, error: Exception) -> HTTPException:
     )
 
 
-@router.post("/structural", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/structural", status_code=status.HTTP_201_CREATED, summary="Create a structural PDF report"
+)
 async def generate_structural_report(
     request: StructuralReportRequest, user_id: CurrentUserId
 ) -> dict[str, str]:
@@ -94,7 +96,7 @@ async def generate_structural_report(
     }
 
 
-@router.get("/{report_id}")
+@router.get("/{report_id}", summary="Download link for a report")
 async def get_report(report_id: UUID, user_id: CurrentUserId) -> StreamingResponse:
     """Devolve o PDF de um relatório do utilizador.
 
@@ -118,7 +120,7 @@ async def get_report(report_id: UUID, user_id: CurrentUserId) -> StreamingRespon
     )
 
 
-@router.delete("/{report_id}", status_code=status.HTTP_200_OK)
+@router.delete("/{report_id}", status_code=status.HTTP_200_OK, summary="Delete a report")
 async def delete_report(report_id: UUID, user_id: CurrentUserId) -> dict[str, str]:
     """Apaga um relatório do utilizador.
 

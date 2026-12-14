@@ -190,7 +190,7 @@ def tm06_to_wgs84(easting: float, northing: float) -> tuple[float, float]:
 
 
 # API Routes
-@router.post("/validate", tags=["geo"])
+@router.post("/validate", summary="Validate a WGS84 point")
 async def validate_geo_point_endpoint(lng: float, lat: float) -> dict[str, Any]:
     """Validate a geographical point.
 
@@ -204,7 +204,7 @@ async def validate_geo_point_endpoint(lng: float, lat: float) -> dict[str, Any]:
     return validate_geo_point(lng, lat)
 
 
-@router.post("/convert", tags=["geo"])
+@router.post("/convert", summary="Convert coordinates between CRSs")
 async def convert_coordinates_endpoint(
     lng: float, lat: float, source_epsg: int, target_epsg: int
 ) -> dict[str, Any]:
@@ -232,7 +232,7 @@ async def convert_coordinates_endpoint(
         ) from e
 
 
-@router.get("/wgs84-to-tm06/{lng}/{lat}", tags=["geo"])
+@router.get("/wgs84-to-tm06/{lng}/{lat}", summary="WGS84 to PT-TM06")
 async def wgs84_to_tm06_endpoint(lng: float, lat: float) -> dict[str, Any]:
     """Convert coordinates from WGS84 (EPSG:4326) to PT-TM06 (EPSG:3763).
 
@@ -256,7 +256,7 @@ async def wgs84_to_tm06_endpoint(lng: float, lat: float) -> dict[str, Any]:
         ) from e
 
 
-@router.get("/tm06-to-wgs84/{easting}/{northing}", tags=["geo"])
+@router.get("/tm06-to-wgs84/{easting}/{northing}", summary="PT-TM06 to WGS84")
 async def tm06_to_wgs84_endpoint(easting: float, northing: float) -> dict[str, Any]:
     """Convert coordinates from PT-TM06 (EPSG:3763) to WGS84 (EPSG:4326).
 
