@@ -25,7 +25,24 @@ async def _read_body(request: Request) -> bytes:
     return body
 
 
-@router.post("/quantities", response_model=BimQuantitiesResponse)
+IFC_REQUEST_BODY = {
+    "requestBody": {
+        "required": True,
+        "description": "Content of the .ifc file (STEP), up to 25 MB",
+        "content": {
+            media_type: {"schema": {"type": "string", "format": "binary"}}
+            for media_type in ("application/octet-stream", "text/plain")
+        },
+    }
+}
+
+
+@router.post(
+    "/quantities",
+    response_model=BimQuantitiesResponse,
+    summary="Quantities from an IFC model",
+    openapi_extra=IFC_REQUEST_BODY,
+)
 async def quantities(
     request: Request,
     include_proxies: Annotated[

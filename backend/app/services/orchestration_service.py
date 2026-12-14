@@ -181,7 +181,7 @@ async def get_task_status(task_id: str, owner_id: str) -> TaskStatus:
     return await orchestration_service.get_task_status(task_id, owner_id)
 
 
-@router.post("/tasks/{task_type}", tags=["orchestration"])
+@router.post("/tasks/{task_type}", summary="Submit a background task")
 async def submit_task_endpoint(
     task_type: Annotated[str, Path(pattern=TASK_TYPE_PATTERN)],
     payload: dict[str, Any],
@@ -200,7 +200,7 @@ async def submit_task_endpoint(
     return await submit_task(task_type, payload, user_id)
 
 
-@router.get("/analysis/{task_id}", tags=["orchestration"])
+@router.get("/analysis/{task_id}", summary="Status of a background task")
 async def get_analysis_status_endpoint(task_id: str, user_id: CurrentUserId) -> TaskStatus:
     """Devolve o estado e o progresso de uma tarefa de análise.
 

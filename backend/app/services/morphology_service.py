@@ -152,7 +152,7 @@ async def _with_error_mapping(work: Awaitable[T]) -> T:
         logger.error("Morphology analysis failed: %s", e, exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Morphology analysis failed: {e}",
+            detail="Morphology analysis failed",
         ) from e
 
 

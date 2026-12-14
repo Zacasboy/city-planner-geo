@@ -19,6 +19,10 @@ Fase 0 (setup). Ver [`docs/memory.md`](docs/memory.md) e [`docs/Tasks.md`](docs/
 | [Rules](docs/Rules.md) | Regras de contribuição (obrigatórias) |
 | [Tasks](docs/Tasks.md) | Tarefas sequenciais |
 | [Memory](docs/memory.md) | Estado e decisões do projeto |
+| [OpenAPI](docs/openapi.json) | Esquema da API (gerado; interativo em `/docs` e `/redoc`) |
+
+Depois de alterar endpoints ou modelos, regenera o esquema com
+`PYTHONPATH=. poetry run python scripts/export_openapi.py`; um teste falha se ficar desatualizado.
 
 ## Estrutura
 ```
