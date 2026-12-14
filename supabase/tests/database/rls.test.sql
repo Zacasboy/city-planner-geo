@@ -3,7 +3,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(23);
 
 -- Fixtures (como superutilizador) ---------------------------------------------
 
@@ -76,6 +76,16 @@ select throws_ok(
   '23514',
   null,
   'polígono inválido (auto-interseção) é rejeitado'
+);
+select throws_ok(
+  $$insert into public.analysis_areas (project_id, name, geom) values (
+    '11111111-1111-1111-1111-111111111111',
+    'Vazia',
+    extensions.st_geomfromtext('POLYGON EMPTY', 4326)
+  )$$,
+  '23514',
+  null,
+  'polígono vazio é rejeitado'
 );
 select throws_ok(
   $$insert into public.analysis_areas (project_id, name, geom) values (
