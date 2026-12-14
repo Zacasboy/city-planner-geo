@@ -198,3 +198,4 @@
 | 0.2.0 | 2026-10-06 | Decisões P1–P5 da auditoria de fontes aplicadas a PRD, arquitetura, Rules e Tasks |
 | 0.2.1 | 2026-10-06 | T0.5 concluída: testes ao vivo registados; regra de licenças do GBIF por lista de permitidos |
 | 0.3.0 | 2026-11-01 | Estado após T1.1–T1.12 e T2.1 (parcial): CI verde, autorização, JWT, rotas autenticadas, morfologia em m², painel ecológico real |
+| 1.0.0 | 2026-12-15 | Release v1.0: T2.1–T2.4, T2.6–T2.8 (morfologia 3D, materiais, IFC, carga, OpenAPI, guia); ver `CHANGELOG.md` |

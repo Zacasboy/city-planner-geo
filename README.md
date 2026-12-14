@@ -8,7 +8,7 @@ contexto ecológico, morfologia urbana, cálculo estrutural e análise de materi
 > especialidade nem verificação normativa.
 
 ## Estado
-Fase 0 (setup). Ver [`docs/memory.md`](docs/memory.md) e [`docs/Tasks.md`](docs/Tasks.md).
+Versão 1.0.0 (ver [`CHANGELOG.md`](CHANGELOG.md)). Estado e tarefas em [`docs/memory.md`](docs/memory.md) e [`docs/Tasks.md`](docs/Tasks.md).
 
 ## Documentação
 | Documento | Conteúdo |
