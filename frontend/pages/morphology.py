@@ -1,6 +1,7 @@
 """Morfologia urbana.
 
 T2.1/T2.7: métricas de uma área a partir dos edifícios do OpenBuildingMap.
+T2.6: vista 3D (PyDeck) e comparação com a faixa envolvente.
 """
 
 from typing import Any
@@ -9,15 +10,19 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from frontend.components.building_3d import render_building_3d
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.map_selector import render_map_selector, validate_polygon
-from frontend.components.morphology_client import fetch_morphology
+from frontend.components.morphology_client import fetch_context, fetch_morphology
 from frontend.components.sidebar import render_sidebar
 
 RESULT_KEY = "morphology_result"
 LOW_HEIGHT_COVERAGE_PERCENT = 50
 HECTARES_PER_M2 = 1e-4
 PERCENT_TOTAL = 100.0
+CONTEXT_KEY = "morphology_context"
+BUFFER_OPTIONS = (250, 500, 1000, 1500)
+DEFAULT_BUFFER_M = 500
 
 st.title("🏙️ Urban Morphology")
 st.write(
@@ -55,6 +60,49 @@ def _render_type_chart(metrics: dict[str, float]) -> None:
         )
     )
     st.altair_chart(chart, width="stretch")
+
+
+def _format_difference(value: float | None) -> str:
+    return "n/a" if value is None else f"{value:+.0f} %"
+
+
+def _comparison_table(comparison: dict[str, Any]) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "Metric": row["label"],
+                "Unit": row["unit"],
+                "Area": row["area_value"],
+                "Surroundings": row["context_value"],
+                "Difference": _format_difference(row["difference_percent"]),
+            }
+            for row in comparison["rows"]
+        ]
+    )
+
+
+def _render_comparison(polygon: dict[str, Any]) -> None:
+    """Compara a área com a faixa que a rodeia (não é a média oficial da região)."""
+    buffer_m = st.select_slider("Surroundings width (m)", BUFFER_OPTIONS, value=DEFAULT_BUFFER_M)
+    if st.button("Compare with surroundings"):
+        with st.spinner("Reading the surrounding buildings..."):
+            comparison, error = fetch_context(polygon, buffer_m)
+        if error:
+            st.session_state.pop(CONTEXT_KEY, None)
+            st.error(error)
+        else:
+            st.session_state[CONTEXT_KEY] = {"polygon": polygon, "data": comparison}
+    stored = st.session_state.get(CONTEXT_KEY)
+    if not stored or stored["polygon"] != polygon:
+        return
+    comparison = stored["data"]
+    st.caption(
+        f"{comparison['area_building_count']} buildings in the area vs "
+        f"{comparison['context_building_count']} in a {comparison['buffer_m']} m ring around it."
+    )
+    st.dataframe(_comparison_table(comparison), hide_index=True, width="stretch")
+    for note in comparison["notes"]:
+        st.caption(note)
 
 
 def _render_result(data: dict[str, Any]) -> None:
@@ -106,7 +154,15 @@ else:
                 st.session_state[RESULT_KEY] = {"polygon": polygon, "data": data}
         stored = st.session_state.get(RESULT_KEY)
         if stored and stored["polygon"] == polygon:
-            _render_result(stored["data"])
+            overview_tab, view_3d_tab, compare_tab = st.tabs(
+                ["Metrics", "3D view", "Compare with surroundings"]
+            )
+            with overview_tab:
+                _render_result(stored["data"])
+            with view_3d_tab:
+                render_building_3d(stored["data"])
+            with compare_tab:
+                _render_comparison(polygon)
 
 render_sidebar()
 render_disclaimer_banner()

@@ -120,6 +120,13 @@ def read_tile(
     return table, mercator
 
 
+def _footprint_ring(geometry_m: BaseGeometry) -> list[list[float]]:
+    """Anel exterior (PT-TM06, centímetros) do maior polígono do edifício."""
+    parts = getattr(geometry_m, "geoms", [geometry_m])
+    largest = max(parts, key=lambda part: part.area)
+    return [[round(x, 2), round(y, 2)] for x, y in largest.exterior.coords]
+
+
 def _row_to_building(
     row: dict[str, Any], geometry: BaseGeometry, polygon_m: Polygon, to_m: Transformer
 ) -> Building | None:
@@ -141,6 +148,7 @@ def _row_to_building(
         "floors": floors,
         "building_type": building_type(row.get("occupancy")),
         "source": row.get("source"),
+        "footprint_m": _footprint_ring(geometry_m),
     }
 
 

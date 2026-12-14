@@ -16,6 +16,9 @@ class MorphologyRequest(BaseModel):
     include_detailed_metrics: bool = Field(
         default=True, description="Include detailed morphological metrics"
     )
+    include_footprints: bool = Field(
+        default=False, description="Include building footprints (WGS84) for 3D views"
+    )
 
 
 class MorphologyResponse(BaseModel):
@@ -35,4 +38,7 @@ class MorphologyResponse(BaseModel):
     details: dict[str, Any] = Field(..., description="Additional analysis details")
     typology: dict[str, Any] | None = Field(
         default=None, description="Rule-based morphological type of the area (heuristic)"
+    )
+    footprints: list[dict[str, Any]] | None = Field(
+        default=None, description="Building footprints with height, only if requested"
     )
