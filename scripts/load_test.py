@@ -18,6 +18,7 @@ import random
 import statistics
 import sys
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlparse
@@ -28,6 +29,8 @@ DEFAULT_USERS = 50
 DEFAULT_DURATION_S = 60
 DEFAULT_THINK_S = 1.0
 REQUEST_TIMEOUT_S = 60.0
+AUTH_CHECK_PATH = "/protected"
+MAX_MESSAGE_CHARS = 200
 MAX_ERROR_RATE = 0.01
 MAX_P95_S = 3.0
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
@@ -76,6 +79,7 @@ class Stats:
 
     times: list[float] = field(default_factory=list)
     errors: int = 0
+    error_codes: Counter[str] = field(default_factory=Counter)
 
 
 def percentile(values: list[float], fraction: float) -> float:
@@ -98,15 +102,18 @@ async def _user(
     while time.monotonic() < stop_at:
         name, method, path, kwargs, _weight = SCENARIOS[names.index(rng.choices(names, weights)[0])]
         started = time.monotonic()
+        code: str | None
         try:
             response = await client.request(method, path, **kwargs)
-            failed = response.status_code != httpx.codes.OK
-        except httpx.HTTPError:
-            failed = True
+            code = None if response.status_code == httpx.codes.OK else str(response.status_code)
+        except httpx.HTTPError as error:
+            code = type(error).__name__
         elapsed = time.monotonic() - started
         stats = results[name]
         stats.times.append(elapsed)
-        stats.errors += int(failed)
+        if code is not None:
+            stats.errors += 1
+            stats.error_codes[code] += 1
         await asyncio.sleep(rng.uniform(0.5, 1.5) * think_s)
 
 
@@ -151,6 +158,9 @@ def report(results: dict[str, Stats], elapsed_s: float) -> tuple[str, bool]:
             f"{name:18}{len(stats.times):>7}{stats.errors:>6}"
             f"{percentile(stats.times, P50):>8.3f}{p95:>8.3f}{max(stats.times, default=0):>8.3f}"
         )
+        if stats.error_codes:
+            codes = ", ".join(f"{code} x{n}" for code, n in stats.error_codes.most_common())
+            lines.append(f"  {name} errors: {codes}")
         total += len(stats.times)
         errors += stats.errors
         passed = passed and p95 <= MAX_P95_S and bool(stats.times)
@@ -162,6 +172,21 @@ def report(results: dict[str, Stats], elapsed_s: float) -> tuple[str, bool]:
         f"errors {rate:.2%} -> {'PASS' if passed else 'FAIL'}"
     )
     return "\n".join(lines), passed
+
+
+async def check_token(client: httpx.AsyncClient) -> str | None:
+    """Confirma que o backend aceita o token antes da carga; devolve o motivo se não aceitar."""
+    try:
+        response = await client.get(AUTH_CHECK_PATH)
+    except httpx.HTTPError as error:
+        return f"{AUTH_CHECK_PATH} falhou: {type(error).__name__}"
+    if response.status_code == httpx.codes.OK:
+        return None
+    try:
+        message = response.json().get("error", {}).get("message", "")
+    except ValueError:
+        message = response.text[:MAX_MESSAGE_CHARS]
+    return f"{AUTH_CHECK_PATH} devolveu {response.status_code}: {message}"
 
 
 def _positive_int(text: str) -> int:
@@ -202,18 +227,24 @@ def main() -> None:
         sys.stderr.write("Defina LOAD_TOKEN com o JWT de um utilizador de teste.\n")
         sys.exit(2)
 
-    async def go() -> dict[str, Stats]:
+    async def go() -> dict[str, Stats] | str:
         limits = httpx.Limits(max_connections=args.users * 2)
         async with httpx.AsyncClient(
             base_url=args.url.rstrip("/"),
-            headers={"Authorization": f"Bearer {token}"},
+            headers={"Authorization": f"Bearer {token.strip()}"},
             timeout=REQUEST_TIMEOUT_S,
             limits=limits,
         ) as client:
+            problem = await check_token(client)
+            if problem:
+                return problem
             return await run_load(client, args.users, args.duration, args.think)
 
     started = time.monotonic()
     results = asyncio.run(go())
+    if isinstance(results, str):
+        sys.stderr.write(f"O backend recusou o token, por isso a carga não correu. {results}\n")
+        sys.exit(2)
     text, passed = report(results, time.monotonic() - started)
     sys.stdout.write(text + "\n")
     sys.exit(0 if passed else 1)
