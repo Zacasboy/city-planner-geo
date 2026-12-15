@@ -18,6 +18,7 @@ PROTECTED_REQUESTS = [
     ("get", "/ecology/cache/stats", {}),
     ("post", "/forest/overlap", {"json": {}}),
     ("post", "/structural/beam", {"json": {}}),
+    ("get", "/structural/profiles", {}),
     ("get", "/materials/suggest?category=structural", {}),
     ("post", "/bim/quantities", {"content": b""}),
     ("post", "/morphology/context", {"json": {}}),
