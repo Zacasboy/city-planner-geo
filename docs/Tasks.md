@@ -50,6 +50,6 @@
 - [ ] **T4.1** Expansão UE (DBSM) e adaptação por país
 - [ ] **T4.2** Fontes opcionais: STEEL-3dPointClouds, Bridge Datasets, EarthworkSat-7K, LUPAN, BuildingWorld, SUM4Re
 
-**Estado (2026-11-01):** CI (`checks`) verde, 199 testes, cobertura ≥ 85%. Pendentes: T0.6, T1.6 (FEM/TimoDS), T1.13, painel florestal real, licença DGT.
+**Estado (2026-12-15):** CI (`checks`) verde, 664 testes, cobertura 94 %. Versão 1.1.0. Pendentes: T0.5b (Angola), T0.6 (contas Sentry), T3.1/T3.2 (dados do utilizador), T4.1/T4.2; migração `api_keys` por aplicar no Supabase; SDK por publicar no PyPI.
 
 **Cadeia de dependências:** T0.1→T0.2→T0.3→T0.4→T0.5→T0.6 → T1.1→…→T1.13 → T2.1→…→T2.8 → T3.1→…→T3.5 → T4.1→T4.2

@@ -6,6 +6,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+API pública (chaves de API, SDK, limite de pedidos), projetos, edifícios do DBSM, exportação
+para SIG e interface e relatório em PT-PT e EN.
+
+### Antes de atualizar
+- Aplicar a migração `20261215120000_create_api_keys.sql` no Supabase (`supabase db push`);
+  sem ela, `/api-keys` e o cabeçalho `X-API-Key` dão erro.
+- O limite de pedidos fica ligado por omissão; para um teste de carga usar
+  `RATE_LIMIT_ENABLED=false` e retirá-lo no fim.
+
 ### Adicionado
 - **Morfologia (T2.1):** fonte DBSM R2025 da JRC em `POST /morphology/analyze` e
   `/morphology/context` com `data_source: "dbsm"`. Lê só a área pedida do GeoPackage de Portugal
@@ -113,5 +124,6 @@ Primeira versão para utilizadores: análise preliminar de um lote em Portugal c
   O limite é a CPU do plano; localmente o p95 é de 27 ms.
 - Simulações físicas (T2.5) e LiDAR ficaram fora desta versão.
 
-[Unreleased]: https://github.com/Zacasboy/city-planner-geo/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Zacasboy/city-planner-geo/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Zacasboy/city-planner-geo/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Zacasboy/city-planner-geo/releases/tag/v1.0.0
