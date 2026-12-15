@@ -118,3 +118,14 @@ def test_ifc_page_in_portuguese() -> None:
     app.run()
     assert not app.exception
     assert app.title[0].value == "🏢 Quantidades IFC"
+
+
+def test_structural_page_in_portuguese_keeps_the_section_values() -> None:
+    app = _page("structural.py", LOGGED_IN)
+    app.session_state["language"] = "pt"
+    app.run()
+    assert not app.exception
+    assert app.title[0].value.startswith("🏗️ Análise estrutural")
+    section = next(r for r in app.radio if r.label == "Secção")
+    assert section.value == "Rectangular"
+    assert any(b.label == "Analisar viga" for b in app.button)
