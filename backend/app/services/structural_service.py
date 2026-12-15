@@ -6,6 +6,7 @@ A validação com o benchmark TimoDS (flexão e axial, erro < 0,011 %) está em 
 A torção não é suportada.
 """
 
+import asyncio
 import logging
 
 from fastapi import APIRouter, HTTPException, status
@@ -34,7 +35,7 @@ class StructuralService:
         """Fecha o serviço (não faz nada por agora)."""
 
     async def analyze_beam(self, request: BeamRequest) -> BeamResponse:
-        """Analisa uma viga por elementos finitos.
+        """Analisa uma viga por elementos finitos, numa thread para não bloquear o event loop.
 
         Args:
             request: Geometria, material, cargas e apoios da viga.
@@ -46,7 +47,7 @@ class StructuralService:
             HTTPException: 500 se a análise falhar.
         """
         try:
-            return self._analyze(request)
+            return await asyncio.to_thread(self._analyze, request)
         except Exception as e:
             logger.error("Beam analysis failed: %s", e, exc_info=True)
             raise HTTPException(

@@ -3,6 +3,7 @@
 T1.12: relatório PDF (Jinja2 + WeasyPrint, upload para Storage, `GET /reports/{id}`).
 """
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime
@@ -297,10 +298,11 @@ class ReportsService:
 
             html_string = _JINJA_ENV.from_string(STRUCTURAL_REPORT_TEMPLATE).render(**template_data)
 
-            pdf_bytes = self._render_pdf(html_string)
+            pdf_bytes = await asyncio.to_thread(self._render_pdf, html_string)
 
             try:
-                supabase.storage.from_(REPORTS_BUCKET).upload(
+                await asyncio.to_thread(
+                    supabase.storage.from_(REPORTS_BUCKET).upload,
                     _report_path(user_id, report_id),
                     pdf_bytes,
                     {"content-type": "application/pdf", "upsert": "false"},
@@ -346,8 +348,8 @@ class ReportsService:
             ReportNotFoundError: If the report does not exist or belongs to someone else
         """
         try:
-            content: bytes = supabase.storage.from_(REPORTS_BUCKET).download(
-                _report_path(user_id, report_id)
+            content: bytes = await asyncio.to_thread(
+                supabase.storage.from_(REPORTS_BUCKET).download, _report_path(user_id, report_id)
             )
         except Exception as e:
             if "not found" in str(e).lower():
@@ -367,7 +369,8 @@ class ReportsService:
         Returns:
             Lista de `{report_id, created_at, size_bytes}`.
         """
-        entries = supabase.storage.from_(REPORTS_BUCKET).list(
+        entries = await asyncio.to_thread(
+            supabase.storage.from_(REPORTS_BUCKET).list,
             user_id,
             {
                 "limit": limit,
@@ -400,7 +403,9 @@ class ReportsService:
         Raises:
             ReportNotFoundError: If the report does not exist or belongs to someone else
         """
-        removed = supabase.storage.from_(REPORTS_BUCKET).remove([_report_path(user_id, report_id)])
+        removed = await asyncio.to_thread(
+            supabase.storage.from_(REPORTS_BUCKET).remove, [_report_path(user_id, report_id)]
+        )
         if not removed:
             raise ReportNotFoundError(report_id)
         logger.info("Deleted report %s", report_id)

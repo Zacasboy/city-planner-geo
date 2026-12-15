@@ -217,7 +217,7 @@ class MorphologyService:
     ) -> tuple[list[Building], list[str]]:
         """Obtém os edifícios (simulados só se pedido) e converte os centroides para WGS84."""
         if request.data_source == MOCK_SOURCE_REQUEST:
-            return generate_mock_buildings(polygon_m), []
+            return await asyncio.to_thread(generate_mock_buildings, polygon_m), []
         key = _cache_key(polygon_m)
         if key not in _cache:
             fetched = await asyncio.wait_for(
@@ -232,9 +232,21 @@ class MorphologyService:
     async def _analyze_polygon(
         self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest
     ) -> MorphologyResponse:
-        """Analisa uma área; a API devolve coordenadas em WGS84 e áreas em m²."""
-        area_m2 = polygon_m.area
+        """Analisa uma área; o cálculo corre numa thread para não bloquear o event loop."""
         buildings, missing_tiles = await self._load_buildings(polygon, polygon_m, request)
+        return await asyncio.to_thread(
+            self._build_response, polygon_m, buildings, missing_tiles, request
+        )
+
+    @staticmethod
+    def _build_response(
+        polygon_m: Polygon,
+        buildings: list[Building],
+        missing_tiles: list[str],
+        request: MorphologyRequest,
+    ) -> MorphologyResponse:
+        """Calcula as métricas; a API devolve coordenadas em WGS84 e áreas em m²."""
+        area_m2 = polygon_m.area
         for building in buildings:
             building["centroid"] = list(point_tm06_to_wgs84(*building["centroid"]))
         is_mock = request.data_source == MOCK_SOURCE_REQUEST
