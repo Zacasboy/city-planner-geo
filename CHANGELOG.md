@@ -30,6 +30,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   `projects` e `analysis_areas` já existentes (sem migração nova). Os pedidos ao Supabase levam o
   JWT do utilizador, por isso a RLS decide o acesso; apagar é soft delete. Nova página Projects
   para guardar a área selecionada e voltar a usá-la noutra sessão.
+- **Chaves de API (T3.3):** `GET/POST /api-keys` e `DELETE /api-keys/{id}`, e autenticação
+  alternativa pelo cabeçalho `X-API-Key`. Só o SHA-256 da chave fica guardado; a chave aparece
+  uma vez. Até 10 chaves ativas por utilizador. Projetos e gestão de chaves continuam a exigir a
+  sessão. Nova página API keys. Migração `20261215120000_create_api_keys.sql` (com testes pgTAP)
+  por aplicar no Supabase.
 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as
