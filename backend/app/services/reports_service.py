@@ -199,6 +199,21 @@ DISCLAIMER = (
 
 
 PDF_SUFFIX = ".pdf"
+# Espaço de nomes fixo: a mesma chave do mesmo utilizador dá sempre o mesmo report_id.
+IDEMPOTENCY_NAMESPACE = uuid.UUID("6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f")
+DUPLICATE_MARKERS = ("duplicate", "already exists", "409")
+
+
+def report_id_for(user_id: str, idempotency_key: str | None) -> str:
+    """Identificador do relatório: derivado da chave de idempotência, ou aleatório sem chave."""
+    if idempotency_key is None:
+        return str(uuid.uuid4())
+    return str(uuid.uuid5(IDEMPOTENCY_NAMESPACE, f"{user_id}:{idempotency_key}"))
+
+
+def _is_duplicate(error: Exception) -> bool:
+    text = str(error).lower()
+    return any(marker in text for marker in DUPLICATE_MARKERS)
 
 
 class ReportNotFoundError(Exception):
@@ -247,6 +262,7 @@ class ReportsService:
         analysis_results: dict[str, Any],
         user_id: str,
         ecology: dict[str, Any] | None = None,
+        idempotency_key: str | None = None,
     ) -> str:
         """Generate a PDF report for structural beam analysis.
 
@@ -255,13 +271,14 @@ class ReportsService:
             analysis_results: Results from beam analysis
             user_id: Owner of the report; only this user can read or delete it
             ecology: Optional result of `/ecology/area-species` to include as context
+            idempotency_key: Optional client key; repeating it returns the same report
+                instead of storing a second copy
 
         Returns:
             str: Report ID (UUID) used for storage and retrieval
         """
         try:
-            # Generate unique report ID
-            report_id = str(uuid.uuid4())
+            report_id = report_id_for(user_id, idempotency_key)
 
             # Prepare template data
             template_data = {
@@ -282,9 +299,16 @@ class ReportsService:
 
             pdf_bytes = self._render_pdf(html_string)
 
-            supabase.storage.from_(REPORTS_BUCKET).upload(
-                _report_path(user_id, report_id), pdf_bytes, {"content-type": "application/pdf"}
-            )
+            try:
+                supabase.storage.from_(REPORTS_BUCKET).upload(
+                    _report_path(user_id, report_id),
+                    pdf_bytes,
+                    {"content-type": "application/pdf", "upsert": "false"},
+                )
+            except Exception as error:
+                if idempotency_key is None or not _is_duplicate(error):
+                    raise
+                logger.info("Report %s already stored; returning it", report_id)
 
             logger.info(f"Generated and uploaded report {report_id}")
             return report_id

@@ -42,7 +42,9 @@ class FakeStorage:
     def from_(self, _bucket: str) -> FakeStorage:
         return self
 
-    def upload(self, path: str, content: bytes, _options: dict[str, str]) -> None:
+    def upload(self, path: str, content: bytes, options: dict[str, str]) -> None:
+        if options.get("upsert") == "false" and path in self.files:
+            raise RuntimeError("The resource already exists (Duplicate, 409)")
         self.files[path] = content
 
     def download(self, path: str) -> bytes:
@@ -209,3 +211,29 @@ def test_owner_lists_only_their_reports_with_pagination(
     assert len(page["items"]) == 1 and page["offset"] == 1
     assert client.get("/reports?limit=0", headers=ana).status_code == 422
     assert client.get("/reports?limit=101", headers=ana).status_code == 422
+
+
+def test_repeating_the_idempotency_key_returns_the_same_report(
+    client: TestClient, storage: FakeStorage, auth_headers: Callable[[str], dict[str, str]]
+) -> None:
+    ana = auth_headers("ana") | {"Idempotency-Key": "retry-key-123"}
+    first = client.post("/reports/structural", json=REPORT_BODY, headers=ana)
+    again = client.post("/reports/structural", json=REPORT_BODY, headers=ana)
+    assert first.status_code == again.status_code == 201
+    assert first.json()["report_id"] == again.json()["report_id"]
+    assert len(storage.files) == 1
+
+    rui = auth_headers("rui") | {"Idempotency-Key": "retry-key-123"}
+    other = client.post("/reports/structural", json=REPORT_BODY, headers=rui).json()
+    assert other["report_id"] != first.json()["report_id"]
+    assert len(storage.files) == 2
+
+    without_key = {_create(client, auth_headers("ana")) for _ in range(2)}
+    assert len(without_key) == 2
+
+
+def test_idempotency_key_format_is_checked(
+    client: TestClient, storage: FakeStorage, auth_headers: Callable[[str], dict[str, str]]
+) -> None:
+    bad = auth_headers("ana") | {"Idempotency-Key": "a/b"}
+    assert client.post("/reports/structural", json=REPORT_BODY, headers=bad).status_code == 422

@@ -344,7 +344,8 @@ def test_reports_page_sends_the_session_token() -> None:
     assert not app.exception
     report_call = post.call_args_list[1]
     assert report_call.args[0].endswith("/reports/structural")
-    assert report_call.kwargs["headers"] == {"Authorization": "Bearer token-de-teste"}
+    assert report_call.kwargs["headers"]["Authorization"] == "Bearer token-de-teste"
+    assert len(report_call.kwargs["headers"]["Idempotency-Key"]) == 32
     assert "11111111" in app.session_state["last_report_id"]
 
 
@@ -833,3 +834,24 @@ def test_reports_page_shows_list_errors_and_empty_lists() -> None:
     with patch("requests.get", return_value=_get_response(empty)):
         app = _page("reports.py", LOGGED_IN).run()
     assert any("No reports saved yet" in i.value for i in app.info)
+
+
+def test_reports_page_reuses_the_idempotency_key_after_a_timeout() -> None:
+    import requests as http
+
+    analysis = MagicMock(status_code=200)
+    analysis.json.return_value = {"max_deflection": 0, "max_stress": 0, "utilization_ratio": 0}
+    created = MagicMock(status_code=201)
+    created.json.return_value = {"report_id": "11111111-2222-3333-4444-555555555555"}
+    empty = _get_response({"items": [], "limit": 50, "offset": 0})
+    with (
+        patch("requests.get", return_value=empty),
+        patch("requests.post", side_effect=[analysis, http.Timeout(), analysis, created]) as post,
+    ):
+        app = _page("reports.py", LOGGED_IN).run()
+        app.button[0].click().run()
+        assert any("same report and not a copy" in e.value for e in app.error)
+        app.button[0].click().run()
+    keys = [c.kwargs["headers"]["Idempotency-Key"] for c in post.call_args_list[1::2]]
+    assert keys[0] == keys[1]
+    assert app.session_state["pending_report_keys"] == {}
