@@ -5,6 +5,7 @@ from typing import Any
 
 import requests
 
+from frontend.components.i18n import t
 from frontend.components.settings import REQUEST_TIMEOUT_S, auth_headers, backend_url
 
 HTTP_OK = 200
@@ -12,29 +13,26 @@ HTTP_NO_CONTENT = 204
 HTTP_REDIRECT = 300
 HTTP_UNAUTHORIZED = 401
 UPLOAD_TIMEOUT_S = 120
-UNREACHABLE = "Could not reach the backend. Please try again later."
-TIMED_OUT = (
-    "The backend took too long to answer. A large file may still be processing; "
-    "wait a moment and try again, or use a smaller model."
-)
-INVALID_RESPONSE = "Backend error: the response was not valid JSON."
+UNREACHABLE = "client.unreachable"
+TIMED_OUT = "client.timed_out"
+INVALID_RESPONSE = "client.invalid_response"
 
 logger = logging.getLogger(__name__)
 
 
 def _error_message(response: requests.Response) -> str:
     if response.status_code == HTTP_UNAUTHORIZED:
-        return "Session expired or not logged in. Please log in again."
+        return t("client.session_expired")
     try:
         detail = response.json()["error"]["message"]
     except (ValueError, KeyError, TypeError):
-        detail = "unexpected response"
-    return f"Backend error {response.status_code}: {detail}"
+        detail = t("client.unexpected")
+    return t("client.backend_error", status=response.status_code, detail=detail)
 
 
 def _failure(path: str, error: requests.RequestException) -> tuple[None, str]:
     logger.warning("Backend request to %s failed: %r", path, error)
-    return None, TIMED_OUT if isinstance(error, requests.Timeout) else UNREACHABLE
+    return None, t(TIMED_OUT if isinstance(error, requests.Timeout) else UNREACHABLE)
 
 
 def _result(response: requests.Response) -> tuple[dict[str, Any] | None, str]:
@@ -45,7 +43,7 @@ def _result(response: requests.Response) -> tuple[dict[str, Any] | None, str]:
     try:
         result: dict[str, Any] = response.json()
     except ValueError:
-        return None, INVALID_RESPONSE
+        return None, t(INVALID_RESPONSE)
     return result, ""
 
 
