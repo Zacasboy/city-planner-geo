@@ -19,9 +19,13 @@ class MorphologyRequest(BaseModel):
     )
 
     geojson: dict[str, Any] = Field(..., description="GeoJSON polygon defining the analysis area")
-    data_source: Literal["auto", "mock"] = Field(
+    data_source: Literal["auto", "dbsm", "mock"] = Field(
         default="auto",
-        description="Data source: 'auto' (OpenBuildingMap) or 'mock' (simulated, development only)",
+        description=(
+            "Data source: 'auto' (OpenBuildingMap + GlobalBuildingAtlas heights), "
+            "'dbsm' (EU Digital Building Stock Model R2025, JRC) "
+            "or 'mock' (simulated, development only)"
+        ),
     )
     include_detailed_metrics: bool = Field(
         default=True, description="Include detailed morphological metrics"

@@ -69,7 +69,7 @@ plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
 # Sem stubs nem py.typed.
-module = ["celery.*", "weasyprint.*", "streamlit_folium.*", "Pynite.*", "pyarrow.*", "pydeck.*", "geopandas.*"]
+module = ["celery.*", "weasyprint.*", "streamlit_folium.*", "Pynite.*", "pyarrow.*", "pydeck.*", "geopandas.*", "pyogrio.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

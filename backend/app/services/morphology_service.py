@@ -15,7 +15,7 @@ from cachetools import TTLCache
 from fastapi import HTTPException, status
 from shapely.geometry import Polygon
 
-from backend.app.services import gba_source
+from backend.app.services import dbsm_source, gba_source
 from backend.app.services import morphology_metrics as metrics
 from backend.app.services.geo_utils import (
     point_tm06_to_wgs84,
@@ -52,6 +52,16 @@ OBM_LICENSE = "ODbL-1.0"
 GBA_LICENSE = "CC-BY-NC-4.0"
 GBA_DATA_SOURCE = "OpenBuildingMap + GlobalBuildingAtlas (estimated heights)"
 GBA_HEIGHT_RMSE_M = 5.5
+DBSM_SOURCE_REQUEST = "dbsm"
+DBSM_DATA_SOURCE = "DBSM R2025 (JRC)"
+DBSM_ANALYSIS_METHOD = (
+    "Building footprints and heights from the JRC DBSM R2025; metrics in EPSG:3763"
+)
+DBSM_LICENSE = "CC-BY-4.0; ODbL-1.0"
+DBSM_NOTE = (
+    "DBSM heights combine source data and JRC satellite-based estimates; "
+    "'use' is only residential / non-residential (non-residential counted as other_or_unknown)."
+)
 SAMPLE_BUILDINGS = 5
 MOCK_SOURCE_REQUEST = "mock"
 MAX_REAL_AREA_M2 = 5_000_000
@@ -70,13 +80,15 @@ _cache: TTLCache[str, tuple[list[Building], list[str]]] = TTLCache(
 )
 
 
-def _cache_key(polygon_m: Polygon) -> str:
-    return hashlib.sha256(polygon_m.normalize().wkb).hexdigest()
+def _cache_key(polygon_m: Polygon, source: str) -> str:
+    return f"{source}:{hashlib.sha256(polygon_m.normalize().wkb).hexdigest()}"
 
 
-def _data_source_label(is_mock: bool, estimated: int) -> str:
+def _data_source_label(is_mock: bool, estimated: int, source: str) -> str:
     if is_mock:
         return MOCK_DATA_SOURCE
+    if source == DBSM_SOURCE_REQUEST:
+        return DBSM_DATA_SOURCE
     return GBA_DATA_SOURCE if estimated else OBM_DATA_SOURCE
 
 
@@ -97,6 +109,21 @@ def _estimated_height_details(
             "treat height-based figures as indicative. Non-commercial use only.",
         ],
     }
+
+
+def _dbsm_details(details: dict[str, Any]) -> dict[str, Any]:
+    """Atribuição e notas quando os edifícios vêm do DBSM (substituem as do OBM)."""
+    return {
+        "attribution": dbsm_source.ATTRIBUTION,
+        "license": DBSM_LICENSE,
+        "notes": [*details["notes"], DBSM_NOTE],
+    }
+
+
+def _analysis_method(is_mock: bool, source: str) -> str:
+    if is_mock:
+        return MOCK_ANALYSIS_METHOD
+    return DBSM_ANALYSIS_METHOD if source == DBSM_SOURCE_REQUEST else OBM_ANALYSIS_METHOD
 
 
 def _parse_area(geojson: dict[str, Any]) -> tuple[Polygon, Polygon]:
@@ -159,9 +186,14 @@ async def _with_error_mapping(work: Awaitable[T]) -> T:
 class MorphologyService:
     """Análise de morfologia com edifícios reais do OpenBuildingMap (ou simulados, em dev)."""
 
-    def __init__(self, fetcher: BuildingFetcher = gba_source.fetch_buildings_with_heights) -> None:
-        """Cria o serviço; ``fetcher`` permite injetar outra fonte de edifícios (testes)."""
+    def __init__(
+        self,
+        fetcher: BuildingFetcher = gba_source.fetch_buildings_with_heights,
+        dbsm_fetcher: BuildingFetcher = dbsm_source.fetch_buildings,
+    ) -> None:
+        """Cria o serviço; os ``fetcher`` permitem injetar outras fontes de edifícios (testes)."""
         self._fetcher = fetcher
+        self._dbsm_fetcher = dbsm_fetcher
 
     async def close(self) -> None:
         """Fecha o serviço (não faz nada por agora)."""
@@ -218,10 +250,13 @@ class MorphologyService:
         """Obtém os edifícios (simulados só se pedido) e converte os centroides para WGS84."""
         if request.data_source == MOCK_SOURCE_REQUEST:
             return await asyncio.to_thread(generate_mock_buildings, polygon_m), []
-        key = _cache_key(polygon_m)
+        key = _cache_key(polygon_m, request.data_source)
+        fetcher = (
+            self._dbsm_fetcher if request.data_source == DBSM_SOURCE_REQUEST else self._fetcher
+        )
         if key not in _cache:
             fetched = await asyncio.wait_for(
-                asyncio.to_thread(self._fetcher, polygon, polygon_m), FETCH_TIMEOUT_S
+                asyncio.to_thread(fetcher, polygon, polygon_m), FETCH_TIMEOUT_S
             )
             if gba_source.UNAVAILABLE in fetched[1]:
                 return [dict(b) for b in fetched[0]], fetched[1]  # falha pontual: não guardar
@@ -279,6 +314,8 @@ class MorphologyService:
                 details |= _estimated_height_details(estimated, len(buildings), details)
             if gba_missing:
                 details["gba_tiles_missing"] = gba_missing
+            if request.data_source == DBSM_SOURCE_REQUEST:
+                details |= _dbsm_details(details)
         if request.include_detailed_metrics and buildings:
             details["building_samples"] = [
                 {k: v for k, v in b.items() if k != "footprint_m"}
@@ -311,7 +348,7 @@ class MorphologyService:
                 details["height_coverage_percent"],
             ),
             footprints=footprints,
-            data_source_used=_data_source_label(is_mock, estimated),
-            analysis_method=MOCK_ANALYSIS_METHOD if is_mock else OBM_ANALYSIS_METHOD,
+            data_source_used=_data_source_label(is_mock, estimated, request.data_source),
+            analysis_method=_analysis_method(is_mock, request.data_source),
             details=details,
         )

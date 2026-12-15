@@ -132,6 +132,20 @@ O regime florestal existe noutro serviço, **ArcGIS REST FeatureServer** (não O
 - **Falhas:** se o GBA não puder ser lido, a análise continua só com o OBM e `gba_tiles_missing` indica `gba:unavailable`.
 - **Limite:** timeout total de 60 s (OBM e GBA lidos em paralelo).
 
+## 5g. DBSM R2025 — EU Digital Building Stock Model (T2.1)
+
+**Estado:** ✅ testado ao vivo em 2026-12-15 a partir do ambiente cloud com `data.jrc.ec.europa.eu` e `jeodpp.jrc.ec.europa.eu` permitidos: Avenidas Novas, Lisboa (~2,9 km²), **2861 edifícios, 100 % com altura**, em 20 a 26 s (OBM + GBA na mesma área: 2928 edifícios, 95,7 % com altura, 3,5 s). Quarteirão da Baixa (~0,8 km²): 1685 edifícios em 4,8 s.
+
+- **O que é:** pegadas de edifícios da UE-27 (EUBUCCO, OSM e Microsoft ML Footprints, por esta ordem de prioridade) com altura, área útil, época de construção, uso e potencial fotovoltaico (Martínez et al., JRC, 2025, DOI 10.2760/0629989).
+- **Licença:** (c) União Europeia, **CC BY 4.0** (`copyright.txt`); o ficheiro inclui dados OSM/EUBUCCO sob **ODbL v1.0** (`licenseODbL.txt`). Permite uso comercial; as respostas citam as duas licenças.
+- **Acesso:** um GeoPackage por país em `https://jeodpp.jrc.ec.europa.eu/ftp/public/JRC-OpenData/DBSM/DBSM_Europe_R2025/per-country/` (Portugal: `dbsm-portugal-R2025.gpkg`, 2,9 GB, 6 355 323 edifícios, EPSG:3035). Lido sem descarregar com GDAL `/vsicurl/` e pedidos HTTP `Range`. A base pode ser trocada com `DBSM_BASE_URL` (ex.: uma cópia no Supabase Storage).
+- **Índice espacial:** a camada chama-se `dbsm-portugal-R2025`, mas a R-tree ficou com o nome antigo `rtree_dbsm-portugal-pvpotential-R2025_geom`. O GDAL não a encontra e um filtro `bbox` normal lê o ficheiro inteiro (> 5 min). O código consulta a R-tree diretamente em SQL.
+- **Esquema (lido do ficheiro; mudou a 2025-11-24):** `unique_id`, `source` (`osm`, `eub`, `msb`), `area`, `height` (m), `shapefactor`, `epoch`, `use`, `floor_area_m2` (pegada × altura / 3), `eub_data`, `osm_data`, `msb_data`, `rooftop_pv_potential_MWh_per_y`, `pv_data`.
+- **Uso:** `use` 1 = residencial, 2 = não residencial (confirmado com as etiquetas OSM da amostra: `apartments`/`house` em 1, `university`/`office`/`church` em 2). Não residencial conta como `other_or_unknown`, porque não distingue comércio de indústria.
+- **Época:** `epoch` é uma classe de 1 a 5 cujos intervalos de anos não estão no servidor da JRC; o relatório técnico está num anfitrião bloqueado. **Não é usada** até confirmar a tabela.
+- **Como entra:** `POST /morphology/analyze` e `/morphology/context` com `data_source: "dbsm"`. Pisos = altura / 3 m (mínimo 1). Mesmos limites do OBM: 5 km², cache de 24 h, 60 s (504), falha de leitura → 503. Só Portugal continental, porque as métricas usam EPSG:3763.
+- **Velocidade:** cerca de 8 a 10 s por km² em zonas densas (latência de muitos pedidos pequenos; ler em paralelo não ajudou). Uma área de 5 km² em Lisboa pode chegar perto dos 60 s.
+
 ## 5d. Tipologia morfológica por regras (T2.2)
 
 Heurística própria, **não** uma classificação científica validada (o UMCC e o Urban Taxonomy não servem, ver D35). Usa as métricas já calculadas; a primeira regra que se cumprir decide o tipo, e a resposta inclui o motivo e o aviso.
