@@ -8,6 +8,8 @@ import requests
 from frontend.components.settings import REQUEST_TIMEOUT_S, auth_headers, backend_url
 
 HTTP_OK = 200
+HTTP_NO_CONTENT = 204
+HTTP_REDIRECT = 300
 HTTP_UNAUTHORIZED = 401
 UPLOAD_TIMEOUT_S = 120
 UNREACHABLE = "Could not reach the backend. Please try again later."
@@ -36,8 +38,10 @@ def _failure(path: str, error: requests.RequestException) -> tuple[None, str]:
 
 
 def _result(response: requests.Response) -> tuple[dict[str, Any] | None, str]:
-    if response.status_code != HTTP_OK:
+    if not HTTP_OK <= response.status_code < HTTP_REDIRECT:
         return None, _error_message(response)
+    if response.status_code == HTTP_NO_CONTENT:
+        return {}, ""
     try:
         result: dict[str, Any] = response.json()
     except ValueError:
@@ -144,3 +148,21 @@ def post_for_file(
     disposition = response.headers.get("Content-Disposition", "")
     filename = disposition.split("filename=")[-1].strip('"') if "filename=" in disposition else ""
     return (response.content, filename or "export"), ""
+
+
+def delete_request(path: str) -> tuple[dict[str, Any] | None, str]:
+    """Envia um pedido DELETE autenticado ao backend.
+
+    Args:
+        path: Caminho do recurso, por exemplo `/projects/<id>`.
+
+    Returns:
+        Um par (resposta, mensagem_de_erro); com 204 a resposta é um dicionário vazio.
+    """
+    try:
+        response = requests.delete(
+            f"{backend_url()}{path}", headers=auth_headers(), timeout=REQUEST_TIMEOUT_S
+        )
+    except requests.RequestException as error:
+        return _failure(path, error)
+    return _result(response)

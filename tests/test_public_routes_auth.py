@@ -21,6 +21,8 @@ PROTECTED_REQUESTS = [
     ("get", "/structural/profiles", {}),
     ("post", "/geo/area", {"json": {}}),
     ("post", "/export/gpkg", {"json": {}}),
+    ("get", "/projects", {}),
+    ("post", "/projects/00000000-0000-0000-0000-000000000000/areas", {"json": {}}),
     ("get", "/materials/suggest?category=structural", {}),
     ("post", "/bim/quantities", {"content": b""}),
     ("post", "/morphology/context", {"json": {}}),

@@ -25,6 +25,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   fonte) e de materiais (carbono A1-A3, custos do utilizador e fonte ÖKOBAUDAT), vindas do último
   resultado das páginas Urban Morphology e Materials. O template passou para
   `backend/app/templates/structural_report.html`.
+- **Projetos:** `GET/POST /projects`, `PATCH/DELETE /projects/{id}` e
+  `GET/POST /projects/{id}/areas`, `DELETE /projects/{id}/areas/{area_id}`, sobre as tabelas
+  `projects` e `analysis_areas` já existentes (sem migração nova). Os pedidos ao Supabase levam o
+  JWT do utilizador, por isso a RLS decide o acesso; apagar é soft delete. Nova página Projects
+  para guardar a área selecionada e voltar a usá-la noutra sessão.
 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as
