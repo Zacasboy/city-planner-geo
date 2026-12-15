@@ -55,7 +55,7 @@ Backend — FastAPI
 6. Frontend consulta o estado da tarefa e apresenta resultados à medida que ficam prontos.
 
 ## 2.5 Segurança
-Supabase Auth (JWT) · RLS · segredos em variáveis de ambiente · rate limiting (`slowapi`) · validação Pydantic · CORS restrito · sanitização de GeoJSON · logs sem PII.
+Supabase Auth (JWT) · RLS · segredos em variáveis de ambiente · rate limiting por utilizador (biblioteca `limits`, a base do `slowapi`; ver D43) · validação Pydantic · CORS restrito · sanitização de GeoJSON · logs sem PII.
 
 ## 2.6 Estrutura de repositório
 ```

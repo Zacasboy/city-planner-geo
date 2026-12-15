@@ -21,7 +21,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as
   chamadas ao Storage correm numa thread (`asyncio.to_thread`) em vez de bloquearem o event loop;
-  um pedido lento deixa de atrasar os outros pedidos do mesmo processo.
+  um pedido lento deixa de atrasar os outros pedidos do mesmo processo (#54).
+
+### Segurança
+- **Limite de pedidos por utilizador:** 120/min em todas as rotas autenticadas e mais 20/min e
+  300/dia nas que chamam serviços externos ou fazem cálculos longos (GBIF, floresta, morfologia,
+  BIM, criar PDF). Acima do limite a API responde 429 com `Retry-After`. Configurável com
+  `RATE_LIMIT_*`; nova dependência `limits` (ver D43).
 
 ## [1.0.0] - 2026-12-14
 

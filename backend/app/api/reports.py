@@ -14,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from backend.app.auth import CurrentUserId
+from backend.app.rate_limit import rate_limit
 from backend.app.services.reports_service import ReportNotFoundError, ReportsService
 
 logger = logging.getLogger(__name__)
@@ -85,7 +86,10 @@ def _internal_error(action: str, error: Exception) -> HTTPException:
 
 
 @router.post(
-    "/structural", status_code=status.HTTP_201_CREATED, summary="Create a structural PDF report"
+    "/structural",
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a structural PDF report",
+    dependencies=[rate_limit("heavy")],
 )
 async def generate_structural_report(
     request: StructuralReportRequest,
