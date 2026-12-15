@@ -6,6 +6,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 
 ## [Unreleased]
 
+### Adicionado
+- **Relatórios:** `GET /reports` lista os relatórios guardados de sessões anteriores (#50).
+- **Relatórios:** cabeçalho `Idempotency-Key` em `POST /reports/structural`; repetir o pedido
+  depois de um timeout já não cria um PDF duplicado (#51).
+- **Estrutural:** catálogo de perfis IPE 80–600, HEA 100–500 e HEB 100–500 (T1.6c). A viga aceita
+  `profile` (ex.: `"IPE 300"`), `GET /structural/profiles` lista o catálogo e a página Structural
+  tem a escolha do perfil. Área, inércia e área de corte calculadas a partir das dimensões da
+  EN 10365, com erro < 1 % face aos valores tabelados.
+
 ## [1.0.0] - 2026-12-14
 
 Primeira versão para utilizadores: análise preliminar de um lote em Portugal continental.

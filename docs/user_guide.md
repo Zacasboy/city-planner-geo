@@ -98,12 +98,15 @@ ou recusa a área (por exemplo, por ser grande demais).
 ### 🏗️ Structural Analysis
 - **O que faz:** pré-dimensiona uma viga de aço por elementos finitos (Timoshenko) e mostra a
   flecha máxima, a tensão máxima e a taxa de utilização face à tensão de cedência.
-- **Como usar:** indica o comprimento, a secção retangular, o material e a carga.
+- **Como usar:** escolhe a secção (retangular, ou um perfil IPE, HEA ou HEB do catálogo),
+  indica o comprimento, o material e a carga.
 - **Limites:**
   - O formulário usa uma carga pontual a meio vão e apoios simples nas duas pontas. Outras
     cargas e apoios estão disponíveis pela API (`POST /structural/beam`).
-  - Para perfis IPE, HEA ou HEB, a API não aceita o nome do perfil: indica as propriedades da
-    secção (área, momento de inércia e altura) no campo `section`.
+  - O catálogo cobre IPE 80–600, HEA 100–500 e HEB 100–500 (`GET /structural/profiles`); na API
+    usa o campo `profile`, por exemplo `"IPE 300"`. Para outros perfis, indica as propriedades
+    da secção (área, momento de inércia e altura) no campo `section`.
+  - A flexão é sempre em torno do eixo forte do perfil.
   - Não verifica encurvadura lateral, ligações nem combinações de ações dos Eurocódigos.
   - É um pré-dimensionamento e não dispensa o projeto de estabilidade.
 

@@ -134,16 +134,12 @@
         "type": "object"
       },
       "BeamRequest": {
-        "description": "Pedido de análise de uma viga de aço: secção retangular ou propriedades explícitas.",
+        "description": "Pedido de análise de uma viga de aço: retângulo, propriedades explícitas ou perfil.",
         "examples": [
           {
             "density": 7850,
             "length": 6.0,
-            "section": {
-              "area": 0.005381,
-              "height": 0.3,
-              "moment_of_inertia": 8.356e-05
-            },
+            "profile": "IPE 300",
             "supports": [
               {
                 "position": 0,
@@ -210,6 +206,21 @@
             "exclusiveMinimum": 0.0,
             "title": "Poisson Ratio",
             "type": "number"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hot-rolled steel profile from the catalogue (IPE 80-600, HEA/HEB 100-500), for example 'IPE 300'; replaces width, height and section. See GET /structural/profiles",
+            "examples": [
+              "IPE 300"
+            ],
+            "title": "Profile"
           },
           "section": {
             "anyOf": [
@@ -1595,6 +1606,62 @@
           }
         },
         "title": "SpeciesResponse",
+        "type": "object"
+      },
+      "SteelProfile": {
+        "description": "Perfil do catálogo com propriedades em SI, em torno do eixo forte.",
+        "properties": {
+          "area_m2": {
+            "description": "Cross-section area in m^2",
+            "title": "Area M2",
+            "type": "number"
+          },
+          "height_m": {
+            "description": "Section depth in meters",
+            "title": "Height M",
+            "type": "number"
+          },
+          "moment_of_inertia_m4": {
+            "description": "Second moment of area (strong axis)",
+            "title": "Moment Of Inertia M4",
+            "type": "number"
+          },
+          "name": {
+            "description": "Profile name, e.g. 'IPE 300'",
+            "title": "Name",
+            "type": "string"
+          },
+          "shear_area_m2": {
+            "description": "Shear area Avz (EN 1993-1-1 6.2.6)",
+            "title": "Shear Area M2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "area_m2",
+          "moment_of_inertia_m4",
+          "height_m",
+          "shear_area_m2"
+        ],
+        "title": "SteelProfile",
+        "type": "object"
+      },
+      "SteelProfileList": {
+        "description": "Catálogo de perfis de aço.",
+        "properties": {
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/SteelProfile"
+            },
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profiles"
+        ],
+        "title": "SteelProfileList",
         "type": "object"
       },
       "StructuralReportRequest": {
@@ -4082,6 +4149,73 @@
           }
         ],
         "summary": "Analyse a beam",
+        "tags": [
+          "structural"
+        ]
+      }
+    },
+    "/structural/profiles": {
+      "get": {
+        "description": "Lista os perfis IPE, HEA e HEB aceites no campo ``profile`` de ``POST /structural/beam``.\n\nReturns:\n    Perfis com área, inércia, altura e área de corte calculadas a partir da EN 10365.",
+        "operationId": "list_steel_profiles_structural_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SteelProfileList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the steel profile catalogue",
         "tags": [
           "structural"
         ]

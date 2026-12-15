@@ -8,6 +8,7 @@ from typing import Any
 import requests
 import streamlit as st
 
+from frontend.components.backend_client import get_json
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.settings import REQUEST_TIMEOUT_S, auth_headers, backend_url
 from frontend.components.sidebar import render_sidebar
@@ -15,6 +16,21 @@ from frontend.components.sidebar import render_sidebar
 GPA_TO_PA = 1e9
 MPA_TO_PA = 1e6
 KN_TO_N = 1000
+RECTANGULAR = "Rectangular"
+PROFILE_FAMILIES = ["IPE", "HEA", "HEB"]
+PROFILES_KEY = "steel_profiles"
+
+
+def _profile_names(family: str) -> list[str]:
+    """Nomes dos perfis de uma família, pedidos uma vez ao backend e guardados na sessão."""
+    if PROFILES_KEY not in st.session_state:
+        result, error = get_json("/structural/profiles")
+        if error:
+            st.warning(f"Could not load the profile catalogue. {error}")
+            return []
+        st.session_state[PROFILES_KEY] = [p["name"] for p in (result or {}).get("profiles", [])]
+    names: list[str] = st.session_state[PROFILES_KEY]
+    return [name for name in names if name.split()[0] == family]
 
 
 def _show_results(result: dict[str, Any]) -> None:
@@ -71,28 +87,43 @@ def _analyze(beam_data: dict[str, Any]) -> None:
 
 st.title("🏗️ Structural Analysis - Steel Beam Calculator")
 
+section_type = st.radio(
+    "Cross-section",
+    [RECTANGULAR, *PROFILE_FAMILIES],
+    horizontal=True,
+    help="A solid rectangle, or a hot-rolled steel profile (IPE, HEA, HEB)",
+)
+profile_options = [] if section_type == RECTANGULAR else _profile_names(section_type)
+
 with st.form("beam_analysis_form"):
     st.subheader("Beam Properties")
     col1, col2 = st.columns(2)
+    section_fields: dict[str, Any] = {}
     with col1:
         length = st.number_input(
             "Length (m)", min_value=0.1, value=5.0, step=0.1, help="Total length of the beam"
         )
-        width = st.number_input(
-            "Width (m)",
-            min_value=0.01,
-            value=0.3,
-            step=0.01,
-            help="Width of the beam cross-section",
-        )
+        if profile_options:
+            section_fields["profile"] = st.selectbox(
+                "Profile", profile_options, help="Properties computed from EN 10365 dimensions"
+            )
+        else:
+            section_fields["width"] = st.number_input(
+                "Width (m)",
+                min_value=0.01,
+                value=0.3,
+                step=0.01,
+                help="Width of the beam cross-section",
+            )
     with col2:
-        height = st.number_input(
-            "Height (m)",
-            min_value=0.01,
-            value=0.5,
-            step=0.01,
-            help="Height of the beam cross-section",
-        )
+        if not profile_options:
+            section_fields["height"] = st.number_input(
+                "Height (m)",
+                min_value=0.01,
+                value=0.5,
+                step=0.01,
+                help="Height of the beam cross-section",
+            )
         youngs_modulus_gpa = st.number_input(
             "Young's Modulus (GPa)",
             min_value=1.0,
@@ -145,8 +176,7 @@ if submitted:
     _analyze(
         {
             "length": length,
-            "width": width,
-            "height": height,
+            **section_fields,
             "youngs_modulus": youngs_modulus_gpa * GPA_TO_PA,
             "density": density,
             "yield_stress": yield_stress_mpa * MPA_TO_PA,

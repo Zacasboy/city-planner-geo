@@ -127,6 +127,39 @@ def test_structural_page_shows_backend_results() -> None:
     assert [m.value for m in app.metric][0] == "41.70 mm"
 
 
+def test_structural_page_sends_the_chosen_profile() -> None:
+    result = {"max_deflection": 0.01, "max_stress": 1.0e8, "utilization_ratio": 0.3}
+    post_response = MagicMock(status_code=200)
+    post_response.json.return_value = result
+    catalogue = MagicMock(status_code=200)
+    catalogue.json.return_value = {"profiles": [{"name": "IPE 300"}, {"name": "HEA 200"}]}
+    with (
+        patch("requests.post", return_value=post_response) as post,
+        patch("requests.get", return_value=catalogue) as get,
+    ):
+        app = _page("structural.py", LOGGED_IN).run()
+        app.radio[0].set_value("HEA").run()
+        app.button[0].click().run()
+    assert not app.exception
+    assert app.selectbox[0].options == ["HEA 200"]
+    body = post.call_args.kwargs["json"]
+    assert body["profile"] == "HEA 200"
+    assert "width" not in body
+    assert "height" not in body
+    assert get.call_count == 1
+
+
+def test_structural_page_falls_back_to_rectangle_without_catalogue() -> None:
+    failure = MagicMock(status_code=503)
+    failure.json.return_value = {"error": {"message": "down"}}
+    with patch("requests.get", return_value=failure):
+        app = _page("structural.py", LOGGED_IN).run()
+        app.radio[0].set_value("IPE").run()
+    assert not app.exception
+    assert any("profile catalogue" in w.value for w in app.warning)
+    assert len(app.selectbox) == 0
+
+
 AREA = {
     "type": "Polygon",
     "coordinates": [
