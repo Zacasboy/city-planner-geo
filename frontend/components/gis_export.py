@@ -14,7 +14,9 @@ FORMAT_NOTES = {
 }
 
 
-def polygon_layer(geometry: dict[str, Any], properties: dict[str, Any] | None = None) -> dict:
+def polygon_layer(
+    geometry: dict[str, Any], properties: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Uma FeatureCollection com uma só geometria, para usar como camada."""
     feature = {"type": "Feature", "geometry": geometry, "properties": properties or {}}
     return {"type": "FeatureCollection", "features": [feature]}
