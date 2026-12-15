@@ -41,7 +41,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 - **Interface em PT-PT e EN (T3.5, parte 1):** escolha da língua na barra lateral e deteção
   da língua do navegador. Traduzidos a navegação, a barra lateral, o aviso, Home, Login, Sign up,
   Área de análise, Projetos, Chaves de API, o mapa e a exportação SIG.
-- **Interface em PT-PT e EN (T3.5, parte 2):** painéis ecológico e florestal traduzidos.
+- **Interface em PT-PT e EN (T3.5, parte 2):** painéis ecológico e florestal e página de morfologia urbana
+  (métricas, vista 3D, comparação com a envolvente) traduzidos.
 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as
