@@ -1,5 +1,7 @@
 """Testes HTTP dos relatórios: autenticação e acesso só ao dono."""
 
+from __future__ import annotations
+
 from collections.abc import Callable, Iterator
 from typing import Any
 from unittest.mock import MagicMock
@@ -37,7 +39,7 @@ class FakeStorage:
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
 
-    def from_(self, _bucket: str) -> "FakeStorage":
+    def from_(self, _bucket: str) -> FakeStorage:
         return self
 
     def upload(self, path: str, content: bytes, _options: dict[str, str]) -> None:
@@ -47,6 +49,15 @@ class FakeStorage:
         if path not in self.files:
             raise RuntimeError("Object not found")
         return self.files[path]
+
+    def list(self, folder: str, options: dict[str, Any]) -> list[dict[str, Any]]:
+        self.list_options = options
+        names = sorted(p.split("/", 1)[1] for p in self.files if p.startswith(f"{folder}/"))
+        start = options["offset"]
+        return [
+            {"name": n, "created_at": f"2026-12-15T00:00:0{i}Z", "metadata": {"size": 9}}
+            for i, n in enumerate(names[start : start + options["limit"]])
+        ]
 
     def remove(self, paths: list[str]) -> list[dict[str, str]]:
         return [{"name": p} for p in paths if self.files.pop(p, None) is not None]
@@ -80,6 +91,7 @@ def _create(client: TestClient, headers: dict[str, str]) -> str:
         ("post", "/reports/structural"),
         ("get", f"/reports/{MISSING_ID}"),
         ("delete", f"/reports/{MISSING_ID}"),
+        ("get", "/reports"),
     ],
 )
 def test_every_report_route_requires_authentication(
@@ -178,3 +190,22 @@ def test_report_rejects_oversized_ecology_context(
     }
     response = client.post("/reports/structural", json=body, headers=auth_headers("ana"))
     assert response.status_code == 422
+
+
+def test_owner_lists_only_their_reports_with_pagination(
+    client: TestClient, storage: FakeStorage, auth_headers: Callable[[str], dict[str, str]]
+) -> None:
+    ana = auth_headers("ana")
+    mine = {_create(client, ana), _create(client, ana)}
+    _create(client, auth_headers("rui"))
+    storage.files["ana/notes.txt"] = b"x"
+
+    listed = client.get("/reports", headers=ana).json()
+    assert {item["report_id"] for item in listed["items"]} == mine
+    assert listed["items"][0]["size_bytes"] == 9
+    assert storage.list_options["sortBy"] == {"column": "created_at", "order": "desc"}
+
+    page = client.get("/reports?limit=1&offset=1", headers=ana).json()
+    assert len(page["items"]) == 1 and page["offset"] == 1
+    assert client.get("/reports?limit=0", headers=ana).status_code == 422
+    assert client.get("/reports?limit=101", headers=ana).status_code == 422

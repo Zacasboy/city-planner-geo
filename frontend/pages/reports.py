@@ -9,6 +9,7 @@ from typing import Any
 import requests
 import streamlit as st
 
+from frontend.components.backend_client import get_json
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.settings import REQUEST_TIMEOUT_S, auth_headers, backend_url
 from frontend.components.sidebar import render_sidebar
@@ -17,6 +18,8 @@ GPA_TO_PA = 1e9
 MPA_TO_PA = 1e6
 KN_TO_N = 1000
 SHORT_ID_LENGTH = 8
+LIST_PAGE_SIZE = 50
+REPORT_LIST_KEY = "report_list"
 
 
 def _connection_error() -> None:
@@ -73,6 +76,7 @@ def _generate_report(beam_data: dict[str, Any], ecology: dict[str, Any] | None =
         "data": {"beam_data": beam_data, "analysis_results": analysis_results},
     }
     st.session_state.last_report_id = report_id
+    st.session_state.pop(REPORT_LIST_KEY, None)
     st.success(f"Report generated successfully! Report ID: {report_id}")
     st.info(f"You can view or download the report using the ID: {report_id}")
 
@@ -103,35 +107,53 @@ def _download_report(report_id: str) -> None:
         st.error(f"Failed to download report: {response.status_code} - {response.text}")
 
 
+def _load_report_list() -> list[dict[str, Any]] | None:
+    """Lê do backend os relatórios guardados do utilizador (uma vez por sessão ou a pedido)."""
+    if REPORT_LIST_KEY not in st.session_state:
+        data, error = get_json("/reports", {"limit": LIST_PAGE_SIZE})
+        if error:
+            st.error(error)
+            return None
+        st.session_state[REPORT_LIST_KEY] = (data or {}).get("items", [])
+    items: list[dict[str, Any]] = st.session_state[REPORT_LIST_KEY]
+    return items
+
+
+def _report_label(item: dict[str, Any]) -> str:
+    created = (item.get("created_at") or "")[:16].replace("T", " ")
+    return f"{created or 'unknown date'} · {item['report_id'][:SHORT_ID_LENGTH]}…"
+
+
 def _show_existing_reports() -> None:
-    reports = st.session_state.generated_reports
-    if not reports:
+    if st.button("Refresh list"):
+        st.session_state.pop(REPORT_LIST_KEY, None)
+    items = _load_report_list()
+    if items is None:
+        return
+    if not items:
         st.info(
-            "No reports generated yet. Generate a report using the form above "
+            "No reports saved yet. Generate a report using the form above "
             "or from the Structural Analysis page."
         )
         return
-
-    report_ids = list(reports.keys())
+    st.caption(f"Your {len(items)} most recent reports, newest first.")
+    report_ids = [item["report_id"] for item in items]
     last_id = st.session_state.last_report_id
-    selected_id = st.selectbox(
-        "Select a report to view/download:",
-        options=report_ids,
+    selected = st.selectbox(
+        "Select a report to download:",
+        options=items,
         index=report_ids.index(last_id) if last_id in report_ids else 0,
-        format_func=lambda rid: f"Report {rid[:SHORT_ID_LENGTH]}... ({reports[rid]['type']})",
+        format_func=_report_label,
     )
-    info = reports[selected_id]
-    st.write(f"**Report ID:** {selected_id}")
-    st.write(f"**Generated:** {info['timestamp']}")
-    st.write(f"**Type:** {info['type']}")
-
+    st.write(f"**Report ID:** {selected['report_id']}")
+    session_info = st.session_state.generated_reports.get(selected["report_id"])
     details_col, download_col = st.columns(2)
     with details_col:
-        if st.button("View Report Details"):
-            st.json(info)
+        if session_info and st.button("View Report Details"):
+            st.json(session_info)
     with download_col:
         if st.button("Download Report"):
-            _download_report(selected_id)
+            _download_report(selected["report_id"])
 
 
 st.title("📋 Structural Analysis Reports")
@@ -194,7 +216,8 @@ with st.expander("How to Use This Feature"):
     st.write("""
     1. Enter the beam parameters in the form above
     2. Click **Generate Report from Manual Data**
-    3. Select the report below to view its details or download the PDF
+    3. Select the report below to download the PDF. The list shows the reports saved
+       in your account, including those from earlier sessions
 
     The reports are generated as PDFs using:
     - Jinja2 for HTML templating
