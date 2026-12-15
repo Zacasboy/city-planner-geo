@@ -6,6 +6,8 @@ pelo nome. Só A1-A3 (produção): sem transporte, obra, uso nem fim de vida.
 
 from typing import Any
 
+from frontend.components.i18n import t
+
 NOT_ASSIGNED = "— not assigned —"
 
 
@@ -34,19 +36,20 @@ def estimate(
     rows: list[dict[str, Any]] = []
     total_kg = 0.0
     unassigned_m3 = 0.0
+    carbon_column = t("bim.col_carbon")
     for item, choice in zip(by_material, assignments, strict=True):
         chosen = by_label.get(choice)
         row: dict[str, Any] = {
-            "IFC material": item["material"],
-            "Catalogue material": chosen["name"] if chosen else "",
-            "Volume (m³)": item["volume_m3"],
-            "GWP (kg CO₂e/m³)": chosen["gwp"] if chosen else None,
-            "Carbon A1-A3 (kg CO₂e)": None,
+            t("bim.col_ifc_material"): item["material"],
+            t("bim.col_catalogue"): chosen["name"] if chosen else "",
+            t("bim.col_volume"): item["volume_m3"],
+            t("bim.col_gwp"): chosen["gwp"] if chosen else None,
+            carbon_column: None,
         }
         if chosen is None:
             unassigned_m3 += item["volume_m3"]
         else:
-            row["Carbon A1-A3 (kg CO₂e)"] = item["volume_m3"] * chosen["gwp"]
-            total_kg += row["Carbon A1-A3 (kg CO₂e)"]
+            row[carbon_column] = item["volume_m3"] * chosen["gwp"]
+            total_kg += row[carbon_column]
         rows.append(row)
     return rows, total_kg, unassigned_m3

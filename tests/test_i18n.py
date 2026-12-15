@@ -93,3 +93,28 @@ def test_3d_legend_and_tooltip_follow_the_language(monkeypatch: pytest.MonkeyPat
     info = building_3d.layer_rows([footprint], "Height")[0]["info"]
     assert info.startswith("Altura: desconhecida")
     assert "Pisos: desconhecido" in info
+
+
+def test_materials_page_in_portuguese_sends_the_same_parameters() -> None:
+    from unittest.mock import patch
+
+    from tests.test_frontend_pages import SUGGEST, _get_response
+
+    with patch("requests.get", return_value=_get_response(SUGGEST)) as get:
+        app = _page("materials.py", LOGGED_IN)
+        app.session_state["language"] = "pt"
+        app.run()
+    assert not app.exception
+    assert app.title[0].value == "🧱 Materiais"
+    params = get.call_args.kwargs["params"]
+    assert (params["basis"], params["carbon_metric"]) == ("per_m3", "fossil")
+    assert list(app.dataframe[0].value["Material"]) == ["Glulam", "Concrete C30/37"]
+    assert "Densidade (kg/m³)" in app.dataframe[0].value.columns
+
+
+def test_ifc_page_in_portuguese() -> None:
+    app = _page("bim.py", LOGGED_IN)
+    app.session_state["language"] = "pt"
+    app.run()
+    assert not app.exception
+    assert app.title[0].value == "🏢 Quantidades IFC"
