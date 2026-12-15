@@ -92,3 +92,26 @@ def test_main_rejects_a_zero_duration_and_an_insecure_url(
 def test_throughput_uses_the_elapsed_time(load: Any) -> None:
     text, _ = load.report({"a": load.Stats(times=[0.1] * 10)}, 5.0)
     assert "2.0 req/s" in text
+
+
+def test_report_lists_error_codes(load: Any) -> None:
+    stats = load.Stats(times=[0.1] * 3, errors=3)
+    stats.error_codes.update({"401": 2, "ConnectError": 1})
+    text, passed = load.report({"beam": stats}, 1.0)
+    assert "beam errors: 401 x2, ConnectError x1" in text
+    assert passed is False
+
+
+@pytest.mark.asyncio
+async def test_check_token_explains_a_rejected_token(
+    load: Any, make_token: Callable[..., str]
+) -> None:
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", headers={"Authorization": "Bearer bad"}
+    ) as client:
+        problem = await load.check_token(client)
+    assert problem is not None and "401" in problem
+    good = {"Authorization": f"Bearer {make_token()}"}
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", headers=good) as ok:
+        assert await load.check_token(ok) is None
