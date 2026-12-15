@@ -21,6 +21,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   GeoPackage, Shapefile (ZIP) ou GeoJSON para QGIS e ArcGIS. A página Urban Morphology tem o
   separador «Export (GIS)» (área e pegadas com alturas) e a página Geo exporta a área. Novas
   dependências `geopandas` e `pyogrio`, previstas na arquitetura.
+- **Relatório PDF (PRD F7):** secções opcionais de morfologia urbana (métricas, tipo morfológico e
+  fonte) e de materiais (carbono A1-A3, custos do utilizador e fonte ÖKOBAUDAT), vindas do último
+  resultado das páginas Urban Morphology e Materials. O template passou para
+  `backend/app/templates/structural_report.html`.
 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as

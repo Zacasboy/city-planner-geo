@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from backend.app.auth import CurrentUserId
 from backend.app.rate_limit import rate_limit
+from backend.app.services.report_context import MaterialsContext, MorphologyContext
 from backend.app.services.reports_service import ReportNotFoundError, ReportsService
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,8 @@ class StructuralReportRequest(BaseModel):
     beam_data: dict[str, Any]
     analysis_results: dict[str, Any]
     ecology: EcologyContext | None = None
+    morphology: MorphologyContext | None = None
+    materials: MaterialsContext | None = None
 
 
 class ReportSummary(BaseModel):
@@ -119,6 +122,8 @@ async def generate_structural_report(
             user_id=user_id,
             ecology=request.ecology.model_dump() if request.ecology else None,
             idempotency_key=idempotency_key,
+            morphology=request.morphology.model_dump() if request.morphology else None,
+            materials=request.materials.model_dump() if request.materials else None,
         )
     except Exception as e:
         raise _internal_error("generate report", e) from e
