@@ -827,17 +827,18 @@ def test_backend_client_reports_network_errors_timeouts_and_bad_json() -> None:
     import requests
 
     from frontend.components import backend_client
+    from frontend.components.i18n import t
 
     with patch("requests.get", side_effect=requests.ConnectionError):
-        assert backend_client.get_json("/x") == (None, backend_client.UNREACHABLE)
+        assert backend_client.get_json("/x") == (None, t(backend_client.UNREACHABLE))
     with patch("requests.post", side_effect=requests.ConnectionError):
-        assert backend_client.post_bytes("/x", b"") == (None, backend_client.UNREACHABLE)
+        assert backend_client.post_bytes("/x", b"") == (None, t(backend_client.UNREACHABLE))
     with patch("requests.post", side_effect=requests.Timeout):
-        assert backend_client.post_bytes("/x", b"") == (None, backend_client.TIMED_OUT)
+        assert backend_client.post_bytes("/x", b"") == (None, t(backend_client.TIMED_OUT))
     broken = MagicMock(status_code=200)
     broken.json.side_effect = ValueError("not json")
     with patch("requests.get", return_value=broken):
-        assert backend_client.get_json("/x") == (None, backend_client.INVALID_RESPONSE)
+        assert backend_client.get_json("/x") == (None, t(backend_client.INVALID_RESPONSE))
 
 
 REPORT_LIST = {

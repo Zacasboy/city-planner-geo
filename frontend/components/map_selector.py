@@ -36,7 +36,7 @@ def _draw_tool() -> Draw:
             "circlemarker": False,
             "polygon": {
                 "allowIntersection": False,
-                "drawError": {"color": "#e1e100", "message": "Overlapping not allowed"},
+                "drawError": {"color": "#e1e100", "message": t("map.overlap")},
                 "shapeOptions": {"color": "#6bc2e5", "weight": 2, "opacity": 1},
             },
         },
@@ -57,7 +57,7 @@ def render_map_selector(key: str = "map_selector") -> dict[str, Any] | None:
     folium_map = folium.Map(location=LISBON_CENTER, zoom_start=DEFAULT_ZOOM, tiles="OpenStreetMap")
     if shared is not None:
         folium.GeoJson(
-            shared, name="Selected area", style_function=lambda _: SHARED_AREA_STYLE
+            shared, name=t("map.selected_area"), style_function=lambda _: SHARED_AREA_STYLE
         ).add_to(folium_map)
         folium_map.fit_bounds(_bounds(shared))
     _draw_tool().add_to(folium_map)
@@ -111,15 +111,15 @@ def validate_polygon(polygon_geojson: dict[str, Any] | None) -> tuple[bool, str]
         Um par (é_válido, mensagem_de_erro); a mensagem é vazia se for válido.
     """
     if not polygon_geojson or polygon_geojson.get("type") != "Polygon":
-        return False, "Invalid polygon geometry"
+        return False, t("map.invalid_geometry")
     try:
         coords = polygon_geojson["coordinates"][0]
     except (KeyError, IndexError, TypeError) as e:
-        return False, f"Validation error: {e}"
+        return False, t("map.validation_error", error=e)
     if len(coords) < MIN_POLYGON_POINTS:
-        return False, "Polygon must have at least 4 points"
+        return False, t("map.too_few_points")
     if coords[0] != coords[-1]:
-        return False, "Polygon must be closed (first and last points must match)"
+        return False, t("map.not_closed")
     return True, ""
 
 

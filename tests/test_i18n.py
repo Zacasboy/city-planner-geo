@@ -145,3 +145,17 @@ def test_reports_and_orchestration_pages_in_portuguese() -> None:
     orchestration.run()
     assert not orchestration.exception
     assert any("GET /analysis/{id}" in text.value for text in orchestration.markdown)
+
+
+def test_backend_client_errors_follow_the_language(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import MagicMock, patch
+
+    from frontend.components import backend_client, i18n
+    from frontend.components.map_selector import validate_polygon
+
+    monkeypatch.setattr(i18n, "current_language", lambda: "pt")
+    failed = MagicMock(status_code=503)
+    failed.json.return_value = {"error": {"message": "GBIF down"}}
+    with patch("requests.get", return_value=failed):
+        assert backend_client.get_json("/x") == (None, "Erro do backend 503: GBIF down")
+    assert validate_polygon({"type": "Point"}) == (False, "Geometria de polígono inválida")

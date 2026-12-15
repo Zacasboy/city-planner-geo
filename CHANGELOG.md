@@ -43,7 +43,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   Área de análise, Projetos, Chaves de API, o mapa e a exportação SIG.
 - **Interface em PT-PT e EN (T3.5, parte 2):** painéis ecológico e florestal e página de morfologia urbana
   (métricas, vista 3D, comparação com a envolvente), Materiais, Quantidades IFC, Análise
-  estrutural, Orquestração e Relatórios traduzidos.
+  estrutural, Orquestração e Relatórios traduzidos, assim como as mensagens de erro do
+  cliente do backend, a validação do polígono e o login. Toda a interface fica em PT-PT e EN.
 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as
