@@ -129,7 +129,7 @@ Página em desenvolvimento, para acompanhar análises longas em segundo plano.
 | Please log in | A sessão expirou: volta a entrar. |
 | Invalid polygon | Redesenha sem cruzar lados. |
 | Could not connect to backend | O servidor pode estar a acordar (plano gratuito). Espera 30–60 s e tenta de novo. |
-| Request timed out | Reduz a área ou tenta mais tarde; um serviço externo pode estar lento. Num relatório, o PDF pode ter sido guardado na mesma sem aparecer na lista; gerar de novo cria uma cópia. |
+| Request timed out | Reduz a área ou tenta mais tarde; um serviço externo pode estar lento. Num relatório, gera de novo com os mesmos dados: se o PDF já tinha sido guardado, recebes o mesmo relatório e não uma cópia. |
 | Area too large | Morfologia aceita até 5 km²; a faixa envolvente até 20 km². |
 | File larger than 25 MB | Exporta só a parte do modelo IFC de que precisas. |
 

@@ -9,7 +9,7 @@ import logging
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -27,6 +27,7 @@ def _not_found() -> HTTPException:
     return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
 
+IDEMPOTENCY_KEY_PATTERN = r"^[A-Za-z0-9_-]{8,128}$"
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
 MAX_ECOLOGY_SPECIES = 100
@@ -87,13 +88,22 @@ def _internal_error(action: str, error: Exception) -> HTTPException:
     "/structural", status_code=status.HTTP_201_CREATED, summary="Create a structural PDF report"
 )
 async def generate_structural_report(
-    request: StructuralReportRequest, user_id: CurrentUserId
+    request: StructuralReportRequest,
+    user_id: CurrentUserId,
+    idempotency_key: Annotated[
+        str | None,
+        Header(
+            pattern=IDEMPOTENCY_KEY_PATTERN,
+            description="Repeat the same key on a retry to get the same report, not a copy",
+        ),
+    ] = None,
 ) -> dict[str, str]:
     """Gera o relatório PDF de uma análise de viga e guarda-o para o utilizador.
 
     Args:
         request: Dados da viga e resultados da análise.
         user_id: Utilizador autenticado, dono do relatório.
+        idempotency_key: Cabeçalho `Idempotency-Key`; repetido, devolve o mesmo relatório.
 
     Returns:
         O identificador do relatório e o URL de descarga.
@@ -104,6 +114,7 @@ async def generate_structural_report(
             analysis_results=request.analysis_results,
             user_id=user_id,
             ecology=request.ecology.model_dump() if request.ecology else None,
+            idempotency_key=idempotency_key,
         )
     except Exception as e:
         raise _internal_error("generate report", e) from e

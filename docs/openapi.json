@@ -3724,8 +3724,29 @@
     },
     "/reports/structural": {
       "post": {
-        "description": "Gera o relatório PDF de uma análise de viga e guarda-o para o utilizador.\n\nArgs:\n    request: Dados da viga e resultados da análise.\n    user_id: Utilizador autenticado, dono do relatório.\n\nReturns:\n    O identificador do relatório e o URL de descarga.",
+        "description": "Gera o relatório PDF de uma análise de viga e guarda-o para o utilizador.\n\nArgs:\n    request: Dados da viga e resultados da análise.\n    user_id: Utilizador autenticado, dono do relatório.\n    idempotency_key: Cabeçalho `Idempotency-Key`; repetido, devolve o mesmo relatório.\n\nReturns:\n    O identificador do relatório e o URL de descarga.",
         "operationId": "generate_structural_report_reports_structural_post",
+        "parameters": [
+          {
+            "description": "Repeat the same key on a retry to get the same report, not a copy",
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{8,128}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Repeat the same key on a retry to get the same report, not a copy",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

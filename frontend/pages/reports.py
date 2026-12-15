@@ -3,6 +3,9 @@
 T1.12: relatório PDF (Jinja2 + WeasyPrint, upload para Storage, `GET /reports/{id}`).
 """
 
+import hashlib
+import json
+import uuid
 from datetime import datetime
 from typing import Any
 
@@ -20,6 +23,7 @@ KN_TO_N = 1000
 SHORT_ID_LENGTH = 8
 LIST_PAGE_SIZE = 50
 REPORT_LIST_KEY = "report_list"
+PENDING_KEYS = "pending_report_keys"
 
 
 def _connection_error() -> None:
@@ -35,8 +39,16 @@ def _ecology_for_report() -> dict[str, Any] | None:
     return None
 
 
+def _idempotency_key(payload: dict[str, Any]) -> tuple[str, str]:
+    """Chave reutilizada enquanto o mesmo pedido não tiver sucesso (evita cópias após timeout)."""
+    fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+    pending: dict[str, str] = st.session_state.setdefault(PENDING_KEYS, {})
+    return fingerprint, pending.setdefault(fingerprint, uuid.uuid4().hex)
+
+
 def _generate_report(beam_data: dict[str, Any], ecology: dict[str, Any] | None = None) -> None:
     """Analisa a viga no backend e pede o relatório PDF com esse resultado."""
+    fingerprint, key = _idempotency_key({"beam_data": beam_data, "ecology": ecology})
     try:
         with st.spinner("Generating report..."):
             analysis = requests.post(
@@ -56,20 +68,24 @@ def _generate_report(beam_data: dict[str, Any], ecology: dict[str, Any] | None =
                     "analysis_results": analysis_results,
                     "ecology": ecology,
                 },
-                headers=auth_headers(),
+                headers=auth_headers() | {"Idempotency-Key": key},
                 timeout=REQUEST_TIMEOUT_S,
             )
     except requests.exceptions.ConnectionError:
         _connection_error()
         return
     except requests.exceptions.Timeout:
-        st.error("Request timed out. Please try again.")
+        st.error(
+            "Request timed out. Try again with the same data: if the report was saved, "
+            "you get the same report and not a copy."
+        )
         return
 
     if response.status_code != requests.codes.created:
         st.error(f"Failed to generate report: {response.status_code} - {response.text}")
         return
     report_id = response.json()["report_id"]
+    st.session_state[PENDING_KEYS].pop(fingerprint, None)
     st.session_state.generated_reports[report_id] = {
         "timestamp": datetime.now().isoformat(),
         "type": "backend",
