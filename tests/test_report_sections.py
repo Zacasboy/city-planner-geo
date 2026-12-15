@@ -146,3 +146,37 @@ def test_materials_page_keeps_the_last_result() -> None:
     with patch("requests.get", return_value=response):
         page = _page("materials.py", LOGGED_IN).run()
     assert page.session_state["materials_result"]["category"] == "structural"
+
+
+@pytest.mark.asyncio
+async def test_report_in_portuguese(monkeypatch: pytest.MonkeyPatch) -> None:
+    morphology = MorphologyContext.model_validate(MORPHOLOGY_CONTEXT).model_dump()
+    html = await _html(monkeypatch, morphology=morphology, language="pt")
+    assert '<html lang="pt">' in html
+    assert "Relatório de análise de viga" in html
+    assert "Detalhes da análise" in html
+    assert "Índice de construção" in html
+    assert "apoio móvel a 5 m" in html
+    assert "Estes resultados são uma estimativa preliminar" in html
+    assert "Analysis Results" not in html
+    assert "Compact &lt;b&gt;block&lt;/b&gt;" in html
+
+
+def test_report_texts_have_the_same_keys_and_placeholders() -> None:
+    import string
+
+    from backend.app.services.report_text import _load
+
+    def fields(text: str) -> set[str]:
+        return {name for _, name, _, _ in string.Formatter().parse(text) if name}
+
+    english, portuguese = _load("en"), _load("pt")
+    assert english.keys() == portuguese.keys()
+    for key, text in english.items():
+        assert fields(text) == fields(portuguese[key]), key
+
+
+def test_report_request_rejects_unknown_language(auth_headers: AuthHeaders) -> None:
+    body = {"beam_data": BEAM, "analysis_results": RESULTS, "language": "fr"}
+    response = TestClient(app).post("/reports/structural", json=body, headers=auth_headers("u1"))
+    assert response.status_code == 422

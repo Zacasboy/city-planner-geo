@@ -14,6 +14,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from backend.app.config import settings
 from backend.app.services.report_context import MAX_MATERIALS, metric_rows, source_line
+from backend.app.services.report_text import DEFAULT_LANGUAGE, ReportLanguage, report_texts
 from supabase import Client
 
 logger = logging.getLogger(__name__)
@@ -29,29 +30,21 @@ _JINJA_ENV = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=True
 REPORTS_BUCKET = "reports"
 ECOLOGY_TOP_SPECIES = 15
 SIGNIFICANT_DIGITS = 6
-DETAIL_LABELS = {
-    "beam_length_m": ("Beam length", "m"),
-    "cross_section_height_m": ("Section height", "m"),
-    "shear_area_m2": ("Shear area", "m²"),
-    "cross_section_area_m2": ("Section area", "m²"),
-    "moment_of_inertia_m4": ("Moment of inertia", "m⁴"),
-    "youngs_modulus_pa": ("Young's modulus", "Pa"),
-    "density_kgm3": ("Density", "kg/m³"),
-    "yield_stress_pa": ("Yield stress", "Pa"),
-    "self_weight_n_per_m": ("Self weight", "N/m"),
-    "total_load_n": ("Total load", "N"),
-    "max_bending_moment_nm": ("Maximum bending moment", "N·m"),
-    "max_shear_force_n": ("Maximum shear force", "N"),
-    "reactions_n": ("Reactions", "N"),
-    "analysis_method": ("Analysis method", ""),
-    "note": ("Note", ""),
+DETAIL_UNITS = {
+    "beam_length_m": "m",
+    "cross_section_height_m": "m",
+    "shear_area_m2": "m²",
+    "cross_section_area_m2": "m²",
+    "moment_of_inertia_m4": "m⁴",
+    "youngs_modulus_pa": "Pa",
+    "density_kgm3": "kg/m³",
+    "yield_stress_pa": "Pa",
+    "self_weight_n_per_m": "N/m",
+    "total_load_n": "N",
+    "max_bending_moment_nm": "N·m",
+    "max_shear_force_n": "N",
+    "reactions_n": "N",
 }
-DISCLAIMER = (
-    "These results are a preliminary estimate and decision support. They do not replace a "
-    "structural design, a code check (Eurocodes) or the opinion of the competent authorities. "
-    "Structural results are compared with a synthetic benchmark (TimoDS) and closed-form "
-    "cases, not with experiments."
-)
 
 
 PDF_SUFFIX = ".pdf"
@@ -100,23 +93,33 @@ def _format_value(value: Any, unit: str) -> str:
     return f"{value} {unit}".strip()
 
 
-def format_details(details: dict[str, Any]) -> list[tuple[str, str]]:
-    """Prepara as linhas de "Analysis Details" com rótulos, unidades e valores arredondados."""
+def format_details(
+    details: dict[str, Any], language: ReportLanguage = DEFAULT_LANGUAGE
+) -> list[tuple[str, str]]:
+    """Prepara as linhas de "Analysis Details" com rótulos, unidades e valores arredondados.
+
+    Args:
+        details: Campo ``details`` da resposta de ``/structural/beam``.
+        language: Língua dos rótulos; chaves desconhecidas ficam legíveis mas sem tradução.
+    """
+    texts = report_texts(language)
     rows = []
     for key, value in details.items():
-        label, unit = DETAIL_LABELS.get(key, (key.replace("_", " ").capitalize(), ""))
-        rows.append((label, _format_value(value, unit)))
+        label = texts.get(f"detail.{key}") or key.replace("_", " ").capitalize()
+        rows.append((label, _format_value(value, DETAIL_UNITS.get(key, ""))))
     return rows
 
 
 def _context_sections(
-    morphology: dict[str, Any] | None, materials: dict[str, Any] | None
+    morphology: dict[str, Any] | None,
+    materials: dict[str, Any] | None,
+    texts: dict[str, str],
 ) -> dict[str, Any]:
     """Variáveis do template para as secções de morfologia e de materiais."""
     morphology_rows = []
     if morphology:
         for group in ("density_metrics", "height_metrics", "occupation_metrics"):
-            morphology_rows += metric_rows(morphology.get(group) or {})
+            morphology_rows += metric_rows(morphology.get(group) or {}, texts)
     top = (materials or {}).get("results", [])[:MAX_MATERIALS]
     return {
         "morphology": morphology,
@@ -140,6 +143,7 @@ class ReportsService:
         idempotency_key: str | None = None,
         morphology: dict[str, Any] | None = None,
         materials: dict[str, Any] | None = None,
+        language: ReportLanguage = DEFAULT_LANGUAGE,
     ) -> str:
         """Generate a PDF report for structural beam analysis.
 
@@ -152,6 +156,7 @@ class ReportsService:
                 instead of storing a second copy
             morphology: Optional `MorphologyContext` (urban morphology section)
             materials: Optional `MaterialsContext` (embodied carbon section)
+            language: Language of the report's own text (`en` or `pt`)
 
         Returns:
             str: Report ID (UUID) used for storage and retrieval
@@ -168,10 +173,10 @@ class ReportsService:
                 "analysis_results": analysis_results,
                 "ecology": ecology,
                 "ecology_top": (ecology or {}).get("species", [])[:ECOLOGY_TOP_SPECIES],
-                **_context_sections(morphology, materials),
-                "disclaimer": DISCLAIMER,
-                "detail_rows": format_details(analysis_results.get("details", {})),
-                "title": "Structural Beam Analysis Report",
+                **_context_sections(morphology, materials, report_texts(language)),
+                "T": report_texts(language),
+                "language": language,
+                "detail_rows": format_details(analysis_results.get("details", {}), language),
                 "company": "City Planner Geo",
             }
 
