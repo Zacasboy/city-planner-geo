@@ -11,7 +11,15 @@ from typing import Any
 import pydeck as pdk
 import streamlit as st
 
+from frontend.components.i18n import t
+
 COLOR_MODES = ("Height", "Building type", "Height source")
+COLOR_MODE_LABELS = {
+    "Height": "b3d.mode_height",
+    "Building type": "b3d.mode_type",
+    "Height source": "b3d.mode_source",
+}
+BASEMAP_LABELS = {"Light": "b3d.base_light", "Dark": "b3d.base_dark", "Streets": "b3d.base_streets"}
 BASEMAPS = {"Light": "light", "Dark": "dark", "Streets": "road"}
 DEFAULT_PITCH = 55
 DEFAULT_BEARING = -25
@@ -26,24 +34,24 @@ OUTLINE_COLOR = [40, 40, 40, 120]
 FILL_ALPHA = 235
 
 HEIGHT_CLASSES = (
-    (10.0, [66, 133, 244], "🟦", "under 10 m"),
-    (20.0, [52, 168, 83], "🟩", "10–20 m"),
-    (35.0, [251, 188, 5], "🟨", "20–35 m"),
-    (60.0, [255, 112, 67], "🟧", "35–60 m"),
-    (math.inf, [217, 48, 38], "🟥", "60 m or more"),
+    (10.0, [66, 133, 244], "🟦", "b3d.h_under_10"),
+    (20.0, [52, 168, 83], "🟩", "b3d.h_10_20"),
+    (35.0, [251, 188, 5], "🟨", "b3d.h_20_35"),
+    (60.0, [255, 112, 67], "🟧", "b3d.h_35_60"),
+    (math.inf, [217, 48, 38], "🟥", "b3d.h_60_plus"),
 )
 TYPE_STYLES = {
-    "residential": ([66, 133, 244], "🟦", "residential"),
-    "commercial": ([251, 140, 0], "🟧", "commercial"),
-    "industrial": ([120, 120, 130], "⬛", "industrial"),
+    "residential": ([66, 133, 244], "🟦", "b3d.t_residential"),
+    "commercial": ([251, 140, 0], "🟧", "b3d.t_commercial"),
+    "industrial": ([120, 120, 130], "⬛", "b3d.t_industrial"),
 }
-OTHER_TYPE_STYLE = ([180, 180, 180], "⬜", "other / unknown")
+OTHER_TYPE_STYLE = ([180, 180, 180], "⬜", "morphology.other_unknown")
 SOURCE_STYLES = {
-    "mock": ([171, 71, 188], "🟪", "simulated height (development data)"),
-    "obm": ([46, 125, 50], "🟩", "height from OpenBuildingMap"),
-    "gba_estimate": ([251, 140, 0], "🟧", "height estimated (GlobalBuildingAtlas)"),
+    "mock": ([171, 71, 188], "🟪", "b3d.s_mock"),
+    "obm": ([46, 125, 50], "🟩", "b3d.s_obm"),
+    "gba_estimate": ([251, 140, 0], "🟧", "b3d.s_gba"),
 }
-UNKNOWN_SOURCE_STYLE = ([158, 158, 158], "⬜", "height unknown (drawn at 3 m)")
+UNKNOWN_SOURCE_STYLE = ([158, 158, 158], "⬜", "b3d.s_unknown")
 
 
 def _with_alpha(color: list[int]) -> list[int]:
@@ -72,14 +80,15 @@ def _fill_color(footprint: dict[str, Any], mode: str) -> list[int]:
 
 def _tooltip_text(footprint: dict[str, Any]) -> str:
     if footprint.get("height_known"):
-        height = f"Height: {footprint['height_m']:.1f} m"
+        height = t("b3d.height", height=f"{footprint['height_m']:.1f}")
     else:
-        height = "Height: unknown (drawn at 3 m)"
+        height = t("b3d.height_unknown")
     if footprint.get("height_source") == "gba_estimate":
-        height += " (model estimate)"
+        height += t("b3d.model_estimate")
     floors = footprint.get("floors")
-    lines = [height, f"Floors: {floors}" if floors else "Floors: unknown"]
-    return "\n".join([*lines, f"Type: {footprint.get('building_type') or 'unknown'}"])
+    lines = [height, t("b3d.floors", floors=floors) if floors else t("b3d.floors_unknown")]
+    building_type = footprint.get("building_type") or t("b3d.unknown")
+    return "\n".join([*lines, t("b3d.type", type=building_type)])
 
 
 def layer_rows(footprints: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
@@ -103,7 +112,7 @@ def legend_lines(mode: str) -> list[str]:
         styles = [*SOURCE_STYLES.values(), UNKNOWN_SOURCE_STYLE]
     else:
         styles = [(color, emoji, label) for _limit, color, emoji, label in HEIGHT_CLASSES]
-    return [f"{emoji} {label}" for _color, emoji, label in styles]
+    return [f"{emoji} {t(label)}" for _color, emoji, label in styles]
 
 
 def view_state(footprints: list[dict[str, Any]], pitch: int, bearing: int) -> pdk.ViewState:
@@ -190,30 +199,32 @@ def render_building_3d(data: dict[str, Any]) -> None:
     """Mostra a vista 3D, os controlos e a exportação das pegadas."""
     footprints = data.get("footprints") or []
     if not footprints:
-        st.info("No building footprints to draw in this area.")
+        st.info(t("b3d.none"))
         return
-    mode = st.radio("Colour by", COLOR_MODES, horizontal=True)
+    mode = st.radio(
+        t("b3d.colour_by"),
+        COLOR_MODES,
+        horizontal=True,
+        format_func=lambda option: t(COLOR_MODE_LABELS[option]),
+    )
     col1, col2, col3, col4 = st.columns(4)
-    pitch = col1.slider("Tilt", 0, 75, DEFAULT_PITCH)
-    bearing = col2.slider("Rotation", -180, 180, DEFAULT_BEARING)
-    exaggeration = col3.slider("Height exaggeration", 1.0, 3.0, 1.0, 0.5)
-    basemap = col4.selectbox("Basemap", list(BASEMAPS))
+    pitch = col1.slider(t("b3d.tilt"), 0, 75, DEFAULT_PITCH)
+    bearing = col2.slider(t("b3d.rotation"), -180, 180, DEFAULT_BEARING)
+    exaggeration = col3.slider(t("b3d.exaggeration"), 1.0, 3.0, 1.0, 0.5)
+    basemap = col4.selectbox(
+        t("b3d.basemap"), list(BASEMAPS), format_func=lambda name: t(BASEMAP_LABELS[name])
+    )
     st.pydeck_chart(
         build_deck(footprints, mode, pitch, bearing, exaggeration, BASEMAPS[basemap or "Light"]),
         height=560,
     )
     st.caption("  ·  ".join(legend_lines(mode)))
     unknown = sum(not footprint.get("height_known") for footprint in footprints)
-    st.caption(
-        f"Simple block model (LoD1): footprints extruded by height, no roofs, textures or shadows. "
-        f"{unknown} of {len(footprints)} buildings have no known height and are drawn at 3 m."
-    )
+    st.caption(t("b3d.lod1", unknown=unknown, total=len(footprints)))
     if data["details"].get("footprints_truncated"):
-        st.caption(
-            f"Only the {len(footprints)} largest footprints are drawn; metrics use all buildings."
-        )
+        st.caption(t("b3d.truncated", count=len(footprints)))
     st.download_button(
-        "Download footprints with heights (GeoJSON)",
+        t("b3d.download"),
         footprints_geojson(footprints, data["details"].get("attribution", "")),
         file_name="building_footprints.geojson",
         mime="application/geo+json",

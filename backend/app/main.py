@@ -12,13 +12,14 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.app.api import bim, materials, morphology, reports
-from backend.app.auth import get_current_user, get_current_user_id
+from backend.app.api import api_keys, bim, export, materials, morphology, projects, reports
+from backend.app.auth import get_current_user
 from backend.app.config import settings
 from backend.app.observability import init_sentry
 from backend.app.openapi_docs import (
@@ -29,6 +30,7 @@ from backend.app.openapi_docs import (
     OPENAPI_TAGS,
     error_responses,
 )
+from backend.app.rate_limit import rate_limit
 from backend.app.services.ecology_service import router as ecology_router
 from backend.app.services.forest_service import router as forest_router
 from backend.app.services.geo_service import router as geo_router
@@ -133,6 +135,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
                 "request_id": _request_id(request),
             }
         },
+        headers=getattr(exc, "headers", None),
     )
 
 
@@ -140,10 +143,15 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
 async def validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    """Devolve erros de validação no formato `{"error": {...}}`."""
+    """Devolve erros de validação no formato `{"error": {...}}`.
+
+    Um ``ValueError`` levantado num validador fica em ``ctx`` e não é JSON; passa a texto.
+    O log guarda só o local e a mensagem de cada erro, não os valores enviados (Rules R8).
+    """
+    details = jsonable_encoder(exc.errors(), custom_encoder={Exception: str})
     logger.error(
         "Validation error: %s - Request ID: %s",
-        exc.errors(),
+        [(error.get("loc"), error.get("msg")) for error in details],
         _request_id(request) or UNKNOWN_REQUEST_ID,
     )
     return JSONResponse(
@@ -152,7 +160,7 @@ async def validation_exception_handler(
             "error": {
                 "code": status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "message": "Validation error",
-                "details": exc.errors(),
+                "details": details,
                 "request_id": _request_id(request),
             }
         },
@@ -208,7 +216,9 @@ async def root() -> dict[str, str]:
     }
 
 
-PROTECTED = [Depends(get_current_user_id)]
+# Autenticação e limite por utilizador; HEAVY soma um limite mais baixo às rotas caras.
+PROTECTED = [rate_limit()]
+HEAVY = [*PROTECTED, rate_limit("heavy")]
 AUTH = error_responses(*AUTH_ERRORS, *COMMON_ERRORS)
 EXTERNAL = error_responses(*AUTH_ERRORS, *COMMON_ERRORS, *EXTERNAL_ERRORS)
 BAD_INPUT = error_responses(status.HTTP_400_BAD_REQUEST)
@@ -217,10 +227,10 @@ app.include_router(
     geo_router, prefix="/geo", tags=["geo"], dependencies=PROTECTED, responses=AUTH | BAD_INPUT
 )
 app.include_router(
-    ecology_router, prefix="/ecology", tags=["ecology"], dependencies=PROTECTED, responses=EXTERNAL
+    ecology_router, prefix="/ecology", tags=["ecology"], dependencies=HEAVY, responses=EXTERNAL
 )
 app.include_router(
-    forest_router, prefix="/forest", tags=["forest"], dependencies=PROTECTED, responses=EXTERNAL
+    forest_router, prefix="/forest", tags=["forest"], dependencies=HEAVY, responses=EXTERNAL
 )
 app.include_router(
     structural_router,
@@ -229,7 +239,7 @@ app.include_router(
     dependencies=PROTECTED,
     responses=AUTH,
 )
-app.include_router(morphology.router, responses=EXTERNAL | BAD_INPUT)
+app.include_router(morphology.router, dependencies=HEAVY, responses=EXTERNAL | BAD_INPUT)
 app.include_router(
     materials.router,
     prefix="/materials",
@@ -241,14 +251,32 @@ app.include_router(
     bim.router,
     prefix="/bim",
     tags=["bim"],
-    dependencies=PROTECTED,
+    dependencies=HEAVY,
     responses=AUTH | error_responses(status.HTTP_413_CONTENT_TOO_LARGE),
 )
-app.include_router(reports.router, responses=AUTH | error_responses(status.HTTP_404_NOT_FOUND))
+app.include_router(
+    export.router, dependencies=HEAVY, responses=AUTH | error_responses(status.HTTP_400_BAD_REQUEST)
+)
+app.include_router(
+    api_keys.router,
+    dependencies=PROTECTED,
+    responses=AUTH | error_responses(status.HTTP_404_NOT_FOUND, status.HTTP_409_CONFLICT),
+)
+app.include_router(
+    projects.router,
+    dependencies=PROTECTED,
+    responses=AUTH | error_responses(status.HTTP_400_BAD_REQUEST, status.HTTP_404_NOT_FOUND),
+)
+app.include_router(
+    reports.router,
+    dependencies=PROTECTED,
+    responses=AUTH | error_responses(status.HTTP_404_NOT_FOUND),
+)
 app.include_router(
     orchestration_router,
     prefix="/orchestration",
     tags=["orchestration"],
+    dependencies=PROTECTED,
     responses=AUTH | error_responses(status.HTTP_404_NOT_FOUND),
 )
 

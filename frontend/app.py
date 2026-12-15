@@ -14,6 +14,8 @@ REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
+from frontend.components.i18n import t  # noqa: E402 - precisa da raiz no path
+
 for key in ("user", "access_token", "refresh_token"):
     st.session_state.setdefault(key, None)
 
@@ -25,21 +27,23 @@ st.set_page_config(
 )
 
 ANONYMOUS_PAGES = [
-    st.Page("pages/login.py", title="Login", icon="🔐"),
-    st.Page("pages/signup.py", title="Sign up", icon="📝"),
+    st.Page("pages/login.py", title=t("nav.login"), icon="🔐"),
+    st.Page("pages/signup.py", title=t("nav.signup"), icon="📝"),
 ]
 
 LOGGED_IN_PAGES = [
-    st.Page("pages/home.py", title="Home", icon="🏠"),
-    st.Page("pages/geo.py", title="Geo Validation", icon="🌍"),
-    st.Page("pages/ecology.py", title="Ecological Analysis", icon="🌱"),
-    st.Page("pages/forest.py", title="Forest Analysis", icon="🌲"),
-    st.Page("pages/morphology.py", title="Urban Morphology", icon="🏙️"),
-    st.Page("pages/materials.py", title="Materials", icon="🧱"),
-    st.Page("pages/bim.py", title="IFC Quantities", icon="🏢"),
-    st.Page("pages/structural.py", title="Structural Analysis", icon="🏗️"),
-    st.Page("pages/orchestration.py", title="Orchestration", icon="🔄"),
-    st.Page("pages/reports.py", title="Reports", icon="📋"),
+    st.Page("pages/home.py", title=t("nav.home"), icon="🏠"),
+    st.Page("pages/geo.py", title=t("nav.geo"), icon="🌍"),
+    st.Page("pages/projects.py", title=t("nav.projects"), icon="📁"),
+    st.Page("pages/ecology.py", title=t("nav.ecology"), icon="🌱"),
+    st.Page("pages/forest.py", title=t("nav.forest"), icon="🌲"),
+    st.Page("pages/morphology.py", title=t("nav.morphology"), icon="🏙️"),
+    st.Page("pages/materials.py", title=t("nav.materials"), icon="🧱"),
+    st.Page("pages/bim.py", title=t("nav.bim"), icon="🏢"),
+    st.Page("pages/structural.py", title=t("nav.structural"), icon="🏗️"),
+    st.Page("pages/orchestration.py", title=t("nav.orchestration"), icon="🔄"),
+    st.Page("pages/reports.py", title=t("nav.reports"), icon="📋"),
+    st.Page("pages/api_keys.py", title=t("nav.api_keys"), icon="🔑"),
 ]
 
 if st.session_state.user is None:

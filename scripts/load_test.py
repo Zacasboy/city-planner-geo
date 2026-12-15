@@ -8,6 +8,9 @@ ciclo, um cenário (saúde, catálogo de materiais, viga, morfologia com dados s
 um tempo de reflexão. Termina com código 1 se a taxa de erros ou o p95 passarem os limites.
 Não usa dados reais (morfologia em modo `mock`), por isso não carrega serviços externos.
 Num serviço no plano gratuito, o primeiro pedido pode demorar (arranque a frio).
+Todos os pedidos usam o mesmo token, por isso o limite por utilizador (RATE_LIMIT_*) devolve 429
+quase logo: no serviço testado, define ``RATE_LIMIT_ENABLED=false`` durante o teste e volta a
+ligá-lo no fim.
 """
 
 import argparse

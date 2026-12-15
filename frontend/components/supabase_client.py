@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from frontend.components.i18n import t
 from frontend.components.settings import get_setting
 from supabase import Client, create_client
 
@@ -17,13 +18,10 @@ def get_supabase_client() -> Client | None:
     url = get_setting("SUPABASE_URL")
     key = get_setting("SUPABASE_PUBLISHABLE_KEY")
     if not (url and key):
-        st.warning(
-            "Supabase credentials not configured. "
-            "Please set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY."
-        )
+        st.warning(t("auth.supabase_missing"))
         return None
     try:
         return create_client(url, key)
     except Exception as e:  # a biblioteca levanta tipos diferentes para URL/chave inválidas
-        st.error(f"Failed to initialize Supabase client: {e}")
+        st.error(t("auth.supabase_failed", error=e))
         return None

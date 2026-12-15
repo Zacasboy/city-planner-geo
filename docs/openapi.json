@@ -1,6 +1,178 @@
 {
   "components": {
     "schemas": {
+      "ApiKeyIn": {
+        "description": "Nome para reconhecer a chave (por exemplo, o sistema que a usa).",
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ApiKeyIn",
+        "type": "object"
+      },
+      "ApiKeyInfo": {
+        "description": "Uma chave, sem o valor secreto.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prefix": {
+            "description": "First characters of the key, to recognise it",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "created_at"
+        ],
+        "title": "ApiKeyInfo",
+        "type": "object"
+      },
+      "ApiKeyList": {
+        "description": "Chaves do utilizador, ativas e revogadas.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyInfo"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ApiKeyList",
+        "type": "object"
+      },
+      "AreaIn": {
+        "description": "Área a guardar num projeto, em GeoJSON WGS84.",
+        "properties": {
+          "geojson": {
+            "additionalProperties": true,
+            "description": "GeoJSON Polygon (or Feature of one) in EPSG:4326",
+            "title": "Geojson",
+            "type": "object"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "geojson"
+        ],
+        "title": "AreaIn",
+        "type": "object"
+      },
+      "AreaList": {
+        "description": "Página de áreas de um projeto.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedArea"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "AreaList",
+        "type": "object"
+      },
+      "AreaRequest": {
+        "description": "Área a validar, em GeoJSON WGS84 (EPSG:4326).",
+        "properties": {
+          "geojson": {
+            "additionalProperties": true,
+            "description": "GeoJSON Polygon, MultiPolygon or Feature of one, in EPSG:4326",
+            "examples": [
+              {
+                "coordinates": [
+                  [
+                    [
+                      -9.142,
+                      38.736
+                    ],
+                    [
+                      -9.142,
+                      38.739
+                    ],
+                    [
+                      -9.138,
+                      38.739
+                    ],
+                    [
+                      -9.138,
+                      38.736
+                    ],
+                    [
+                      -9.142,
+                      38.736
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              }
+            ],
+            "title": "Geojson",
+            "type": "object"
+          }
+        },
+        "required": [
+          "geojson"
+        ],
+        "title": "AreaRequest",
+        "type": "object"
+      },
       "AreaSpeciesItem": {
         "description": "One species and its number of allowed-license records in the area.",
         "properties": {
@@ -133,17 +305,60 @@
         "title": "AreaSpeciesResponse",
         "type": "object"
       },
+      "AreaSummary": {
+        "description": "Área corrigida e as suas medidas.",
+        "properties": {
+          "area_m2": {
+            "description": "Geodesic area in m^2",
+            "title": "Area M2",
+            "type": "number"
+          },
+          "bbox": {
+            "description": "[west, south, east, north] in degrees",
+            "items": {
+              "type": "number"
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "centroid": {
+            "$ref": "#/components/schemas/Centroid"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "description": "Valid geometry after make_valid (EPSG:4326)",
+            "title": "Geometry",
+            "type": "object"
+          },
+          "perimeter_m": {
+            "description": "Geodesic perimeter in meters",
+            "title": "Perimeter M",
+            "type": "number"
+          },
+          "within_mainland_portugal": {
+            "description": "True if the area is inside the PT-TM06 (EPSG:3763) validity zone",
+            "title": "Within Mainland Portugal",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "geometry",
+          "area_m2",
+          "perimeter_m",
+          "centroid",
+          "bbox",
+          "within_mainland_portugal"
+        ],
+        "title": "AreaSummary",
+        "type": "object"
+      },
       "BeamRequest": {
-        "description": "Pedido de análise de uma viga de aço: secção retangular ou propriedades explícitas.",
+        "description": "Pedido de análise de uma viga de aço: retângulo, propriedades explícitas ou perfil.",
         "examples": [
           {
             "density": 7850,
             "length": 6.0,
-            "section": {
-              "area": 0.005381,
-              "height": 0.3,
-              "moment_of_inertia": 8.356e-05
-            },
+            "profile": "IPE 300",
             "supports": [
               {
                 "position": 0,
@@ -210,6 +425,21 @@
             "exclusiveMinimum": 0.0,
             "title": "Poisson Ratio",
             "type": "number"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hot-rolled steel profile from the catalogue (IPE 80-600, HEA/HEB 100-500), for example 'IPE 300'; replaces width, height and section. See GET /structural/profiles",
+            "examples": [
+              "IPE 300"
+            ],
+            "title": "Profile"
           },
           "section": {
             "anyOf": [
@@ -372,6 +602,25 @@
           "notes"
         ],
         "title": "BimQuantitiesResponse",
+        "type": "object"
+      },
+      "Centroid": {
+        "description": "Centroide em WGS84.",
+        "properties": {
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lng",
+          "lat"
+        ],
+        "title": "Centroid",
         "type": "object"
       },
       "ClassQuantities": {
@@ -590,6 +839,7 @@
             "default": "auto",
             "enum": [
               "auto",
+              "dbsm",
               "mock"
             ],
             "title": "Data Source",
@@ -748,6 +998,64 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "ExportRequest": {
+        "description": "Camadas a exportar: nome da camada → FeatureCollection GeoJSON (EPSG:4326).",
+        "properties": {
+          "layers": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "description": "Layer name (lowercase, digits, _) to GeoJSON FeatureCollection in EPSG:4326",
+            "maxProperties": 5,
+            "minProperties": 1,
+            "title": "Layers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "layers"
+        ],
+        "title": "ExportRequest",
+        "type": "object"
+      },
+      "MaterialContext": {
+        "description": "Um material sugerido.",
+        "properties": {
+          "gwp": {
+            "title": "Gwp",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 500,
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 500,
+            "title": "Unit",
+            "type": "string"
+          },
+          "user_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Cost"
+          }
+        },
+        "required": [
+          "name",
+          "unit",
+          "gwp"
+        ],
+        "title": "MaterialContext",
+        "type": "object"
+      },
       "MaterialQuantities": {
         "description": "Volume somado por material (ou combinação de materiais) atribuído.",
         "properties": {
@@ -889,6 +1197,129 @@
         "title": "MaterialResult",
         "type": "object"
       },
+      "MaterialsContext": {
+        "description": "Sugestão de materiais por carbono (resultado de `/materials/suggest`).",
+        "properties": {
+          "basis": {
+            "maxLength": 500,
+            "title": "Basis",
+            "type": "string"
+          },
+          "carbon_metric": {
+            "maxLength": 500,
+            "title": "Carbon Metric",
+            "type": "string"
+          },
+          "category": {
+            "maxLength": 500,
+            "title": "Category",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Notes",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialContext"
+            },
+            "maxItems": 100,
+            "title": "Results",
+            "type": "array"
+          },
+          "source": {
+            "additionalProperties": true,
+            "maxProperties": 20,
+            "title": "Source",
+            "type": "object"
+          }
+        },
+        "required": [
+          "category",
+          "basis",
+          "carbon_metric",
+          "results"
+        ],
+        "title": "MaterialsContext",
+        "type": "object"
+      },
+      "MorphologyContext": {
+        "description": "Métricas de morfologia urbana da área (resultado de `/morphology/analyze`).",
+        "properties": {
+          "analysis_area_m2": {
+            "minimum": 0.0,
+            "title": "Analysis Area M2",
+            "type": "number"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
+          "building_count": {
+            "minimum": 0.0,
+            "title": "Building Count",
+            "type": "integer"
+          },
+          "data_source_used": {
+            "maxLength": 500,
+            "title": "Data Source Used",
+            "type": "string"
+          },
+          "density_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 20,
+            "title": "Density Metrics",
+            "type": "object"
+          },
+          "height_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 20,
+            "title": "Height Metrics",
+            "type": "object"
+          },
+          "occupation_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 20,
+            "title": "Occupation Metrics",
+            "type": "object"
+          },
+          "typology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypologyContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "analysis_area_m2",
+          "building_count",
+          "data_source_used"
+        ],
+        "title": "MorphologyContext",
+        "type": "object"
+      },
       "MorphologyRequest": {
         "description": "Pedido de análise de morfologia.",
         "examples": [
@@ -927,9 +1358,10 @@
         "properties": {
           "data_source": {
             "default": "auto",
-            "description": "Data source: 'auto' (OpenBuildingMap) or 'mock' (simulated, development only)",
+            "description": "Data source: 'auto' (OpenBuildingMap + GlobalBuildingAtlas heights), 'dbsm' (EU Digital Building Stock Model R2025, JRC) or 'mock' (simulated, development only)",
             "enum": [
               "auto",
+              "dbsm",
               "mock"
             ],
             "title": "Data Source",
@@ -1074,6 +1506,56 @@
         "title": "MorphologyResponse",
         "type": "object"
       },
+      "NewApiKey": {
+        "description": "Chave acabada de criar; ``key`` só aparece nesta resposta.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "description": "Send it in the X-API-Key header. Shown only once",
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "prefix": {
+            "description": "First characters of the key, to recognise it",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "prefix",
+          "created_at",
+          "key"
+        ],
+        "title": "NewApiKey",
+        "type": "object"
+      },
       "OverlapRequest": {
         "description": "Request model for forest overlap check.",
         "examples": [
@@ -1165,6 +1647,238 @@
           "magnitude"
         ],
         "title": "PointLoad",
+        "type": "object"
+      },
+      "Project": {
+        "description": "Um projeto do utilizador.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Project",
+        "type": "object"
+      },
+      "ProjectIn": {
+        "description": "Dados para criar um projeto.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ProjectIn",
+        "type": "object"
+      },
+      "ProjectList": {
+        "description": "Página de projetos, do mais recente para o mais antigo.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "ProjectList",
+        "type": "object"
+      },
+      "ProjectUpdate": {
+        "description": "Alteração parcial de um projeto.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "ProjectUpdate",
+        "type": "object"
+      },
+      "ReportList": {
+        "description": "Página de relatórios do utilizador, do mais recente para o mais antigo.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "ReportList",
+        "type": "object"
+      },
+      "ReportSummary": {
+        "description": "Um relatório guardado do utilizador.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "required": [
+          "report_id"
+        ],
+        "title": "ReportSummary",
+        "type": "object"
+      },
+      "SavedArea": {
+        "description": "Uma área guardada, com a geometria em GeoJSON WGS84.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "title": "Geometry",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "name",
+          "geometry",
+          "created_at"
+        ],
+        "title": "SavedArea",
         "type": "object"
       },
       "SectionProperties": {
@@ -1533,6 +2247,62 @@
         "title": "SpeciesResponse",
         "type": "object"
       },
+      "SteelProfile": {
+        "description": "Perfil do catálogo com propriedades em SI, em torno do eixo forte.",
+        "properties": {
+          "area_m2": {
+            "description": "Cross-section area in m^2",
+            "title": "Area M2",
+            "type": "number"
+          },
+          "height_m": {
+            "description": "Section depth in meters",
+            "title": "Height M",
+            "type": "number"
+          },
+          "moment_of_inertia_m4": {
+            "description": "Second moment of area (strong axis)",
+            "title": "Moment Of Inertia M4",
+            "type": "number"
+          },
+          "name": {
+            "description": "Profile name, e.g. 'IPE 300'",
+            "title": "Name",
+            "type": "string"
+          },
+          "shear_area_m2": {
+            "description": "Shear area Avz (EN 1993-1-1 6.2.6)",
+            "title": "Shear Area M2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "area_m2",
+          "moment_of_inertia_m4",
+          "height_m",
+          "shear_area_m2"
+        ],
+        "title": "SteelProfile",
+        "type": "object"
+      },
+      "SteelProfileList": {
+        "description": "Catálogo de perfis de aço.",
+        "properties": {
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/SteelProfile"
+            },
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profiles"
+        ],
+        "title": "SteelProfileList",
+        "type": "object"
+      },
       "StructuralReportRequest": {
         "description": "Request model for generating a structural analysis report.",
         "properties": {
@@ -1550,6 +2320,36 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/EcologyContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "language": {
+            "default": "en",
+            "description": "Language of the report text: en or pt",
+            "enum": [
+              "en",
+              "pt"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "materials": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MaterialsContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "morphology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MorphologyContext"
               },
               {
                 "type": "null"
@@ -1721,10 +2521,46 @@
         ],
         "title": "TaskStatus",
         "type": "object"
+      },
+      "TypologyContext": {
+        "description": "Tipo morfológico atribuído à área.",
+        "properties": {
+          "disclaimer": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 500,
+            "title": "Label",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "TypologyContext",
+        "type": "object"
       }
     },
     "securitySchemes": {
+      "APIKeyHeader": {
+        "description": "Client API key (create it in API keys)",
+        "in": "header",
+        "name": "X-API-Key",
+        "type": "apiKey"
+      },
       "HTTPBearer": {
+        "description": "Supabase session token (JWT)",
         "scheme": "bearer",
         "type": "http"
       }
@@ -1737,7 +2573,7 @@
       "name": "MIT"
     },
     "title": "City Planner Geo",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -1774,6 +2610,319 @@
         "summary": "API information",
         "tags": [
           "root"
+        ]
+      }
+    },
+    "/api-keys": {
+      "get": {
+        "description": "Lista as chaves do utilizador (sem o valor secreto).",
+        "operationId": "list_keys_api_keys_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKeyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual, por exemplo limite de chaves ativas"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List my API keys",
+        "tags": [
+          "api-keys"
+        ]
+      },
+      "post": {
+        "description": "Cria uma chave de API. Guarda o valor de ``key``: não volta a ser mostrado.\n\nRaises:\n    HTTPException: 409 se já existirem 10 chaves ativas.",
+        "operationId": "create_key_api_keys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiKeyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewApiKey"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual, por exemplo limite de chaves ativas"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Create an API key",
+        "tags": [
+          "api-keys"
+        ]
+      }
+    },
+    "/api-keys/{key_id}": {
+      "delete": {
+        "description": "Revoga uma chave. Pode continuar a funcionar até 60 s noutras instâncias da API.",
+        "operationId": "revoke_key_api_keys__key_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflito com o estado atual, por exemplo limite de chaves ativas"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Revoke an API key",
+        "tags": [
+          "api-keys"
         ]
       }
     },
@@ -1854,6 +3003,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -1878,6 +3037,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Quantities from an IFC model",
@@ -1931,6 +3093,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -1975,6 +3147,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Species observed in an area",
@@ -2022,6 +3197,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2066,6 +3251,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Clear the GBIF cache",
@@ -2111,6 +3299,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2155,6 +3353,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "GBIF cache statistics",
@@ -2208,6 +3409,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2252,6 +3463,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Match a species name",
@@ -2318,6 +3532,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2362,11 +3586,141 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Occurrences of a species",
         "tags": [
           "ecology"
+        ]
+      }
+    },
+    "/export/{fmt}": {
+      "post": {
+        "description": "Converte camadas GeoJSON (EPSG:4326) num ficheiro para QGIS ou ArcGIS.\n\n``geojson``: uma camada sai em ``.geojson``, várias num ZIP. ``gpkg``: todas as camadas num\nGeoPackage. ``shp``: um Shapefile por camada num ZIP (nomes de campos com 10 caracteres no\nmáximo; uma só família de geometria por camada). Até 5 camadas e 20 000 elementos cada.\n\nRaises:\n    HTTPException: 400 se uma camada for inválida ou não couber no formato pedido.",
+        "operationId": "export_gis_export__fmt__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fmt",
+            "required": true,
+            "schema": {
+              "enum": [
+                "geojson",
+                "gpkg",
+                "shp"
+              ],
+              "title": "Fmt",
+              "type": "string"
+            }
+          },
+          {
+            "description": "File name without extension",
+            "in": "query",
+            "name": "basename",
+            "required": false,
+            "schema": {
+              "default": "city_planner_export",
+              "description": "File name without extension",
+              "pattern": "^[A-Za-z0-9_-]{1,60}$",
+              "title": "Basename",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/geo+json": {},
+              "application/geopackage+sqlite3": {},
+              "application/zip": {}
+            },
+            "description": "The file, as an attachment"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Export GeoJSON layers for GIS",
+        "tags": [
+          "export"
         ]
       }
     },
@@ -2415,6 +3769,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2459,11 +3823,114 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Overlap with the forest regime",
         "tags": [
           "forest"
+        ]
+      }
+    },
+    "/geo/area": {
+      "post": {
+        "description": "Valida a área desenhada no mapa e devolve as suas medidas.\n\nArgs:\n    request: Área em GeoJSON WGS84.\n\nReturns:\n    Geometria corrigida, área (m²), perímetro, centroide, caixa e se está em Portugal\n    continental.\n\nRaises:\n    HTTPException: 400 se o GeoJSON não for uma área poligonal válida.",
+        "operationId": "validate_area_endpoint_geo_area_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Validate and measure a drawn area",
+        "tags": [
+          "geo"
         ]
       }
     },
@@ -2552,6 +4019,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2576,6 +4053,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Convert coordinates between CRSs",
@@ -2651,6 +4131,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2675,6 +4165,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "PT-TM06 to WGS84",
@@ -2750,6 +4243,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2774,6 +4277,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Validate a WGS84 point",
@@ -2849,6 +4355,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2873,6 +4389,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "WGS84 to PT-TM06",
@@ -3061,6 +4580,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3085,6 +4614,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Rank materials by carbon",
@@ -3148,6 +4680,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3192,6 +4734,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Analyse urban morphology",
@@ -3255,6 +4800,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3299,6 +4854,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Compare an area with its surroundings",
@@ -3363,6 +4921,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3387,6 +4955,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Status of a background task",
@@ -3465,6 +5036,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3489,11 +5070,842 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Submit a background task",
         "tags": [
           "orchestration"
+        ]
+      }
+    },
+    "/projects": {
+      "get": {
+        "description": "Lista os projetos do utilizador, do mais recentemente alterado para o mais antigo.",
+        "operationId": "list_projects_projects_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List my projects",
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "description": "Cria um projeto do utilizador autenticado.",
+        "operationId": "create_project_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Create a project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}": {
+      "delete": {
+        "description": "Apaga um projeto (soft delete: fica na base de dados com ``deleted_at``).",
+        "operationId": "delete_project_projects__project_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Delete a project",
+        "tags": [
+          "projects"
+        ]
+      },
+      "patch": {
+        "description": "Altera o nome e/ou a descrição de um projeto.",
+        "operationId": "update_project_projects__project_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Rename or describe a project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}/areas": {
+      "get": {
+        "description": "Lista as áreas guardadas num projeto, em GeoJSON WGS84.",
+        "operationId": "list_areas_projects__project_id__areas_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List the areas of a project",
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "description": "Guarda uma área (um polígono WGS84, corrigido com ``make_valid``) num projeto.",
+        "operationId": "add_area_projects__project_id__areas_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedArea"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Save an area",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}/areas/{area_id}": {
+      "delete": {
+        "description": "Apaga uma área (soft delete).",
+        "operationId": "delete_area_projects__project_id__areas__area_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "area_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Area Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Delete an area",
+        "tags": [
+          "projects"
         ]
       }
     },
@@ -3524,6 +5936,16 @@
             },
             "description": "Token em falta, inválido ou expirado"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3548,6 +5970,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Check the session token",
@@ -3556,10 +5981,146 @@
         ]
       }
     },
+    "/reports": {
+      "get": {
+        "description": "Lista os relatórios guardados do utilizador, com paginação.\n\nArgs:\n    user_id: Utilizador autenticado; só vê os seus relatórios.\n    limit: Relatórios por página (1 a 100).\n    offset: Quantos relatórios saltar.\n\nReturns:\n    A página pedida, do mais recente para o mais antigo.",
+        "operationId": "list_reports_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List my reports",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/reports/structural": {
       "post": {
-        "description": "Gera o relatório PDF de uma análise de viga e guarda-o para o utilizador.\n\nArgs:\n    request: Dados da viga e resultados da análise.\n    user_id: Utilizador autenticado, dono do relatório.\n\nReturns:\n    O identificador do relatório e o URL de descarga.",
+        "description": "Gera o relatório PDF de uma análise de viga e guarda-o para o utilizador.\n\nArgs:\n    request: Dados da viga e resultados da análise.\n    user_id: Utilizador autenticado, dono do relatório.\n    idempotency_key: Cabeçalho `Idempotency-Key`; repetido, devolve o mesmo relatório.\n\nReturns:\n    O identificador do relatório e o URL de descarga.",
         "operationId": "generate_structural_report_reports_structural_post",
+        "parameters": [
+          {
+            "description": "Repeat the same key on a retry to get the same report, not a copy",
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{8,128}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Repeat the same key on a retry to get the same report, not a copy",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3615,6 +6176,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3639,6 +6210,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Create a structural PDF report",
@@ -3708,6 +6282,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3732,6 +6316,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Delete a report",
@@ -3791,6 +6378,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3815,6 +6412,9 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Download a report as PDF",
@@ -3868,6 +6468,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3892,9 +6502,92 @@
         "security": [
           {
             "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
           }
         ],
         "summary": "Analyse a beam",
+        "tags": [
+          "structural"
+        ]
+      }
+    },
+    "/structural/profiles": {
+      "get": {
+        "description": "Lista os perfis IPE, HEA e HEB aceites no campo ``profile`` de ``POST /structural/beam``.\n\nReturns:\n    Perfis com área, inércia, altura e área de corte calculadas a partir da EN 10365.",
+        "operationId": "list_steel_profiles_structural_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SteelProfileList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List the steel profile catalogue",
         "tags": [
           "structural"
         ]
@@ -3941,6 +6634,18 @@
     {
       "description": "Quantidades de um modelo IFC (IfcOpenShell).",
       "name": "bim"
+    },
+    {
+      "description": "Camadas para QGIS/ArcGIS: GeoJSON, GeoPackage, Shapefile.",
+      "name": "export"
+    },
+    {
+      "description": "Chaves de API para clientes (cabeçalho X-API-Key).",
+      "name": "api-keys"
+    },
+    {
+      "description": "Projetos e áreas guardadas (Supabase, com RLS).",
+      "name": "projects"
     },
     {
       "description": "Relatórios PDF guardados no Supabase Storage.",

@@ -6,12 +6,12 @@
 
 | Campo | Valor |
 |-------|-------|
-| Última alteração | 2026-11-01 (fim do dia) |
-| Fase | Fase 1 — MVP (T1.1–T1.12 implementadas, com ressalvas) |
-| Versão | 0.3.0 |
-| Processo ativo | Nenhum (próximo: verificar PDF e Sentry em staging, depois T2.x) |
-| Bloqueios | Nenhum |
-| Risco principal | Cálculo estrutural simplificado; login por verificar com o Supabase real; licença da camada DGT |
+| Última alteração | 2026-12-15 (fim do dia) |
+| Fase | Fase 3 — v1.1 (T3.3, T3.4 e T3.5 concluídas; T3.1 e T3.2 à espera de dados do utilizador) |
+| Versão | 1.1.0 |
+| Processo ativo | Nenhum (próximo: release v1.1.0 para o `main`, depois T0.6 ou T4.1) |
+| Bloqueios | T3.1/T3.2 sem dados regionais; T0.6 sem contas Sentry; migração `api_keys` por aplicar no Supabase |
+| Risco principal | Staging no plano gratuito do Render (p95 > 3 s); licença da camada DGT por confirmar |
 
 ## 6.2 Registo diário
 
@@ -119,9 +119,19 @@
 - **D40** Angola como segundo território-alvo (decisão do utilizador, 2026-10-13; auditoria reconstruída em 2026-12-09 sobre o `develop` atual, substitui o PR #11). Fontes globais como contexto (ESA WorldCover 76,7% de exatidão global, Hansen GFC-2024-v1.12, Copernicus DEM, um modelo de superfície), GBIF só regional, CRS local por fuso UTM. Floresta de Angola **nunca** apresentada como informação oficial. Decisões P6–P10 por aprovar; nada alterado no PRD, na arquitetura nem nas Rules
 - **D41** T2.6 (2026-12-09): vista 3D = blocos LoD1 em PyDeck (sem token, base Carto); alturas desconhecidas a 3 m e assinaladas. «Média regional» = comparação com a faixa envolvente (buffer 500 m por omissão) com as mesmas métricas; NÃO é média oficial (fonte futura: INE BGRI). Pegadas limitadas a 6000 (as maiores). Unity/Cesium/glTF: evolução futura
 - **D42** Alturas GBA (2026-12-09): sem polígono a conter o centroide, usa-se o de maior sobreposição com uma pegada aproximada (quadrado de igual área), se ≥ 30 % da pegada. Ganho real nos 28 % de Lisboa sem altura NÃO medido (sem acesso à fonte a partir da sessão): correr `scripts/check_gba.py` antes/depois
+- **D43** Limite de pedidos (2026-12-15): biblioteca `limits` usada diretamente como dependência do FastAPI, em vez do decorador do `slowapi` (que é um invólucro sobre ela). Motivo: o decorador exige `request`/`response` em cada rota e corre antes da autenticação, por isso contaria por IP, e atrás do proxy do Render todos os clientes partilham o IP. Conta por `sub` do JWT: 120/min em todas as rotas autenticadas e mais 20/min e 300/dia nas caras (GBIF, floresta, morfologia, BIM, criar PDF). Memória do processo; com vários workers usar Redis (`RATE_LIMIT_STORAGE_URI`)
 
-**Pendente**
-- Verificar o login com o Supabase real (`iss`/`aud`); limite de pedidos (`slowapi`) por decidir
+- **D44** Relatório PDF bilingue (2026-12-15): textos do relatório em `backend/app/locales/report_{en,pt}.json`, escolhidos pelo campo `language` de `POST /reports/structural` (`en` por omissão, para não mudar o resultado de clientes da API existentes). Não se traduz o que vem das fontes (espécies, materiais, notas, tipologia)
+
+### 2026-12-15 (terça-feira)
+- Tarefas: #50–#62 (lista de relatórios, idempotência, perfis IPE/HEA/HEB, área partilhada, event loop, limite de pedidos, exportação SIG, secções do PDF, projetos, chaves de API, SDK, interface PT-PT/EN) — `[x]`; T2.1 DBSM (#69) — `[x]`; T3.5 concluída (#63–#68, #70) — `[x]`
+- Decisões: D43, D44
+- Bloqueios: migração `api_keys` por aplicar (`supabase db push`); `RATE_LIMIT_ENABLED=false` no Render durante o teste de carga, a retirar depois; SDK por publicar no PyPI (conta do utilizador)
+- Próximo passo: release v1.1.0 (`develop` → `main`) e tag `v1.1.0` pelo utilizador
+- Última alteração: 2026-12-15 (fim do dia)
+
+**Pendente (histórico, 2026-11-01)**
+- Verificar o login com o Supabase real (`iss`/`aud`)
 - Painel florestal com dados reais; relatório PDF com contexto ecológico
 - Estrutural: falta validar com o TimoDS e suportar perfis IPE/HEA/HEB; licença DGT; PROF; T0.6; auditoria de Angola (T0.5b, `docs/angola-audit-v2`) e decisões P6–P10 por aprovar
 
@@ -157,9 +167,9 @@
 | Métrica | Atual | Meta MVP |
 |---------|-------|----------|
 | Tarefas de setup concluídas | 5 | 6 |
-| Cobertura de testes | ≥ 85% (199 testes) | 70% |
-| Fontes integradas | 2 (GBIF, DGT; TimoDS por validar) | 4 |
-| Staging | não | sim |
+| Cobertura de testes | 94% (664 testes) | 70% |
+| Fontes integradas | GBIF, DGT, TimoDS, OpenBuildingMap, GlobalBuildingAtlas, DBSM, ÖKOBAUDAT | 4 |
+| Staging | sim (Render + Streamlit Cloud) | sim |
 
 ## 6.6 Riscos
 
@@ -176,7 +186,7 @@
 | R9 | The Well não tem dados de edifícios/microclima/geografia; F4 e F6 sem base de dados | Alta | Alto | Decisões D20 e D21 (P2 e P3) |
 | R10 | Licença da camada "Regime florestal" por confirmar | Média | Médio | Bloqueio da T1.5: confirmar com ICNF/DGT antes de redistribuir |
 | R11 | Cálculo estrutural simplificado pode ser lido como dimensionamento | Média | Alto | Aviso obrigatório; FEM de Timoshenko validado com o TimoDS (flexão); torção não suportada |
-| R12 | Sem limite de pedidos nas rotas autenticadas | Média | Médio | Avaliar `slowapi` (nova dependência) |
+| R12 | Sem limite de pedidos nas rotas autenticadas | Média | Médio | Mitigado (D43): limite por utilizador; em memória do processo, por isso cada worker conta à parte |
 | R13 | Dados oficiais de Angola (floresta, cartografia) podem não existir em formato digital aberto | Alta | Médio | Fontes globais abertas com avisos nos relatórios; email ao IDF |
 
 ## 6.7 Modelo de entrada diária (copiar)
@@ -199,3 +209,4 @@
 | 0.2.1 | 2026-10-06 | T0.5 concluída: testes ao vivo registados; regra de licenças do GBIF por lista de permitidos |
 | 0.3.0 | 2026-11-01 | Estado após T1.1–T1.12 e T2.1 (parcial): CI verde, autorização, JWT, rotas autenticadas, morfologia em m², painel ecológico real |
 | 1.0.0 | 2026-12-14 | Release v1.0: T2.1–T2.4, T2.6–T2.8 (morfologia 3D, materiais, IFC, carga, OpenAPI, guia); ver `CHANGELOG.md` |
+| 1.1.0 | 2026-12-15 | Release v1.1: DBSM, projetos, chaves de API, SDK, limite de pedidos, exportação SIG, interface e PDF em PT-PT/EN; ver `CHANGELOG.md` |

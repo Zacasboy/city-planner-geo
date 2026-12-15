@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ T.title }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .title { color: #2c3e50; font-size: 24px; margin-bottom: 10px; }
+        .subtitle { color: #7f8c8d; font-size: 16px; }
+        .section { margin: 30px 0; }
+        .section-title { color: #34495e; border-left: 4px solid #3498db; padding-left: 15px; }
+        .table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        .table th, .table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .table th { background-color: #f2f2f2; }
+        .table tr:nth-child(even) { background-color: #f9f9f9; }
+        .footer { text-align: center; margin-top: 50px; color: #95a5a6; font-size: 12px; }
+        .note { font-size: 13px; color: #555; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">{{ T.title }}</div>
+        <div class="subtitle">{{ T.report_id }}: {{ report_id }}</div>
+        <div class="subtitle">{{ T.generated }}: {{ generated_at }}</div>
+        {% if user_id != 'anonymous' %}
+        <div class="subtitle">{{ T.user }}: {{ user_id }}</div>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <div class="section-title">{{ T.beam_properties }}</div>
+        <table class="table">
+            <tr><th>{{ T.parameter }}</th><th>{{ T.value }}</th></tr>
+            <tr><td>{{ T.length }}</td><td>{{ beam_data.length }} m</td></tr>
+            {% if beam_data.section %}
+            <tr><td>{{ T.section_area }}</td><td>{{ beam_data.section.area }} m²</td></tr>
+            <tr><td>{{ T.inertia }}</td><td>{{ beam_data.section.moment_of_inertia }} m⁴</td></tr>
+            <tr><td>{{ T.section_depth }}</td><td>{{ beam_data.section.height }} m</td></tr>
+            {% else %}
+            <tr><td>{{ T.width }}</td><td>{{ beam_data.width }} m</td></tr>
+            <tr><td>{{ T.height }}</td><td>{{ beam_data.height }} m</td></tr>
+            <tr><td>{{ T.section_area }}</td>
+                <td>{{ "%.6g"|format(beam_data.width * beam_data.height) }} m²</td></tr>
+            {% endif %}
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">{{ T.material_properties }}</div>
+        <table class="table">
+            <tr><th>{{ T.property }}</th><th>{{ T.value }}</th></tr>
+            <tr><td>{{ T.youngs }}</td><td>{{ beam_data.youngs_modulus / 1e9 }} GPa</td></tr>
+            <tr><td>{{ T.density }}</td><td>{{ beam_data.density }} kg/m³</td></tr>
+            <tr><td>{{ T.yield }}</td><td>{{ beam_data.yield_stress / 1e6 }} MPa</td></tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">{{ T.loads }}</div>
+        <table class="table">
+            <tr><th>{{ T.item }}</th><th>{{ T.value }}</th></tr>
+            <tr><td>{{ T.point_load }}</td><td>
+                {{ beam_data.point_loads[0].magnitude / 1000 }} kN
+                {{ T.at }} {{ beam_data.point_loads[0].position }} m
+            </td></tr>
+            <tr><td>{{ T.supports }}</td><td>
+                {% for support in beam_data.supports %}
+                {{ T.get('support_' ~ support.type, support.type) }} {{ T.at }} {{ support.position }} m
+                {%- if not loop.last %}, {% endif %}
+                {% endfor %}
+            </td></tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">{{ T.results }}</div>
+        <table class="table">
+            <tr><th>{{ T.parameter }}</th><th>{{ T.value }}</th></tr>
+            <tr><td>{{ T.max_deflection }}</td>
+                <td>{{ "%.3f"|format(analysis_results.max_deflection * 1000) }} mm</td></tr>
+            <tr><td>{{ T.max_stress }}</td>
+                <td>{{ "%.2f"|format(analysis_results.max_stress / 1e6) }} MPa</td></tr>
+            <tr><td>{{ T.utilization }}</td>
+                <td>{{ "%.3f"|format(analysis_results.utilization_ratio) }}</td></tr>
+            <tr><td>{{ T.utilization_check }}</td><td>
+                {% if analysis_results.utilization_ratio < 1.0 %}{{ T.below_yield }}
+                {% else %}{{ T.above_yield }}{% endif %}
+            </td></tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">{{ T.details }}</div>
+        <table class="table">
+            <tr><th>{{ T.parameter }}</th><th>{{ T.value }}</th></tr>
+            {% for label, value in detail_rows %}
+            <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    {% if ecology %}
+    <div class="section">
+        <div class="section-title">{{ T.ecology }}</div>
+        <p>{{ T.ecology_intro.format(licenses=ecology.allowed_licenses|join(' / ')) }}</p>
+        <table class="table">
+            <tr><th>{{ T.species_found }}</th>
+                <td>{{ ecology.species|length }}{{ "+" if ecology.species_limit_reached }}
+                ({{ T.top_listed.format(count=ecology_top|length) }})</td></tr>
+            <tr><th>{{ T.records_used }}</th><td>{{ ecology.total_records }}</td></tr>
+            <tr><th>{{ T.records_excluded }}</th>
+                <td>{{ ecology.records_excluded_by_license }}</td></tr>
+        </table>
+        <table class="table">
+            <tr><th>{{ T.scientific_name }}</th><th>{{ T.records }}</th></tr>
+            {% for item in ecology_top %}
+            <tr><td>{{ item.scientific_name }}</td><td>{{ item.records }}</td></tr>
+            {% endfor %}
+        </table>
+        <p class="note">{{ T.effort_note }}</p>
+        <p class="note">{{ T.gbif_license }}</p>
+    </div>
+    {% endif %}
+
+    {% if morphology %}
+    <div class="section">
+        <div class="section-title">{{ T.morphology }}</div>
+        <p>{{ T.morphology_intro.format(source=morphology.data_source_used) }}</p>
+        <table class="table">
+            <tr><th>{{ T.analysis_area }}</th>
+                <td>{{ "%.2f"|format(morphology.analysis_area_m2 / 10000) }} ha</td></tr>
+            <tr><th>{{ T.buildings }}</th><td>{{ morphology.building_count }}</td></tr>
+            {% if morphology.typology %}
+            <tr><th>{{ T.morph_type }}</th><td>{{ morphology.typology.label }}</td></tr>
+            {% endif %}
+            {% for label, value in morphology_rows %}
+            <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+            {% endfor %}
+        </table>
+        {% if morphology.typology and morphology.typology.reasons %}
+        <p class="note">{{ T.type_because.format(reasons=morphology.typology.reasons|join('; ')) }}
+            {{ morphology.typology.disclaimer }}</p>
+        {% endif %}
+        {% if morphology.attribution %}
+        <p class="note">{{ T.data }}: {{ morphology.attribution }}</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if materials %}
+    <div class="section">
+        <div class="section-title">{{ T.materials }}</div>
+        <p>{{ T.materials_intro.format(category=materials.category,
+            basis=materials.basis|replace('_', ' '), metric=materials.carbon_metric) }}</p>
+        <table class="table">
+            <tr><th>{{ T.material }}</th><th>{{ T.carbon }}</th><th>{{ T.unit }}</th>
+                {% if materials_have_costs %}<th>{{ T.your_cost }}</th>{% endif %}</tr>
+            {% for item in materials_top %}
+            <tr><td>{{ item.name }}</td><td>{{ "%.4g"|format(item.gwp) }}</td>
+                <td>{{ item.unit }}</td>
+                {% if materials_have_costs %}
+                <td>{{ "%.2f"|format(item.user_cost) if item.user_cost is not none else "" }}</td>
+                {% endif %}</tr>
+            {% endfor %}
+        </table>
+        {% for note in materials.notes %}<p class="note">{{ note }}</p>{% endfor %}
+        {% if materials_source %}<p class="note">{{ T.source }}: {{ materials_source }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="section">
+        <div class="section-title">{{ T.disclaimer_title }}</div>
+        <p class="note">{{ T.disclaimer }}</p>
+    </div>
+
+    <div class="footer">
+        <p>{{ T.footer.format(date=generated_at) }}</p>
+    </div>
+</body>
+</html>

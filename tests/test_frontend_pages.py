@@ -127,6 +127,39 @@ def test_structural_page_shows_backend_results() -> None:
     assert [m.value for m in app.metric][0] == "41.70 mm"
 
 
+def test_structural_page_sends_the_chosen_profile() -> None:
+    result = {"max_deflection": 0.01, "max_stress": 1.0e8, "utilization_ratio": 0.3}
+    post_response = MagicMock(status_code=200)
+    post_response.json.return_value = result
+    catalogue = MagicMock(status_code=200)
+    catalogue.json.return_value = {"profiles": [{"name": "IPE 300"}, {"name": "HEA 200"}]}
+    with (
+        patch("requests.post", return_value=post_response) as post,
+        patch("requests.get", return_value=catalogue) as get,
+    ):
+        app = _page("structural.py", LOGGED_IN).run()
+        app.radio[0].set_value("HEA").run()
+        app.button[0].click().run()
+    assert not app.exception
+    assert app.selectbox[0].options == ["HEA 200"]
+    body = post.call_args.kwargs["json"]
+    assert body["profile"] == "HEA 200"
+    assert "width" not in body
+    assert "height" not in body
+    assert get.call_count == 1
+
+
+def test_structural_page_falls_back_to_rectangle_without_catalogue() -> None:
+    failure = MagicMock(status_code=503)
+    failure.json.return_value = {"error": {"message": "down"}}
+    with patch("requests.get", return_value=failure):
+        app = _page("structural.py", LOGGED_IN).run()
+        app.radio[0].set_value("IPE").run()
+    assert not app.exception
+    assert any("profile catalogue" in w.value for w in app.warning)
+    assert not [s for s in app.selectbox if s.label == "Profile"]
+
+
 AREA = {
     "type": "Polygon",
     "coordinates": [
@@ -344,7 +377,8 @@ def test_reports_page_sends_the_session_token() -> None:
     assert not app.exception
     report_call = post.call_args_list[1]
     assert report_call.args[0].endswith("/reports/structural")
-    assert report_call.kwargs["headers"] == {"Authorization": "Bearer token-de-teste"}
+    assert report_call.kwargs["headers"]["Authorization"] == "Bearer token-de-teste"
+    assert len(report_call.kwargs["headers"]["Idempotency-Key"]) == 32
     assert "11111111" in app.session_state["last_report_id"]
 
 
@@ -482,7 +516,12 @@ def test_morphology_page_sends_include_footprints_and_draws_the_3d_view() -> Non
         app.button[0].click().run()
     assert not app.exception
     assert post.call_args.kwargs["json"]["include_footprints"] is True
-    assert [t.label for t in app.tabs] == ["Metrics", "3D view", "Compare with surroundings"]
+    assert [t.label for t in app.tabs] == [
+        "Metrics",
+        "3D view",
+        "Compare with surroundings",
+        "Export (GIS)",
+    ]
     assert any("LoD1" in c.value for c in app.caption)
     assert any("under 10 m" in c.value for c in app.caption)
 
@@ -788,14 +827,70 @@ def test_backend_client_reports_network_errors_timeouts_and_bad_json() -> None:
     import requests
 
     from frontend.components import backend_client
+    from frontend.components.i18n import t
 
     with patch("requests.get", side_effect=requests.ConnectionError):
-        assert backend_client.get_json("/x") == (None, backend_client.UNREACHABLE)
+        assert backend_client.get_json("/x") == (None, t(backend_client.UNREACHABLE))
     with patch("requests.post", side_effect=requests.ConnectionError):
-        assert backend_client.post_bytes("/x", b"") == (None, backend_client.UNREACHABLE)
+        assert backend_client.post_bytes("/x", b"") == (None, t(backend_client.UNREACHABLE))
     with patch("requests.post", side_effect=requests.Timeout):
-        assert backend_client.post_bytes("/x", b"") == (None, backend_client.TIMED_OUT)
+        assert backend_client.post_bytes("/x", b"") == (None, t(backend_client.TIMED_OUT))
     broken = MagicMock(status_code=200)
     broken.json.side_effect = ValueError("not json")
     with patch("requests.get", return_value=broken):
-        assert backend_client.get_json("/x") == (None, backend_client.INVALID_RESPONSE)
+        assert backend_client.get_json("/x") == (None, t(backend_client.INVALID_RESPONSE))
+
+
+REPORT_LIST = {
+    "items": [
+        {"report_id": "aaaaaaaa-0000-0000-0000-000000000001", "created_at": "2026-12-15T10:20:00Z"},
+        {"report_id": "bbbbbbbb-0000-0000-0000-000000000002", "created_at": "2026-12-14T09:00:00Z"},
+    ],
+    "limit": 50,
+    "offset": 0,
+}
+
+
+def test_reports_page_lists_reports_saved_in_earlier_sessions() -> None:
+    pdf = MagicMock(status_code=200, content=b"%PDF")
+    with patch("requests.get", side_effect=[_get_response(REPORT_LIST), pdf]) as get:
+        app = _page("reports.py", LOGGED_IN).run()
+        assert not app.exception
+        assert get.call_args_list[0].args[0].endswith("/reports")
+        assert get.call_args_list[0].kwargs["params"] == {"limit": 50}
+        assert "2026-12-15 10:20" in app.selectbox[0].options[0]
+        next(b for b in app.button if b.label == "Download Report").click().run()
+    assert get.call_args_list[1].args[0].endswith("/reports/aaaaaaaa-0000-0000-0000-000000000001")
+
+
+def test_reports_page_shows_list_errors_and_empty_lists() -> None:
+    failing = MagicMock(status_code=503)
+    failing.json.return_value = {"error": {"message": "storage offline"}}
+    with patch("requests.get", return_value=failing):
+        app = _page("reports.py", LOGGED_IN).run()
+    assert any("storage offline" in e.value for e in app.error)
+    empty = {"items": [], "limit": 50, "offset": 0}
+    with patch("requests.get", return_value=_get_response(empty)):
+        app = _page("reports.py", LOGGED_IN).run()
+    assert any("No reports saved yet" in i.value for i in app.info)
+
+
+def test_reports_page_reuses_the_idempotency_key_after_a_timeout() -> None:
+    import requests as http
+
+    analysis = MagicMock(status_code=200)
+    analysis.json.return_value = {"max_deflection": 0, "max_stress": 0, "utilization_ratio": 0}
+    created = MagicMock(status_code=201)
+    created.json.return_value = {"report_id": "11111111-2222-3333-4444-555555555555"}
+    empty = _get_response({"items": [], "limit": 50, "offset": 0})
+    with (
+        patch("requests.get", return_value=empty),
+        patch("requests.post", side_effect=[analysis, http.Timeout(), analysis, created]) as post,
+    ):
+        app = _page("reports.py", LOGGED_IN).run()
+        app.button[0].click().run()
+        assert any("same report and not a copy" in e.value for e in app.error)
+        app.button[0].click().run()
+    keys = [c.kwargs["headers"]["Idempotency-Key"] for c in post.call_args_list[1::2]]
+    assert keys[0] == keys[1]
+    assert app.session_state["pending_report_keys"] == {}

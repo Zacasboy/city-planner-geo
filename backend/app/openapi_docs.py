@@ -40,6 +40,9 @@ OPENAPI_TAGS: list[dict[str, str]] = [
     },
     {"name": "materials", "description": "Catálogo de materiais com carbono A1-A3 (ÖKOBAUDAT)."},
     {"name": "bim", "description": "Quantidades de um modelo IFC (IfcOpenShell)."},
+    {"name": "export", "description": "Camadas para QGIS/ArcGIS: GeoJSON, GeoPackage, Shapefile."},
+    {"name": "api-keys", "description": "Chaves de API para clientes (cabeçalho X-API-Key)."},
+    {"name": "projects", "description": "Projetos e áreas guardadas (Supabase, com RLS)."},
     {"name": "reports", "description": "Relatórios PDF guardados no Supabase Storage."},
     {"name": "orchestration", "description": "Tarefas longas em segundo plano (Celery)."},
 ]
@@ -48,15 +51,21 @@ _ERROR_DESCRIPTIONS: dict[int, str] = {
     status.HTTP_400_BAD_REQUEST: "Pedido inválido, por exemplo uma geometria fora do suportado",
     status.HTTP_401_UNAUTHORIZED: "Token em falta, inválido ou expirado",
     status.HTTP_404_NOT_FOUND: "Recurso não encontrado ou de outro utilizador",
+    status.HTTP_409_CONFLICT: "Conflito com o estado atual, por exemplo limite de chaves ativas",
     status.HTTP_413_CONTENT_TOO_LARGE: "Ficheiro acima do limite",
     status.HTTP_422_UNPROCESSABLE_CONTENT: "Corpo ou parâmetros que não respeitam o esquema",
+    status.HTTP_429_TOO_MANY_REQUESTS: "Limite de pedidos do utilizador excedido; ver Retry-After",
     status.HTTP_500_INTERNAL_SERVER_ERROR: "Erro interno; os detalhes ficam só nos logs",
     status.HTTP_502_BAD_GATEWAY: "O serviço externo respondeu com erro",
     status.HTTP_503_SERVICE_UNAVAILABLE: "O serviço externo ou a validação do token não responde",
     status.HTTP_504_GATEWAY_TIMEOUT: "O serviço externo excedeu o tempo limite",
 }
 
-AUTH_ERRORS = (status.HTTP_401_UNAUTHORIZED, status.HTTP_503_SERVICE_UNAVAILABLE)
+AUTH_ERRORS = (
+    status.HTTP_401_UNAUTHORIZED,
+    status.HTTP_429_TOO_MANY_REQUESTS,
+    status.HTTP_503_SERVICE_UNAVAILABLE,
+)
 EXTERNAL_ERRORS = (
     status.HTTP_502_BAD_GATEWAY,
     status.HTTP_503_SERVICE_UNAVAILABLE,

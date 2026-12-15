@@ -4,14 +4,17 @@ T2.1/T2.7: métricas de uma área a partir dos edifícios do OpenBuildingMap.
 T2.6: vista 3D (PyDeck) e comparação com a faixa envolvente.
 """
 
+import json
 from typing import Any
 
 import altair as alt
 import pandas as pd
 import streamlit as st
 
-from frontend.components.building_3d import render_building_3d
+from frontend.components.building_3d import footprints_geojson, render_building_3d
 from frontend.components.disclaimer_banner import render_disclaimer_banner
+from frontend.components.gis_export import polygon_layer, render_gis_export
+from frontend.components.i18n import t
 from frontend.components.map_selector import render_map_selector, validate_polygon
 from frontend.components.morphology_client import fetch_context, fetch_morphology
 from frontend.components.sidebar import render_sidebar
@@ -24,12 +27,8 @@ CONTEXT_KEY = "morphology_context"
 BUFFER_OPTIONS = (250, 500, 1000, 1500)
 DEFAULT_BUFFER_M = 500
 
-st.title("🏙️ Urban Morphology")
-st.write(
-    "Draw a polygon (up to 5 km², Portugal mainland) to measure the existing buildings "
-    "(footprints: OpenBuildingMap; missing heights estimated with GlobalBuildingAtlas — "
-    "non-commercial use only)."
-)
+st.title(t("morphology.title"))
+st.write(t("morphology.intro"))
 
 
 def _summary_table(data: dict[str, Any]) -> pd.DataFrame:
@@ -48,14 +47,16 @@ def _summary_table(data: dict[str, Any]) -> pd.DataFrame:
 def _render_type_chart(metrics: dict[str, float]) -> None:
     """Percentagem de edifícios por tipo, com o resto como "other / unknown"."""
     types = {name.removesuffix("_percentage"): value for name, value in metrics.items()}
-    types["other / unknown"] = max(0.0, PERCENT_TOTAL - sum(types.values()))
+    types[t("morphology.other_unknown")] = max(0.0, PERCENT_TOTAL - sum(types.values()))
     chart = (
         alt.Chart(pd.DataFrame({"type": list(types), "percent": list(types.values())}))
         .mark_bar()
         .encode(
             x=alt.X("type:N", sort=None, title=None),
             y=alt.Y(
-                "percent:Q", title="% of buildings", scale=alt.Scale(domain=[0, PERCENT_TOTAL])
+                "percent:Q",
+                title=t("morphology.pct_buildings"),
+                scale=alt.Scale(domain=[0, PERCENT_TOTAL]),
             ),
         )
     )
@@ -70,11 +71,11 @@ def _comparison_table(comparison: dict[str, Any]) -> pd.DataFrame:
     return pd.DataFrame(
         [
             {
-                "Metric": row["label"],
-                "Unit": row["unit"],
-                "Area": row["area_value"],
-                "Surroundings": row["context_value"],
-                "Difference": _format_difference(row["difference_percent"]),
+                t("morphology.col_metric"): row["label"],
+                t("morphology.col_unit"): row["unit"],
+                t("morphology.col_area"): row["area_value"],
+                t("morphology.col_surroundings"): row["context_value"],
+                t("morphology.col_difference"): _format_difference(row["difference_percent"]),
             }
             for row in comparison["rows"]
         ]
@@ -83,9 +84,9 @@ def _comparison_table(comparison: dict[str, Any]) -> pd.DataFrame:
 
 def _render_comparison(polygon: dict[str, Any]) -> None:
     """Compara a área com a faixa que a rodeia (não é a média oficial da região)."""
-    buffer_m = st.select_slider("Surroundings width (m)", BUFFER_OPTIONS, value=DEFAULT_BUFFER_M)
-    if st.button("Compare with surroundings"):
-        with st.spinner("Reading the surrounding buildings..."):
+    buffer_m = st.select_slider(t("morphology.buffer"), BUFFER_OPTIONS, value=DEFAULT_BUFFER_M)
+    if st.button(t("morphology.compare")):
+        with st.spinner(t("morphology.reading_surroundings")):
             comparison, error = fetch_context(polygon, buffer_m)
         if error:
             st.session_state.pop(CONTEXT_KEY, None)
@@ -97,55 +98,73 @@ def _render_comparison(polygon: dict[str, Any]) -> None:
         return
     comparison = stored["data"]
     st.caption(
-        f"{comparison['area_building_count']} buildings in the area vs "
-        f"{comparison['context_building_count']} in a {comparison['buffer_m']} m ring around it."
+        t(
+            "morphology.compare_counts",
+            area=comparison["area_building_count"],
+            context=comparison["context_building_count"],
+            buffer=comparison["buffer_m"],
+        )
     )
     st.dataframe(_comparison_table(comparison), hide_index=True, width="stretch")
     for note in comparison["notes"]:
         st.caption(note)
 
 
+def _render_export(polygon: dict[str, Any], data: dict[str, Any]) -> None:
+    attribution = data["details"].get("attribution", data["data_source_used"])
+    layers = {"area": polygon_layer(polygon, {"area_m2": data["analysis_area_m2"]})}
+    footprints = data.get("footprints") or []
+    if footprints:
+        layers["buildings"] = json.loads(footprints_geojson(footprints, attribution))
+    render_gis_export(layers, "morphology", key="morphology_export")
+    st.caption(t("morphology.data", attribution=attribution))
+
+
 def _render_result(data: dict[str, Any]) -> None:
     details = data["details"]
     coverage = details["height_coverage_percent"]
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Buildings", data["building_count"])
-    col2.metric("Built-up area", f"{data['occupation_metrics']['built_up_percentage']:.1f} %")
-    col3.metric("Density", f"{data['density_metrics']['building_density_per_km2']:.0f} /km²")
-    col4.metric("Average height", f"{data['height_metrics']['average_height_m']:.1f} m")
+    col1.metric(t("morphology.buildings"), data["building_count"])
+    col2.metric(
+        t("morphology.built_up"), f"{data['occupation_metrics']['built_up_percentage']:.1f} %"
+    )
+    col3.metric(
+        t("morphology.density"), f"{data['density_metrics']['building_density_per_km2']:.0f} /km²"
+    )
+    col4.metric(t("morphology.avg_height"), f"{data['height_metrics']['average_height_m']:.1f} m")
     if data["building_count"] and coverage < LOW_HEIGHT_COVERAGE_PERCENT:
-        st.warning(
-            f"Only {coverage:.0f} % of the buildings have a known height; height figures "
-            "are based on that sample and the floor area ratio is a lower bound."
-        )
+        st.warning(t("morphology.low_coverage", coverage=f"{coverage:.0f}"))
     typology = data.get("typology")
     if typology:
-        st.subheader(f"Morphological type: {typology['label']}")
-        st.caption("Because " + "; ".join(typology["reasons"]) + ". " + typology["disclaimer"])
+        st.subheader(t("morphology.type", label=typology["label"]))
+        reasons = "; ".join(typology["reasons"])
+        st.caption(t("morphology.because", reasons=reasons, disclaimer=typology["disclaimer"]))
     _render_type_chart(data["building_type_metrics"])
     st.dataframe(_summary_table(data), hide_index=True, width="stretch")
     st.download_button(
-        "Download metrics (CSV)",
+        t("morphology.download_csv"),
         _summary_table(data).to_csv(index=False),
         file_name="morphology_metrics.csv",
         mime="text/csv",
     )
     for note in details.get("notes", []):
         st.caption(note)
-    st.caption(f"Data: {details.get('attribution', data['data_source_used'])}")
+    st.caption(
+        t("morphology.data", attribution=details.get("attribution", data["data_source_used"]))
+    )
 
 
 polygon = render_map_selector(key="morphology_map")
 
 if polygon is None:
-    st.info("Please draw a polygon on the map to select an area.")
+    st.info(t("map.draw_first"))
 else:
     is_valid, error_msg = validate_polygon(polygon)
     if not is_valid:
-        st.error(f"Invalid polygon: {error_msg}")
+        st.error(t("map.invalid", error=error_msg))
     else:
-        if st.button("Analyse morphology", type="primary"):
-            with st.spinner("Reading buildings (the first query of an area can take ~15 s)..."):
+        if st.button(t("morphology.analyse"), type="primary"):
+            with st.spinner(t("morphology.reading")):
                 data, error = fetch_morphology(polygon)
             if error:
                 st.session_state.pop(RESULT_KEY, None)
@@ -154,8 +173,13 @@ else:
                 st.session_state[RESULT_KEY] = {"polygon": polygon, "data": data}
         stored = st.session_state.get(RESULT_KEY)
         if stored and stored["polygon"] == polygon:
-            overview_tab, view_3d_tab, compare_tab = st.tabs(
-                ["Metrics", "3D view", "Compare with surroundings"]
+            overview_tab, view_3d_tab, compare_tab, export_tab = st.tabs(
+                [
+                    t("morphology.tab_metrics"),
+                    t("morphology.tab_3d"),
+                    t("morphology.compare"),
+                    t("morphology.tab_export"),
+                ]
             )
             with overview_tab:
                 _render_result(stored["data"])
@@ -163,6 +187,8 @@ else:
                 render_building_3d(stored["data"])
             with compare_tab:
                 _render_comparison(polygon)
+            with export_tab:
+                _render_export(polygon, stored["data"])
 
 render_sidebar()
 render_disclaimer_banner()

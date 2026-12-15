@@ -249,7 +249,7 @@ def test_section_without_shear_area_uses_half_of_the_area() -> None:
     ],
 )
 def test_section_must_be_rectangle_or_explicit(overrides: dict[str, object]) -> None:
-    with pytest.raises(ValidationError, match="either width and height, or a section"):
+    with pytest.raises(ValidationError, match="exactly one of"):
         _beam(**overrides)
 
 

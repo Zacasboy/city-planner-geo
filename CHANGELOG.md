@@ -6,6 +6,79 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+API pública (chaves de API, SDK, limite de pedidos), projetos, edifícios do DBSM, exportação
+para SIG e interface e relatório em PT-PT e EN.
+
+### Antes de atualizar
+- Aplicar a migração `20261215120000_create_api_keys.sql` no Supabase (`supabase db push`);
+  sem ela, `/api-keys` e o cabeçalho `X-API-Key` dão erro.
+- O limite de pedidos fica ligado por omissão; para um teste de carga usar
+  `RATE_LIMIT_ENABLED=false` e retirá-lo no fim.
+
+### Adicionado
+- **Morfologia (T2.1):** fonte DBSM R2025 da JRC em `POST /morphology/analyze` e
+  `/morphology/context` com `data_source: "dbsm"`. Lê só a área pedida do GeoPackage de Portugal
+  (2,9 GB) por HTTP, através da R-tree; todos os edifícios trazem altura e uso
+  residencial/não residencial. Licença CC BY 4.0 + ODbL, sem restrição de uso comercial.
+- **Relatórios:** `GET /reports` lista os relatórios guardados de sessões anteriores (#50).
+- **Relatórios:** cabeçalho `Idempotency-Key` em `POST /reports/structural`; repetir o pedido
+  depois de um timeout já não cria um PDF duplicado (#51).
+- **Estrutural:** catálogo de perfis IPE 80–600, HEA 100–500 e HEB 100–500 (T1.6c). A viga aceita
+  `profile` (ex.: `"IPE 300"`), `GET /structural/profiles` lista o catálogo e a página Structural
+  tem a escolha do perfil. Área, inércia e área de corte calculadas a partir das dimensões da
+  EN 10365, com erro < 1 % face aos valores tabelados (#52).
+- **Geo:** `POST /geo/area` valida a área desenhada e devolve a área (m²), o perímetro, o
+  centroide e se está em Portugal continental. A página Geo deixa de ser simulada e a área
+  aceite passa para as páginas Ecology, Forest e Morphology (#53).
+- **Exportação para SIG (T3.4):** `POST /export/{geojson|gpkg|shp}` converte camadas GeoJSON em
+  GeoPackage, Shapefile (ZIP) ou GeoJSON para QGIS e ArcGIS. A página Urban Morphology tem o
+  separador «Export (GIS)» (área e pegadas com alturas) e a página Geo exporta a área. Novas
+  dependências `geopandas` e `pyogrio`, previstas na arquitetura.
+- **Relatório PDF (PRD F7):** secções opcionais de morfologia urbana (métricas, tipo morfológico e
+  fonte) e de materiais (carbono A1-A3, custos do utilizador e fonte ÖKOBAUDAT), vindas do último
+  resultado das páginas Urban Morphology e Materials. O template passou para
+  `backend/app/templates/structural_report.html`.
+- **Projetos:** `GET/POST /projects`, `PATCH/DELETE /projects/{id}` e
+  `GET/POST /projects/{id}/areas`, `DELETE /projects/{id}/areas/{area_id}`, sobre as tabelas
+  `projects` e `analysis_areas` já existentes (sem migração nova). Os pedidos ao Supabase levam o
+  JWT do utilizador, por isso a RLS decide o acesso; apagar é soft delete. Nova página Projects
+  para guardar a área selecionada e voltar a usá-la noutra sessão.
+- **Chaves de API (T3.3):** `GET/POST /api-keys` e `DELETE /api-keys/{id}`, e autenticação
+  alternativa pelo cabeçalho `X-API-Key`. Só o SHA-256 da chave fica guardado; a chave aparece
+  uma vez. Até 10 chaves ativas por utilizador. Projetos e gestão de chaves continuam a exigir a
+  sessão. Nova página API keys. Migração `20261215120000_create_api_keys.sql` (com testes pgTAP)
+  por aplicar no Supabase.
+- **SDK Python (T3.3):** pacote `cityplanner-sdk` em `sdk/` (só depende do `httpx`), com
+  métodos para viga, perfis, área, espécies, floresta, morfologia, materiais, exportação,
+  relatórios e projetos; erros como `CityPlannerError` e novas tentativas em 429/502/503/504.
+- **Interface em PT-PT e EN (T3.5, parte 1):** escolha da língua na barra lateral e deteção
+  da língua do navegador. Traduzidos a navegação, a barra lateral, o aviso, Home, Login, Sign up,
+  Área de análise, Projetos, Chaves de API, o mapa e a exportação SIG.
+- **Interface em PT-PT e EN (T3.5, parte 2):** painéis ecológico e florestal e página de morfologia urbana
+  (métricas, vista 3D, comparação com a envolvente), Materiais, Quantidades IFC, Análise
+  estrutural, Orquestração e Relatórios traduzidos, assim como as mensagens de erro do
+  cliente do backend, a validação do polígono e o login. Toda a interface fica em PT-PT e EN.
+- **Relatório PDF em PT-PT ou EN:** campo `language` (`en` por omissão) em
+  `POST /reports/structural`; a página Reports envia a língua da interface.
+
+### Alterado
+- **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as
+  chamadas ao Storage correm numa thread (`asyncio.to_thread`) em vez de bloquearem o event loop;
+  um pedido lento deixa de atrasar os outros pedidos do mesmo processo (#54).
+
+### Corrigido
+- Um erro levantado num validador de um modelo (por exemplo um perfil desconhecido em
+  `POST /structural/beam`) dava 500 em vez de 422, porque o `ValueError` não era serializável. O
+  log dos erros de validação deixa de incluir os valores enviados.
+
+### Segurança
+- **Limite de pedidos por utilizador:** 120/min em todas as rotas autenticadas e mais 20/min e
+  300/dia nas que chamam serviços externos ou fazem cálculos longos (GBIF, floresta, morfologia,
+  BIM, criar PDF). Acima do limite a API responde 429 com `Retry-After`. Configurável com
+  `RATE_LIMIT_*`; nova dependência `limits` (ver D43).
+
 ## [1.0.0] - 2026-12-14
 
 Primeira versão para utilizadores: análise preliminar de um lote em Portugal continental.
@@ -51,5 +124,6 @@ Primeira versão para utilizadores: análise preliminar de um lote em Portugal c
   O limite é a CPU do plano; localmente o p95 é de 27 ms.
 - Simulações físicas (T2.5) e LiDAR ficaram fora desta versão.
 
-[Unreleased]: https://github.com/Zacasboy/city-planner-geo/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Zacasboy/city-planner-geo/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Zacasboy/city-planner-geo/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Zacasboy/city-planner-geo/releases/tag/v1.0.0
