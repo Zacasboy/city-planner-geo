@@ -114,8 +114,8 @@ ou recusa a área (por exemplo, por ser grande demais).
   - Preenche os dados da viga e gera o relatório.
   - Em **View Existing Reports**, escolhe um relatório para ver os detalhes ou descarregá-lo.
 - **Limites:**
-  - Esta lista só mostra os relatórios gerados **na sessão atual**. Os PDF ficam guardados, mas
-    ainda não há forma de os listar numa sessão nova: guarda o ID ou descarrega o PDF logo.
+  - A lista mostra os 50 relatórios mais recentes da tua conta, também de sessões anteriores.
+    Usa **Refresh list** para a atualizar.
   - Só tu vês os teus relatórios. Se fizeres antes a Ecological Analysis na mesma
   sessão, o PDF inclui também esse contexto ecológico.
 

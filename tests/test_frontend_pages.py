@@ -799,3 +799,37 @@ def test_backend_client_reports_network_errors_timeouts_and_bad_json() -> None:
     broken.json.side_effect = ValueError("not json")
     with patch("requests.get", return_value=broken):
         assert backend_client.get_json("/x") == (None, backend_client.INVALID_RESPONSE)
+
+
+REPORT_LIST = {
+    "items": [
+        {"report_id": "aaaaaaaa-0000-0000-0000-000000000001", "created_at": "2026-12-15T10:20:00Z"},
+        {"report_id": "bbbbbbbb-0000-0000-0000-000000000002", "created_at": "2026-12-14T09:00:00Z"},
+    ],
+    "limit": 50,
+    "offset": 0,
+}
+
+
+def test_reports_page_lists_reports_saved_in_earlier_sessions() -> None:
+    pdf = MagicMock(status_code=200, content=b"%PDF")
+    with patch("requests.get", side_effect=[_get_response(REPORT_LIST), pdf]) as get:
+        app = _page("reports.py", LOGGED_IN).run()
+        assert not app.exception
+        assert get.call_args_list[0].args[0].endswith("/reports")
+        assert get.call_args_list[0].kwargs["params"] == {"limit": 50}
+        assert "2026-12-15 10:20" in app.selectbox[0].options[0]
+        next(b for b in app.button if b.label == "Download Report").click().run()
+    assert get.call_args_list[1].args[0].endswith("/reports/aaaaaaaa-0000-0000-0000-000000000001")
+
+
+def test_reports_page_shows_list_errors_and_empty_lists() -> None:
+    failing = MagicMock(status_code=503)
+    failing.json.return_value = {"error": {"message": "storage offline"}}
+    with patch("requests.get", return_value=failing):
+        app = _page("reports.py", LOGGED_IN).run()
+    assert any("storage offline" in e.value for e in app.error)
+    empty = {"items": [], "limit": 50, "offset": 0}
+    with patch("requests.get", return_value=_get_response(empty)):
+        app = _page("reports.py", LOGGED_IN).run()
+    assert any("No reports saved yet" in i.value for i in app.info)

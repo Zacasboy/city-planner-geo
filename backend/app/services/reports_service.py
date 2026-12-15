@@ -198,6 +198,9 @@ DISCLAIMER = (
 )
 
 
+PDF_SUFFIX = ".pdf"
+
+
 class ReportNotFoundError(Exception):
     """O relatório não existe ou pertence a outro utilizador."""
 
@@ -205,6 +208,14 @@ class ReportNotFoundError(Exception):
 def _report_path(user_id: str, report_id: str) -> str:
     """Caminho no Storage; o prefixo do dono impede aceder a relatórios de outros."""
     return f"{user_id}/{report_id}.pdf"
+
+
+def _is_uuid(text: str) -> bool:
+    try:
+        uuid.UUID(text)
+    except ValueError:
+        return False
+    return True
 
 
 def _format_value(value: Any, unit: str) -> str:
@@ -320,6 +331,40 @@ class ReportsService:
             logger.error("Failed to retrieve report %s: %s", report_id, e, exc_info=True)
             raise
         return content
+
+    async def list_reports(self, user_id: str, limit: int, offset: int) -> list[dict[str, Any]]:
+        """Lista os relatórios do utilizador, do mais recente para o mais antigo.
+
+        Args:
+            user_id: Dono dos relatórios; só a sua pasta do Storage é lida.
+            limit: Número máximo de relatórios.
+            offset: Quantos saltar (paginação).
+
+        Returns:
+            Lista de `{report_id, created_at, size_bytes}`.
+        """
+        entries = supabase.storage.from_(REPORTS_BUCKET).list(
+            user_id,
+            {
+                "limit": limit,
+                "offset": offset,
+                "sortBy": {"column": "created_at", "order": "desc"},
+            },
+        )
+        reports = []
+        for entry in entries:
+            name = str(entry.get("name", ""))
+            report_id = name.removesuffix(PDF_SUFFIX)
+            if not name.endswith(PDF_SUFFIX) or not _is_uuid(report_id):
+                continue
+            reports.append(
+                {
+                    "report_id": report_id,
+                    "created_at": entry.get("created_at"),
+                    "size_bytes": (entry.get("metadata") or {}).get("size"),
+                }
+            )
+        return reports
 
     async def delete_report(self, report_id: str, user_id: str) -> None:
         """Delete a report from storage.

@@ -6,10 +6,10 @@ Todas as rotas exigem autenticação e só dão acesso aos relatórios do própr
 
 import io
 import logging
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -27,6 +27,8 @@ def _not_found() -> HTTPException:
     return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
 
+DEFAULT_PAGE_SIZE = 20
+MAX_PAGE_SIZE = 100
 MAX_ECOLOGY_SPECIES = 100
 MAX_ECOLOGY_NOTES = 10
 MAX_TEXT_LENGTH = 500
@@ -56,6 +58,22 @@ class StructuralReportRequest(BaseModel):
     beam_data: dict[str, Any]
     analysis_results: dict[str, Any]
     ecology: EcologyContext | None = None
+
+
+class ReportSummary(BaseModel):
+    """Um relatório guardado do utilizador."""
+
+    report_id: UUID
+    created_at: str | None = None
+    size_bytes: int | None = None
+
+
+class ReportList(BaseModel):
+    """Página de relatórios do utilizador, do mais recente para o mais antigo."""
+
+    items: list[ReportSummary]
+    limit: int
+    offset: int
 
 
 def _internal_error(action: str, error: Exception) -> HTTPException:
@@ -94,6 +112,31 @@ async def generate_structural_report(
         "message": "Report generated successfully",
         "download_url": f"/reports/{report_id}",
     }
+
+
+@router.get("", response_model=ReportList, summary="List my reports")
+async def list_reports(
+    user_id: CurrentUserId,
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> ReportList:
+    """Lista os relatórios guardados do utilizador, com paginação.
+
+    Args:
+        user_id: Utilizador autenticado; só vê os seus relatórios.
+        limit: Relatórios por página (1 a 100).
+        offset: Quantos relatórios saltar.
+
+    Returns:
+        A página pedida, do mais recente para o mais antigo.
+    """
+    try:
+        items = await reports_service.list_reports(user_id, limit, offset)
+    except Exception as e:
+        raise _internal_error("list reports", e) from e
+    return ReportList(
+        items=[ReportSummary.model_validate(item) for item in items], limit=limit, offset=offset
+    )
 
 
 @router.get(
