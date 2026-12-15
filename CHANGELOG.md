@@ -13,7 +13,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 - **Estrutural:** catálogo de perfis IPE 80–600, HEA 100–500 e HEB 100–500 (T1.6c). A viga aceita
   `profile` (ex.: `"IPE 300"`), `GET /structural/profiles` lista o catálogo e a página Structural
   tem a escolha do perfil. Área, inércia e área de corte calculadas a partir das dimensões da
-  EN 10365, com erro < 1 % face aos valores tabelados.
+  EN 10365, com erro < 1 % face aos valores tabelados (#52).
+- **Geo:** `POST /geo/area` valida a área desenhada e devolve a área (m²), o perímetro, o
+  centroide e se está em Portugal continental. A página Geo deixa de ser simulada e a área
+  aceite passa para as páginas Ecology, Forest e Morphology.
 
 ## [1.0.0] - 2026-12-14
 

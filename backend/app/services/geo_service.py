@@ -10,6 +10,8 @@ from fastapi import APIRouter, HTTPException, status
 from pyproj import CRS, Transformer
 from pyproj.exceptions import CRSError
 
+from backend.app.services.geo_area import AreaRequest, AreaSummary, summarize_area
+
 # Create router
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -195,6 +197,26 @@ def tm06_to_wgs84(easting: float, northing: float) -> tuple[float, float]:
 
 
 # API Routes
+@router.post("/area", summary="Validate and measure a drawn area")
+async def validate_area_endpoint(request: AreaRequest) -> AreaSummary:
+    """Valida a área desenhada no mapa e devolve as suas medidas.
+
+    Args:
+        request: Área em GeoJSON WGS84.
+
+    Returns:
+        Geometria corrigida, área (m²), perímetro, centroide, caixa e se está em Portugal
+        continental.
+
+    Raises:
+        HTTPException: 400 se o GeoJSON não for uma área poligonal válida.
+    """
+    try:
+        return summarize_area(request.geojson)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
 @router.post("/validate", summary="Validate a WGS84 point")
 async def validate_geo_point_endpoint(lng: float, lat: float) -> dict[str, Any]:
     """Validate a geographical point.
