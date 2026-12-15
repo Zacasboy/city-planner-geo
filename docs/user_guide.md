@@ -138,6 +138,7 @@ Página em desenvolvimento, para acompanhar análises longas em segundo plano.
 | Request timed out | Reduz a área ou tenta mais tarde; um serviço externo pode estar lento. Num relatório, gera de novo com os mesmos dados: se o PDF já tinha sido guardado, recebes o mesmo relatório e não uma cópia. |
 | Area too large | Morfologia aceita até 5 km²; a faixa envolvente até 20 km². |
 | File larger than 25 MB | Exporta só a parte do modelo IFC de que precisas. |
+| Backend error 429: Too many requests | Passaste o limite de pedidos (120 por minuto; 20 por minuto e 300 por dia nas análises de espécies, floresta, morfologia, BIM e relatórios). Espera os segundos indicados. |
 
 ## 5. Dados e licenças
 

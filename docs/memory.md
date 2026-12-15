@@ -119,9 +119,10 @@
 - **D40** Angola como segundo território-alvo (decisão do utilizador, 2026-10-13; auditoria reconstruída em 2026-12-09 sobre o `develop` atual, substitui o PR #11). Fontes globais como contexto (ESA WorldCover 76,7% de exatidão global, Hansen GFC-2024-v1.12, Copernicus DEM, um modelo de superfície), GBIF só regional, CRS local por fuso UTM. Floresta de Angola **nunca** apresentada como informação oficial. Decisões P6–P10 por aprovar; nada alterado no PRD, na arquitetura nem nas Rules
 - **D41** T2.6 (2026-12-09): vista 3D = blocos LoD1 em PyDeck (sem token, base Carto); alturas desconhecidas a 3 m e assinaladas. «Média regional» = comparação com a faixa envolvente (buffer 500 m por omissão) com as mesmas métricas; NÃO é média oficial (fonte futura: INE BGRI). Pegadas limitadas a 6000 (as maiores). Unity/Cesium/glTF: evolução futura
 - **D42** Alturas GBA (2026-12-09): sem polígono a conter o centroide, usa-se o de maior sobreposição com uma pegada aproximada (quadrado de igual área), se ≥ 30 % da pegada. Ganho real nos 28 % de Lisboa sem altura NÃO medido (sem acesso à fonte a partir da sessão): correr `scripts/check_gba.py` antes/depois
+- **D43** Limite de pedidos (2026-12-15): biblioteca `limits` usada diretamente como dependência do FastAPI, em vez do decorador do `slowapi` (que é um invólucro sobre ela). Motivo: o decorador exige `request`/`response` em cada rota e corre antes da autenticação, por isso contaria por IP, e atrás do proxy do Render todos os clientes partilham o IP. Conta por `sub` do JWT: 120/min em todas as rotas autenticadas e mais 20/min e 300/dia nas caras (GBIF, floresta, morfologia, BIM, criar PDF). Memória do processo; com vários workers usar Redis (`RATE_LIMIT_STORAGE_URI`)
 
 **Pendente**
-- Verificar o login com o Supabase real (`iss`/`aud`); limite de pedidos (`slowapi`) por decidir
+- Verificar o login com o Supabase real (`iss`/`aud`)
 - Painel florestal com dados reais; relatório PDF com contexto ecológico
 - Estrutural: falta validar com o TimoDS e suportar perfis IPE/HEA/HEB; licença DGT; PROF; T0.6; auditoria de Angola (T0.5b, `docs/angola-audit-v2`) e decisões P6–P10 por aprovar
 
@@ -176,7 +177,7 @@
 | R9 | The Well não tem dados de edifícios/microclima/geografia; F4 e F6 sem base de dados | Alta | Alto | Decisões D20 e D21 (P2 e P3) |
 | R10 | Licença da camada "Regime florestal" por confirmar | Média | Médio | Bloqueio da T1.5: confirmar com ICNF/DGT antes de redistribuir |
 | R11 | Cálculo estrutural simplificado pode ser lido como dimensionamento | Média | Alto | Aviso obrigatório; FEM de Timoshenko validado com o TimoDS (flexão); torção não suportada |
-| R12 | Sem limite de pedidos nas rotas autenticadas | Média | Médio | Avaliar `slowapi` (nova dependência) |
+| R12 | Sem limite de pedidos nas rotas autenticadas | Média | Médio | Mitigado (D43): limite por utilizador; em memória do processo, por isso cada worker conta à parte |
 | R13 | Dados oficiais de Angola (floresta, cartografia) podem não existir em formato digital aberto | Alta | Médio | Fontes globais abertas com avisos nos relatórios; email ao IDF |
 
 ## 6.7 Modelo de entrada diária (copiar)

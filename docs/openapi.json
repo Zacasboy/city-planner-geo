@@ -2096,6 +2096,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2172,6 +2182,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -2264,6 +2284,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2352,6 +2382,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -2449,6 +2489,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -2560,6 +2610,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2656,6 +2716,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -2763,6 +2833,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -2881,6 +2961,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2979,6 +3069,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -3079,6 +3179,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3177,6 +3287,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -3390,6 +3510,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3476,6 +3606,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -3583,6 +3723,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -3692,6 +3842,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3794,6 +3954,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -3852,6 +4022,16 @@
               }
             },
             "description": "Token em falta, inválido ou expirado"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -3954,6 +4134,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {
@@ -4067,6 +4257,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -4160,6 +4360,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -4243,6 +4453,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -4320,6 +4540,16 @@
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -4386,6 +4616,16 @@
               }
             },
             "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
           },
           "500": {
             "content": {

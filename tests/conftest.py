@@ -49,3 +49,11 @@ def auth_headers(make_token: Callable[..., str]) -> Callable[[str], dict[str, st
         return {"Authorization": f"Bearer {make_token(user_id)}"}
 
     return make
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits() -> None:
+    """Cada teste começa com as contagens de pedidos a zero."""
+    from backend.app.rate_limit import reset_rate_limits
+
+    reset_rate_limits()
