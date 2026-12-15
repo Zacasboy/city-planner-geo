@@ -1,0 +1,67 @@
+"""Testes das traduções da interface (T3.5)."""
+
+import re
+import string
+from pathlib import Path
+
+import pytest
+
+from frontend.components.i18n import LANGUAGES, catalog, detect_language
+from tests.test_frontend_pages import LOGGED_IN, _page
+
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+KEY_USE = re.compile(r"""\bt\(\s*f?["']([a-z_]+\.[a-z_{}]+)["']""")
+
+
+def _fields(text: str) -> set[str]:
+    return {name for _, name, _, _ in string.Formatter().parse(text) if name}
+
+
+def test_every_language_has_every_key_with_the_same_placeholders() -> None:
+    english = catalog("en")
+    for language in LANGUAGES:
+        texts = catalog(language)
+        assert texts.keys() == english.keys(), language
+        for key, text in texts.items():
+            assert _fields(text) == _fields(english[key]), (language, key)
+            assert text.strip(), (language, key)
+
+
+def test_every_key_used_in_the_code_exists() -> None:
+    used: set[str] = set()
+    for path in FRONTEND.rglob("*.py"):
+        used |= set(KEY_USE.findall(path.read_text(encoding="utf-8")))
+    static = {key for key in used if "{" not in key}
+    assert static, "no translated texts found"
+    assert static <= catalog("en").keys(), static - catalog("en").keys()
+    for template in used - static:  # export.notes_{fmt}
+        prefix = template.split("{")[0]
+        assert any(key.startswith(prefix) for key in catalog("en")), template
+
+
+@pytest.mark.parametrize(
+    ("locale", "language"),
+    [("pt-PT", "pt"), ("pt-BR", "pt"), ("en-GB", "en"), ("fr-FR", "en"), (None, "en"), ("", "en")],
+)
+def test_browser_locale_detection(locale: str | None, language: str) -> None:
+    assert detect_language(locale) == language
+
+
+def test_portuguese_interface() -> None:
+    app = _page("home.py", LOGGED_IN)
+    app.session_state["language"] = "pt"
+    app.run()
+    assert not app.exception
+    assert app.title[0].value == "🏙️ City Planner Geo - Início"
+    assert any(b.label == "Sair" for b in app.button)
+
+
+def test_language_selector_switches_and_survives_logout() -> None:
+    app = _page("home.py", LOGGED_IN).run()
+    assert app.title[0].value.endswith("Home")
+    selector = next(s for s in app.selectbox if s.key == "language_selector")
+    selector.set_value("pt").run()
+    assert app.session_state["language"] == "pt"
+    assert app.title[0].value.endswith("Início")
+    next(b for b in app.button if b.label == "Sair").click().run()
+    assert app.session_state["language"] == "pt"

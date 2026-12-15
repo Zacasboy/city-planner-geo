@@ -12,6 +12,7 @@ from folium.plugins import Draw
 from streamlit_folium import st_folium
 
 from frontend.components.backend_client import post_json
+from frontend.components.i18n import t
 
 LISBON_CENTER = [38.7223, -9.1393]
 DEFAULT_ZOOM = 12
@@ -65,15 +66,15 @@ def render_map_selector(key: str = "map_selector") -> dict[str, Any] | None:
     drawings = (map_data or {}).get("all_drawings")
     if not drawings:
         if shared is not None:
-            st.caption("Using the area selected earlier (dashed). Draw a polygon to replace it.")
+            st.caption(t("map.using_shared"))
         return shared
 
     geometry: dict[str, Any] = drawings[-1]["geometry"]
     if geometry["type"] != "Polygon":
-        st.info("Please draw a polygon.")
+        st.info(t("map.draw_polygon"))
         return None
     if len(geometry["coordinates"][0]) < MIN_POLYGON_POINTS:
-        st.warning("Drawn polygon is too small (less than 4 points). Please draw a larger polygon.")
+        st.warning(t("map.too_small"))
         return None
     if geometry != shared:
         st.session_state[SHARED_AREA_KEY] = geometry
@@ -133,8 +134,9 @@ def send_polygon_to_backend(polygon_geojson: dict[str, Any]) -> tuple[bool, str]
     """
     summary, error = post_json("/geo/area", {"geojson": polygon_geojson})
     if error or summary is None:
-        return False, error or "The backend returned no result."
+        return False, error or t("map.no_result")
     st.session_state[SHARED_AREA_KEY] = polygon_geojson
     st.session_state[AREA_SUMMARY_KEY] = summary
     hectares = summary["area_m2"] / M2_PER_HECTARE
-    return True, f"Area accepted: {summary['area_m2']:,.0f} m² ({hectares:.2f} ha)"
+    area_m2 = f"{summary['area_m2']:,.0f}"
+    return True, t("map.area_accepted", area_m2=area_m2, hectares=f"{hectares:.2f}")

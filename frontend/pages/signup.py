@@ -3,35 +3,38 @@
 import streamlit as st
 
 from frontend.components.disclaimer_banner import render_disclaimer_banner
+from frontend.components.i18n import t
 from frontend.components.sidebar import render_sidebar
 from frontend.components.supabase_client import get_supabase_client
 
-st.title("📝 Sign Up")
+st.title(t("signup.title"))
 
 supabase = get_supabase_client()
 if not supabase:
     st.stop()
 
 with st.form("signup_form"):
-    email = st.text_input("Email", placeholder="Enter your email")
-    password = st.text_input("Password", type="password", placeholder="Enter your password")
-    submit_button = st.form_submit_button("Sign Up")
+    email = st.text_input(t("auth.email"), placeholder=t("auth.email_placeholder"))
+    password = st.text_input(
+        t("auth.password"), type="password", placeholder=t("auth.password_placeholder")
+    )
+    submit_button = st.form_submit_button(t("signup.submit"))
 
     if submit_button:
         if email and password:
             try:
                 response = supabase.auth.sign_up({"email": email, "password": password})
                 if response.user:
-                    st.success("Sign up successful! Please check your email for confirmation.")
+                    st.success(t("signup.success"))
                 else:
-                    st.error("Sign up failed. Please try again.")
+                    st.error(t("signup.failed"))
             except Exception as e:  # o cliente Supabase levanta vários tipos de erro
-                st.error(f"Sign up error: {e}")
+                st.error(t("signup.error", error=e))
         else:
-            st.warning("Please enter both email and password.")
+            st.warning(t("auth.both_required"))
 
 st.markdown("---")
-if st.button("Already have an account? Login"):
+if st.button(t("signup.to_login")):
     st.switch_page("pages/login.py")
 
 render_sidebar()
