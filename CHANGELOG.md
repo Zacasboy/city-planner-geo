@@ -35,6 +35,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   uma vez. Até 10 chaves ativas por utilizador. Projetos e gestão de chaves continuam a exigir a
   sessão. Nova página API keys. Migração `20261215120000_create_api_keys.sql` (com testes pgTAP)
   por aplicar no Supabase.
+- **SDK Python (T3.3):** pacote `cityplanner-sdk` em `sdk/` (só depende do `httpx`), com
+  métodos para viga, perfis, área, espécies, floresta, morfologia, materiais, exportação,
+  relatórios e projetos; erros como `CityPlannerError` e novas tentativas em 429/502/503/504.
 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as
