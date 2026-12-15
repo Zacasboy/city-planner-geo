@@ -187,6 +187,9 @@ para gerir projetos nem outras chaves; para isso é preciso entrar na aplicaçã
 curl -H "X-API-Key: cpg_..." https://<api>/structural/profiles
 ```
 
+Em Python, o SDK do repositório (`pip install ./sdk`) faz o mesmo com menos código; ver
+[`sdk/README.md`](../sdk/README.md).
+
 ### QGIS e ArcGIS
 Na página Urban Morphology, o separador **Export (GIS)** exporta a área e as pegadas dos edifícios
 (com alturas); na página Geo, **Export the area for GIS** exporta a área. Escolhe o formato,

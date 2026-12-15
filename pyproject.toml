@@ -62,7 +62,8 @@ convention = "google"
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["backend", "frontend", "shared"]
+files = ["backend", "frontend", "shared", "sdk/cityplanner_sdk"]
+mypy_path = "sdk"
 explicit_package_bases = true
 plugins = ["pydantic.mypy"]
 
@@ -78,7 +79,8 @@ disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=backend --cov=frontend --cov=shared --cov-report=term-missing --cov-fail-under=70"
+pythonpath = ["sdk"]
+addopts = "--cov=backend --cov=frontend --cov=shared --cov=cityplanner_sdk --cov-report=term-missing --cov-fail-under=70"
 
 [tool.coverage.run]
 branch = true
