@@ -2326,6 +2326,16 @@
               }
             ]
           },
+          "language": {
+            "default": "en",
+            "description": "Language of the report text: en or pt",
+            "enum": [
+              "en",
+              "pt"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
           "materials": {
             "anyOf": [
               {

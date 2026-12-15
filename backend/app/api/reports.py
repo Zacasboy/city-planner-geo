@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from backend.app.auth import CurrentUserId
 from backend.app.rate_limit import rate_limit
 from backend.app.services.report_context import MaterialsContext, MorphologyContext
+from backend.app.services.report_text import DEFAULT_LANGUAGE, ReportLanguage
 from backend.app.services.reports_service import ReportNotFoundError, ReportsService
 
 logger = logging.getLogger(__name__)
@@ -63,6 +64,9 @@ class StructuralReportRequest(BaseModel):
     ecology: EcologyContext | None = None
     morphology: MorphologyContext | None = None
     materials: MaterialsContext | None = None
+    language: ReportLanguage = Field(
+        default=DEFAULT_LANGUAGE, description="Language of the report text: en or pt"
+    )
 
 
 class ReportSummary(BaseModel):
@@ -124,6 +128,7 @@ async def generate_structural_report(
             idempotency_key=idempotency_key,
             morphology=request.morphology.model_dump() if request.morphology else None,
             materials=request.materials.model_dump() if request.materials else None,
+            language=request.language,
         )
     except Exception as e:
         raise _internal_error("generate report", e) from e

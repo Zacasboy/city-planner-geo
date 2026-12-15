@@ -64,10 +64,21 @@ class MaterialsContext(BaseModel):
     source: dict[str, Any] = Field(default_factory=dict, max_length=MAX_METRICS)
 
 
-def metric_rows(metrics: dict[str, float]) -> list[tuple[str, str]]:
-    """Linhas legíveis de métricas (``floor_area_ratio`` → ``Floor area ratio``)."""
+def metric_rows(
+    metrics: dict[str, float], labels: dict[str, str] | None = None
+) -> list[tuple[str, str]]:
+    """Linhas legíveis de métricas (``floor_area_ratio`` → ``Floor area ratio``).
+
+    Args:
+        metrics: Métricas por nome.
+        labels: Textos do relatório; usa ``metric.<nome>`` quando existir.
+    """
+    labels = labels or {}
     return [
-        (key.replace("_", " ").capitalize(), f"{value:.{SIGNIFICANT_DIGITS}g}")
+        (
+            labels.get(f"metric.{key}") or key.replace("_", " ").capitalize(),
+            f"{value:.{SIGNIFICANT_DIGITS}g}",
+        )
         for key, value in metrics.items()
     ]
 
