@@ -7,6 +7,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 ## [Unreleased]
 
 ### Adicionado
+- **Morfologia (T2.1):** fonte DBSM R2025 da JRC em `POST /morphology/analyze` e
+  `/morphology/context` com `data_source: "dbsm"`. Lê só a área pedida do GeoPackage de Portugal
+  (2,9 GB) por HTTP, através da R-tree; todos os edifícios trazem altura e uso
+  residencial/não residencial. Licença CC BY 4.0 + ODbL, sem restrição de uso comercial.
 - **Relatórios:** `GET /reports` lista os relatórios guardados de sessões anteriores (#50).
 - **Relatórios:** cabeçalho `Idempotency-Key` em `POST /reports/structural`; repetir o pedido
   depois de um timeout já não cria um PDF duplicado (#51).

@@ -168,6 +168,7 @@ Página em desenvolvimento, para acompanhar análises longas em segundo plano.
 | DGT (regime florestal) | Forest | Licença por confirmar junto da DGT |
 | OpenBuildingMap | Urban Morphology | ODbL |
 | GlobalBuildingAtlas | Urban Morphology (alturas) | CC BY-NC 4.0: só uso não comercial |
+| DBSM R2025 (JRC) | API de morfologia, `data_source: "dbsm"` | CC BY 4.0 + ODbL (dados OSM) |
 | ÖKOBAUDAT | Materials, IFC | Ver `docs/data_sources.md` |
 
 Detalhes de cada fonte em [`docs/data_sources.md`](data_sources.md).

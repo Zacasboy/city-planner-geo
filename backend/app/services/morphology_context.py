@@ -49,7 +49,7 @@ class ContextRequest(BaseModel):
         le=MAX_BUFFER_M,
         description="Width in metres of the surrounding ring",
     )
-    data_source: Literal["auto", "mock"] = Field(default="auto")
+    data_source: Literal["auto", "dbsm", "mock"] = Field(default="auto")
 
 
 class ComparisonRow(BaseModel):
