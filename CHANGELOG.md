@@ -16,7 +16,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   EN 10365, com erro < 1 % face aos valores tabelados (#52).
 - **Geo:** `POST /geo/area` valida a área desenhada e devolve a área (m²), o perímetro, o
   centroide e se está em Portugal continental. A página Geo deixa de ser simulada e a área
-  aceite passa para as páginas Ecology, Forest e Morphology.
+  aceite passa para as páginas Ecology, Forest e Morphology (#53).
+
+### Alterado
+- **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as
+  chamadas ao Storage correm numa thread (`asyncio.to_thread`) em vez de bloquearem o event loop;
+  um pedido lento deixa de atrasar os outros pedidos do mesmo processo.
 
 ## [1.0.0] - 2026-12-14
 
