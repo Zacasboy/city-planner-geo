@@ -130,7 +130,7 @@ def test_reports_page_sends_morphology_and_materials() -> None:
         page.session_state["materials_result"] = MATERIALS
         page.run()
         labels = [c.label for c in page.checkbox]
-        assert labels[0].startswith("Ecological context (GBIF): run the Ecology page")
+        assert labels[0].startswith("Ecological context (GBIF): run the Ecological Analysis page")
         assert [c.value for c in page.checkbox] == [False, True, True]
         page.button[0].click().run()
     body = post.call_args_list[1].kwargs["json"]

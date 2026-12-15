@@ -129,3 +129,19 @@ def test_structural_page_in_portuguese_keeps_the_section_values() -> None:
     section = next(r for r in app.radio if r.label == "Secção")
     assert section.value == "Rectangular"
     assert any(b.label == "Analisar viga" for b in app.button)
+
+
+def test_reports_and_orchestration_pages_in_portuguese() -> None:
+    app = _page("reports.py", LOGGED_IN)
+    app.session_state["language"] = "pt"
+    app.session_state["report_list"] = []
+    app.run()
+    assert not app.exception
+    assert app.title[0].value == "📋 Relatórios de análise estrutural"
+    labels = [box.label for box in app.checkbox]
+    assert labels[0] == "Contexto ecológico (GBIF): corre primeiro a página Análise ecológica"
+    orchestration = _page("orchestration.py", LOGGED_IN)
+    orchestration.session_state["language"] = "pt"
+    orchestration.run()
+    assert not orchestration.exception
+    assert any("GET /analysis/{id}" in text.value for text in orchestration.markdown)
