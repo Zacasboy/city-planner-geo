@@ -41,6 +41,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   chamadas ao Storage correm numa thread (`asyncio.to_thread`) em vez de bloquearem o event loop;
   um pedido lento deixa de atrasar os outros pedidos do mesmo processo (#54).
 
+### Corrigido
+- Um erro levantado num validador de um modelo (por exemplo um perfil desconhecido em
+  `POST /structural/beam`) dava 500 em vez de 422, porque o `ValueError` não era serializável. O
+  log dos erros de validação deixa de incluir os valores enviados.
+
 ### Segurança
 - **Limite de pedidos por utilizador:** 120/min em todas as rotas autenticadas e mais 20/min e
   300/dia nas que chamam serviços externos ou fazem cálculos longos (GBIF, floresta, morfologia,
