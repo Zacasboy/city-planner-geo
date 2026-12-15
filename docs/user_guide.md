@@ -159,3 +159,16 @@ A API REST está documentada no próprio backend, em `/docs` (Swagger), `/redoc`
 
 São públicos `/health`, `/` e as páginas de documentação. Todos os outros endpoints precisam do
 token de sessão no cabeçalho `Authorization: Bearer <token>`.
+
+### QGIS e ArcGIS
+Na página Urban Morphology, o separador **Export (GIS)** exporta a área e as pegadas dos edifícios
+(com alturas); na página Geo, **Export the area for GIS** exporta a área. Escolhe o formato,
+carrega em **Prepare file** e depois em **Download**:
+
+- **GeoPackage (.gpkg):** todas as camadas num ficheiro. É o recomendado para QGIS e ArcGIS Pro.
+- **Shapefile (.zip):** um shapefile por camada. Os nomes dos campos ficam com 10 caracteres no
+  máximo e listas ou objetos passam a texto.
+- **GeoJSON:** um ficheiro por camada (num ZIP se houver várias).
+
+As coordenadas estão sempre em WGS84 (EPSG:4326). Pela API: `POST /export/{gpkg|shp|geojson}` com
+`{"layers": {"nome": FeatureCollection}}`, até 5 camadas e 20 000 elementos por camada.

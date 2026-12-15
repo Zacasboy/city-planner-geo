@@ -17,6 +17,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 - **Geo:** `POST /geo/area` valida a área desenhada e devolve a área (m²), o perímetro, o
   centroide e se está em Portugal continental. A página Geo deixa de ser simulada e a área
   aceite passa para as páginas Ecology, Forest e Morphology (#53).
+- **Exportação para SIG (T3.4):** `POST /export/{geojson|gpkg|shp}` converte camadas GeoJSON em
+  GeoPackage, Shapefile (ZIP) ou GeoJSON para QGIS e ArcGIS. A página Urban Morphology tem o
+  separador «Export (GIS)» (área e pegadas com alturas) e a página Geo exporta a área. Novas
+  dependências `geopandas` e `pyogrio`, previstas na arquitetura.
 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as

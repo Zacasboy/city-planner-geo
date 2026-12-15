@@ -870,6 +870,27 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "ExportRequest": {
+        "description": "Camadas a exportar: nome da camada → FeatureCollection GeoJSON (EPSG:4326).",
+        "properties": {
+          "layers": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "description": "Layer name (lowercase, digits, _) to GeoJSON FeatureCollection in EPSG:4326",
+            "maxProperties": 5,
+            "minProperties": 1,
+            "title": "Layers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "layers"
+        ],
+        "title": "ExportRequest",
+        "type": "object"
+      },
       "MaterialQuantities": {
         "description": "Volume somado por material (ou combinação de materiais) atribuído.",
         "properties": {
@@ -2669,6 +2690,130 @@
         "summary": "Occurrences of a species",
         "tags": [
           "ecology"
+        ]
+      }
+    },
+    "/export/{fmt}": {
+      "post": {
+        "description": "Converte camadas GeoJSON (EPSG:4326) num ficheiro para QGIS ou ArcGIS.\n\n``geojson``: uma camada sai em ``.geojson``, várias num ZIP. ``gpkg``: todas as camadas num\nGeoPackage. ``shp``: um Shapefile por camada num ZIP (nomes de campos com 10 caracteres no\nmáximo; uma só família de geometria por camada). Até 5 camadas e 20 000 elementos cada.\n\nRaises:\n    HTTPException: 400 se uma camada for inválida ou não couber no formato pedido.",
+        "operationId": "export_gis_export__fmt__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fmt",
+            "required": true,
+            "schema": {
+              "enum": [
+                "geojson",
+                "gpkg",
+                "shp"
+              ],
+              "title": "Fmt",
+              "type": "string"
+            }
+          },
+          {
+            "description": "File name without extension",
+            "in": "query",
+            "name": "basename",
+            "required": false,
+            "schema": {
+              "default": "city_planner_export",
+              "description": "File name without extension",
+              "pattern": "^[A-Za-z0-9_-]{1,60}$",
+              "title": "Basename",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/geo+json": {},
+              "application/geopackage+sqlite3": {},
+              "application/zip": {}
+            },
+            "description": "The file, as an attachment"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export GeoJSON layers for GIS",
+        "tags": [
+          "export"
         ]
       }
     },
@@ -4700,6 +4845,10 @@
     {
       "description": "Quantidades de um modelo IFC (IfcOpenShell).",
       "name": "bim"
+    },
+    {
+      "description": "Camadas para QGIS/ArcGIS: GeoJSON, GeoPackage, Shapefile.",
+      "name": "export"
     },
     {
       "description": "Relatórios PDF guardados no Supabase Storage.",

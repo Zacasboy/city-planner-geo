@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.app.api import bim, materials, morphology, reports
+from backend.app.api import bim, export, materials, morphology, reports
 from backend.app.auth import get_current_user
 from backend.app.config import settings
 from backend.app.observability import init_sentry
@@ -247,6 +247,9 @@ app.include_router(
     tags=["bim"],
     dependencies=HEAVY,
     responses=AUTH | error_responses(status.HTTP_413_CONTENT_TOO_LARGE),
+)
+app.include_router(
+    export.router, dependencies=HEAVY, responses=AUTH | error_responses(status.HTTP_400_BAD_REQUEST)
 )
 app.include_router(
     reports.router,

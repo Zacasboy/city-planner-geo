@@ -516,7 +516,12 @@ def test_morphology_page_sends_include_footprints_and_draws_the_3d_view() -> Non
         app.button[0].click().run()
     assert not app.exception
     assert post.call_args.kwargs["json"]["include_footprints"] is True
-    assert [t.label for t in app.tabs] == ["Metrics", "3D view", "Compare with surroundings"]
+    assert [t.label for t in app.tabs] == [
+        "Metrics",
+        "3D view",
+        "Compare with surroundings",
+        "Export (GIS)",
+    ]
     assert any("LoD1" in c.value for c in app.caption)
     assert any("under 10 m" in c.value for c in app.caption)
 

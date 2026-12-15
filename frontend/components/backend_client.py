@@ -113,3 +113,34 @@ def post_bytes(
     except requests.RequestException as error:
         return _failure(path, error)
     return _result(response)
+
+
+def post_for_file(
+    path: str, payload: dict[str, Any], params: dict[str, Any] | None = None
+) -> tuple[tuple[bytes, str] | None, str]:
+    """Envia um pedido POST autenticado cuja resposta é um ficheiro (por exemplo `/export/gpkg`).
+
+    Args:
+        path: Caminho da rota.
+        payload: Corpo JSON do pedido.
+        params: Parâmetros da query.
+
+    Returns:
+        Um par ((conteúdo, nome_do_ficheiro), mensagem_de_erro); a mensagem é vazia se o
+        pedido tiver sucesso. O nome vem do cabeçalho `Content-Disposition`.
+    """
+    try:
+        response = requests.post(
+            f"{backend_url()}{path}",
+            json=payload,
+            params=params,
+            headers=auth_headers(),
+            timeout=UPLOAD_TIMEOUT_S,
+        )
+    except requests.RequestException as error:
+        return _failure(path, error)
+    if response.status_code != HTTP_OK:
+        return None, _error_message(response)
+    disposition = response.headers.get("Content-Disposition", "")
+    filename = disposition.split("filename=")[-1].strip('"') if "filename=" in disposition else ""
+    return (response.content, filename or "export"), ""

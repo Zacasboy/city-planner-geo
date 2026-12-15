@@ -9,6 +9,7 @@ from typing import Any
 import streamlit as st
 
 from frontend.components.disclaimer_banner import render_disclaimer_banner
+from frontend.components.gis_export import polygon_layer, render_gis_export
 from frontend.components.map_selector import (
     AREA_SUMMARY_KEY,
     M2_PER_HECTARE,
@@ -53,6 +54,9 @@ if polygon_geojson:
         summary = st.session_state.get(AREA_SUMMARY_KEY)
         if summary:
             _show_summary(summary)
+            with st.expander("Export the area for GIS"):
+                area_layer = polygon_layer(summary["geometry"], {"area_m2": summary["area_m2"]})
+                render_gis_export({"area": area_layer}, "area", key="geo_export")
     else:
         st.error(f"Invalid polygon: {error_msg}")
 else:

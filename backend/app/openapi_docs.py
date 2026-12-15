@@ -40,6 +40,7 @@ OPENAPI_TAGS: list[dict[str, str]] = [
     },
     {"name": "materials", "description": "Catálogo de materiais com carbono A1-A3 (ÖKOBAUDAT)."},
     {"name": "bim", "description": "Quantidades de um modelo IFC (IfcOpenShell)."},
+    {"name": "export", "description": "Camadas para QGIS/ArcGIS: GeoJSON, GeoPackage, Shapefile."},
     {"name": "reports", "description": "Relatórios PDF guardados no Supabase Storage."},
     {"name": "orchestration", "description": "Tarefas longas em segundo plano (Celery)."},
 ]
