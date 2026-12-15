@@ -4,14 +4,16 @@ T2.1/T2.7: métricas de uma área a partir dos edifícios do OpenBuildingMap.
 T2.6: vista 3D (PyDeck) e comparação com a faixa envolvente.
 """
 
+import json
 from typing import Any
 
 import altair as alt
 import pandas as pd
 import streamlit as st
 
-from frontend.components.building_3d import render_building_3d
+from frontend.components.building_3d import footprints_geojson, render_building_3d
 from frontend.components.disclaimer_banner import render_disclaimer_banner
+from frontend.components.gis_export import polygon_layer, render_gis_export
 from frontend.components.map_selector import render_map_selector, validate_polygon
 from frontend.components.morphology_client import fetch_context, fetch_morphology
 from frontend.components.sidebar import render_sidebar
@@ -105,6 +107,16 @@ def _render_comparison(polygon: dict[str, Any]) -> None:
         st.caption(note)
 
 
+def _render_export(polygon: dict[str, Any], data: dict[str, Any]) -> None:
+    attribution = data["details"].get("attribution", data["data_source_used"])
+    layers = {"area": polygon_layer(polygon, {"area_m2": data["analysis_area_m2"]})}
+    footprints = data.get("footprints") or []
+    if footprints:
+        layers["buildings"] = json.loads(footprints_geojson(footprints, attribution))
+    render_gis_export(layers, "morphology", key="morphology_export")
+    st.caption(f"Data: {attribution}")
+
+
 def _render_result(data: dict[str, Any]) -> None:
     details = data["details"]
     coverage = details["height_coverage_percent"]
@@ -154,8 +166,8 @@ else:
                 st.session_state[RESULT_KEY] = {"polygon": polygon, "data": data}
         stored = st.session_state.get(RESULT_KEY)
         if stored and stored["polygon"] == polygon:
-            overview_tab, view_3d_tab, compare_tab = st.tabs(
-                ["Metrics", "3D view", "Compare with surroundings"]
+            overview_tab, view_3d_tab, compare_tab, export_tab = st.tabs(
+                ["Metrics", "3D view", "Compare with surroundings", "Export (GIS)"]
             )
             with overview_tab:
                 _render_result(stored["data"])
@@ -163,6 +175,8 @@ else:
                 render_building_3d(stored["data"])
             with compare_tab:
                 _render_comparison(polygon)
+            with export_tab:
+                _render_export(polygon, stored["data"])
 
 render_sidebar()
 render_disclaimer_banner()

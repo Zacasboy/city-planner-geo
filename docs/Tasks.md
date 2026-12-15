@@ -42,7 +42,7 @@
 - [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) com dados regionais reais do utilizador (sem fonte pública) + gestão de checkpoints; condicionada à disponibilidade desses dados
 - [ ] **T3.2** Upload de dados do utilizador para *fine-tuning*
 - [ ] **T3.3** API REST pública: chaves, rate limiting, SDK Python
-- [ ] **T3.4** Exportação para QGIS/ArcGIS (GeoJSON, Shapefile)
+- [x] **T3.4** Exportação para QGIS/ArcGIS: `POST /export/{geojson|gpkg|shp}` (GeoPandas + pyogrio), separador «Export (GIS)» na Morfologia e exportação da área na página Geo
 - [ ] **T3.5** Internacionalização EN
 
 ## Fase 4 — v2.0
