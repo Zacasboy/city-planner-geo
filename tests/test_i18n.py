@@ -65,3 +65,16 @@ def test_language_selector_switches_and_survives_logout() -> None:
     assert app.title[0].value.endswith("Início")
     next(b for b in app.button if b.label == "Sair").click().run()
     assert app.session_state["language"] == "pt"
+
+
+@pytest.mark.parametrize(
+    ("page", "title"),
+    [("ecology.py", "🌱 Painel ecológico"), ("forest.py", "🌲 Painel florestal")],
+)
+def test_translated_pages_render_in_portuguese(page: str, title: str) -> None:
+    app = _page(page, LOGGED_IN)
+    app.session_state["language"] = "pt"
+    app.run()
+    assert not app.exception
+    assert app.title[0].value == title
+    assert any("polígono" in info.value for info in app.info)

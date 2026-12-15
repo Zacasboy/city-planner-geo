@@ -40,8 +40,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   relatórios e projetos; erros como `CityPlannerError` e novas tentativas em 429/502/503/504.
 - **Interface em PT-PT e EN (T3.5, parte 1):** escolha da língua na barra lateral e deteção
   da língua do navegador. Traduzidos a navegação, a barra lateral, o aviso, Home, Login, Sign up,
-  Área de análise, Projetos, Chaves de API, o mapa e a exportação SIG; as restantes páginas
-  continuam em inglês.
+  Área de análise, Projetos, Chaves de API, o mapa e a exportação SIG.
+- **Interface em PT-PT e EN (T3.5, parte 2):** painéis ecológico e florestal traduzidos.
 
 ### Alterado
 - **Desempenho:** a análise da viga, o cálculo das métricas de morfologia, a geração do PDF e as

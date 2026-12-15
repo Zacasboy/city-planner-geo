@@ -53,9 +53,9 @@ if polygon_geojson:
                 area_layer = polygon_layer(summary["geometry"], {"area_m2": summary["area_m2"]})
                 render_gis_export({"area": area_layer}, "area", key="geo_export")
     else:
-        st.error(t("geo.invalid", error=error_msg))
+        st.error(t("map.invalid", error=error_msg))
 else:
-    st.info(t("geo.draw_first"))
+    st.info(t("map.draw_first"))
 
 if shared_area() is not None and st.button(t("geo.clear")):
     clear_shared_area()
