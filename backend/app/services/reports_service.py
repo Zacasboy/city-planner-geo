@@ -7,168 +7,23 @@ import asyncio
 import logging
 import uuid
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
-from jinja2 import Environment
+from jinja2 import Environment, FileSystemLoader
 
 from backend.app.config import settings
+from backend.app.services.report_context import MAX_MATERIALS, metric_rows, source_line
 from supabase import Client
 
 logger = logging.getLogger(__name__)
 
 supabase: Client = Client(settings.SUPABASE_URL, settings.SUPABASE_SECRET_KEY)
 
+TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+STRUCTURAL_TEMPLATE = "structural_report.html"
 # autoescape evita que valores do pedido injetem HTML no PDF.
-_JINJA_ENV = Environment(autoescape=True)  # noqa: S701
-
-
-STRUCTURAL_REPORT_TEMPLATE = """\
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>{{ title }}</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; }
-        .header {
-            text-align: center;
-            border-bottom: 2px solid #333;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-        }
-        .title { color: #2c3e50; font-size: 24px; margin-bottom: 10px; }
-        .subtitle { color: #7f8c8d; font-size: 16px; }
-        .section { margin: 30px 0; }
-        .section-title { color: #34495e; border-left: 4px solid #3498db; padding-left: 15px; }
-        .table { width: 100%; border-collapse: collapse; margin: 15px 0; }
-        .table th, .table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-        .table th { background-color: #f2f2f2; }
-        .table tr:nth-child(even) { background-color: #f9f9f9; }
-        .footer { text-align: center; margin-top: 50px; color: #95a5a6; font-size: 12px; }
-        .note { font-size: 13px; color: #555; }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <div class="title">{{ title }}</div>
-        <div class="subtitle">Report ID: {{ report_id }}</div>
-        <div class="subtitle">Generated: {{ generated_at }}</div>
-        {% if user_id != 'anonymous' %}
-        <div class="subtitle">User: {{ user_id }}</div>
-        {% endif %}
-    </div>
-
-    <div class="section">
-        <div class="section-title">Beam Properties</div>
-        <table class="table">
-            <tr><th>Parameter</th><th>Value</th></tr>
-            <tr><td>Length</td><td>{{ beam_data.length }} m</td></tr>
-            {% if beam_data.section %}
-            <tr><td>Cross-sectional Area</td><td>{{ beam_data.section.area }} m²</td></tr>
-            <tr><td>Moment of Inertia</td><td>{{ beam_data.section.moment_of_inertia }} m⁴</td></tr>
-            <tr><td>Section Depth</td><td>{{ beam_data.section.height }} m</td></tr>
-            {% else %}
-            <tr><td>Width</td><td>{{ beam_data.width }} m</td></tr>
-            <tr><td>Height</td><td>{{ beam_data.height }} m</td></tr>
-            <tr><td>Cross-sectional Area</td>
-                <td>{{ beam_data.width * beam_data.height }} m²</td></tr>
-            {% endif %}
-        </table>
-    </div>
-
-    <div class="section">
-        <div class="section-title">Material Properties</div>
-        <table class="table">
-            <tr><th>Property</th><th>Value</th></tr>
-            <tr><td>Young's Modulus</td><td>{{ beam_data.youngs_modulus / 1e9 }} GPa</td></tr>
-            <tr><td>Density</td><td>{{ beam_data.density }} kg/m³</td></tr>
-            <tr><td>Yield Stress</td><td>{{ beam_data.yield_stress / 1e6 }} MPa</td></tr>
-        </table>
-    </div>
-
-    <div class="section">
-        <div class="section-title">Loads and Supports</div>
-        <table class="table">
-            <tr><th>Item</th><th>Value</th></tr>
-            <tr><td>Point Load</td><td>
-                {{ beam_data.point_loads[0].magnitude / 1000 }} kN
-                at {{ beam_data.point_loads[0].position }} m
-            </td></tr>
-            <tr><td>Supports</td><td>
-                {% for support in beam_data.supports %}
-                {{ support.type }} at {{ support.position }} m
-                {%- if not loop.last %}, {% endif %}
-                {% endfor %}
-            </td></tr>
-        </table>
-    </div>
-
-    <div class="section">
-        <div class="section-title">Analysis Results</div>
-        <table class="table">
-            <tr><th>Parameter</th><th>Value</th></tr>
-            <tr><td>Maximum Deflection</td>
-                <td>{{ "%.3f"|format(analysis_results.max_deflection * 1000) }} mm</td></tr>
-            <tr><td>Maximum Stress</td>
-                <td>{{ "%.2f"|format(analysis_results.max_stress / 1e6) }} MPa</td></tr>
-            <tr><td>Utilization Ratio</td>
-                <td>{{ "%.3f"|format(analysis_results.utilization_ratio) }}</td></tr>
-            <tr><td>Utilization check</td><td>
-                {% if analysis_results.utilization_ratio < 1.0 %}
-                Bending stress below the yield stress (preliminary, not a code check)
-                {% else %}
-                Bending stress above the yield stress (preliminary, not a code check)
-                {% endif %}
-            </td></tr>
-        </table>
-    </div>
-
-    <div class="section">
-        <div class="section-title">Analysis Details</div>
-        <table class="table">
-            <tr><th>Parameter</th><th>Value</th></tr>
-            {% for label, value in detail_rows %}
-            <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
-            {% endfor %}
-        </table>
-    </div>
-
-    {% if ecology %}
-    <div class="section">
-        <div class="section-title">Ecological Context</div>
-        <p>Species recorded in the selected area (source: GBIF.org, only records licensed
-            {{ ecology.allowed_licenses|join(' / ') }}).</p>
-        <table class="table">
-            <tr><th>Species found</th>
-                <td>{{ ecology.species|length }}{{ "+" if ecology.species_limit_reached }}
-                (top {{ ecology_top|length }} listed)</td></tr>
-            <tr><th>Records used</th><td>{{ ecology.total_records }}</td></tr>
-            <tr><th>Records excluded (license)</th>
-                <td>{{ ecology.records_excluded_by_license }}</td></tr>
-        </table>
-        <table class="table">
-            <tr><th>Scientific name</th><th>Records</th></tr>
-            {% for item in ecology_top %}
-            <tr><td>{{ item.scientific_name }}</td><td>{{ item.records }}</td></tr>
-            {% endfor %}
-        </table>
-        <p class="note">Record counts show observation effort, not abundance.</p>
-        <p class="note">GBIF data under CC0 or CC BY 4.0; attribution to each record's provider
-            is required.</p>
-    </div>
-    {% endif %}
-
-    <div class="section">
-        <div class="section-title">Disclaimer</div>
-        <p class="note">{{ disclaimer }}</p>
-    </div>
-
-    <div class="footer">
-        <p>Generated by City Planner Geo ({{ generated_at }}).</p>
-    </div>
-</body>
-</html>
-"""
+_JINJA_ENV = Environment(loader=FileSystemLoader(TEMPLATES_DIR), autoescape=True)  # noqa: S701
 
 
 REPORTS_BUCKET = "reports"
@@ -254,6 +109,25 @@ def format_details(details: dict[str, Any]) -> list[tuple[str, str]]:
     return rows
 
 
+def _context_sections(
+    morphology: dict[str, Any] | None, materials: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Variáveis do template para as secções de morfologia e de materiais."""
+    morphology_rows = []
+    if morphology:
+        for group in ("density_metrics", "height_metrics", "occupation_metrics"):
+            morphology_rows += metric_rows(morphology.get(group) or {})
+    top = (materials or {}).get("results", [])[:MAX_MATERIALS]
+    return {
+        "morphology": morphology,
+        "morphology_rows": morphology_rows,
+        "materials": materials,
+        "materials_top": top,
+        "materials_have_costs": any(item.get("user_cost") is not None for item in top),
+        "materials_source": source_line((materials or {}).get("source") or {}),
+    }
+
+
 class ReportsService:
     """Service for generating and managing PDF reports."""
 
@@ -264,6 +138,8 @@ class ReportsService:
         user_id: str,
         ecology: dict[str, Any] | None = None,
         idempotency_key: str | None = None,
+        morphology: dict[str, Any] | None = None,
+        materials: dict[str, Any] | None = None,
     ) -> str:
         """Generate a PDF report for structural beam analysis.
 
@@ -274,6 +150,8 @@ class ReportsService:
             ecology: Optional result of `/ecology/area-species` to include as context
             idempotency_key: Optional client key; repeating it returns the same report
                 instead of storing a second copy
+            morphology: Optional `MorphologyContext` (urban morphology section)
+            materials: Optional `MaterialsContext` (embodied carbon section)
 
         Returns:
             str: Report ID (UUID) used for storage and retrieval
@@ -290,13 +168,14 @@ class ReportsService:
                 "analysis_results": analysis_results,
                 "ecology": ecology,
                 "ecology_top": (ecology or {}).get("species", [])[:ECOLOGY_TOP_SPECIES],
+                **_context_sections(morphology, materials),
                 "disclaimer": DISCLAIMER,
                 "detail_rows": format_details(analysis_results.get("details", {})),
                 "title": "Structural Beam Analysis Report",
                 "company": "City Planner Geo",
             }
 
-            html_string = _JINJA_ENV.from_string(STRUCTURAL_REPORT_TEMPLATE).render(**template_data)
+            html_string = _JINJA_ENV.get_template(STRUCTURAL_TEMPLATE).render(**template_data)
 
             pdf_bytes = await asyncio.to_thread(self._render_pdf, html_string)
 

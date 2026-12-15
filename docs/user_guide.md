@@ -122,8 +122,11 @@ não existem. Cada página de análise continua a aplicar os seus próprios limi
 - **Limites:**
   - A lista mostra os 50 relatórios mais recentes da tua conta, também de sessões anteriores.
     Usa **Refresh list** para a atualizar.
-  - Só tu vês os teus relatórios. Se fizeres antes a Ecological Analysis na mesma
-  sessão, o PDF inclui também esse contexto ecológico.
+  - Só tu vês os teus relatórios.
+  - O PDF pode juntar o último resultado das páginas Ecological Analysis (espécies), Urban
+    Morphology (métricas e tipo morfológico, sem as pegadas) e Materials (até 15 materiais, com
+    os teus custos se os indicaste), se as usares antes na mesma sessão. Cada secção tem a sua
+    caixa no formulário; as que não correste aparecem desativadas.
 
 ### 🔄 Orchestration
 Página em desenvolvimento, para acompanhar análises longas em segundo plano.

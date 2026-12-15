@@ -14,6 +14,7 @@ import streamlit as st
 from frontend.components.csv_export import to_safe_csv
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.materials_client import CATEGORIES, fetch_materials
+from frontend.components.report_context import MATERIALS_RESULT_KEY
 from frontend.components.sidebar import render_sidebar
 
 BASES = {"per m³": "per_m3", "per kg": "per_kg", "per m²": "per_m2"}
@@ -116,6 +117,7 @@ else:
     if error or data is None:
         st.error(error)
     else:
+        st.session_state[MATERIALS_RESULT_KEY] = data
         _render_result(data, costs)
 
 render_sidebar()

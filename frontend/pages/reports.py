@@ -14,6 +14,11 @@ import streamlit as st
 
 from frontend.components.backend_client import get_json
 from frontend.components.disclaimer_banner import render_disclaimer_banner
+from frontend.components.report_context import (
+    ecology_for_report,
+    materials_for_report,
+    morphology_for_report,
+)
 from frontend.components.settings import REQUEST_TIMEOUT_S, auth_headers, backend_url
 from frontend.components.sidebar import render_sidebar
 
@@ -26,17 +31,24 @@ REPORT_LIST_KEY = "report_list"
 PENDING_KEYS = "pending_report_keys"
 
 
+CONTEXT_SECTIONS = {
+    "ecology": ("Ecological context (GBIF)", "Ecology", ecology_for_report),
+    "morphology": ("Urban morphology", "Urban Morphology", morphology_for_report),
+    "materials": ("Materials (embodied carbon)", "Materials", materials_for_report),
+}
+
+
+def _context_checkbox(label: str, page: str, data: dict[str, Any] | None) -> bool:
+    return st.checkbox(
+        f"Include {label}" if data else f"{label}: run the {page} page first",
+        value=data is not None,
+        disabled=data is None,
+        help=f"The last result of the {page} page is added to the PDF.",
+    )
+
+
 def _connection_error() -> None:
     st.error("Could not connect to backend. Please ensure the backend is running.")
-
-
-def _ecology_for_report() -> dict[str, Any] | None:
-    """Devolve o último resultado ecológico da sessão, se existir."""
-    stored = st.session_state.get("ecology_result")
-    if isinstance(stored, dict) and isinstance(stored.get("data"), dict):
-        data: dict[str, Any] = stored["data"]
-        return data
-    return None
 
 
 def _idempotency_key(payload: dict[str, Any]) -> tuple[str, str]:
@@ -46,9 +58,14 @@ def _idempotency_key(payload: dict[str, Any]) -> tuple[str, str]:
     return fingerprint, pending.setdefault(fingerprint, uuid.uuid4().hex)
 
 
-def _generate_report(beam_data: dict[str, Any], ecology: dict[str, Any] | None = None) -> None:
-    """Analisa a viga no backend e pede o relatório PDF com esse resultado."""
-    fingerprint, key = _idempotency_key({"beam_data": beam_data, "ecology": ecology})
+def _generate_report(beam_data: dict[str, Any], context: dict[str, Any]) -> None:
+    """Analisa a viga no backend e pede o relatório PDF com esse resultado.
+
+    Args:
+        beam_data: Pedido de `/structural/beam`.
+        context: Secções opcionais (`ecology`, `morphology`, `materials`), None se excluídas.
+    """
+    fingerprint, key = _idempotency_key({"beam_data": beam_data, **context})
     try:
         with st.spinner("Generating report..."):
             analysis = requests.post(
@@ -63,11 +80,7 @@ def _generate_report(beam_data: dict[str, Any], ecology: dict[str, Any] | None =
             analysis_results = analysis.json()
             response = requests.post(
                 f"{backend_url()}/reports/structural",
-                json={
-                    "beam_data": beam_data,
-                    "analysis_results": analysis_results,
-                    "ecology": ecology,
-                },
+                json={"beam_data": beam_data, "analysis_results": analysis_results, **context},
                 headers=auth_headers() | {"Idempotency-Key": key},
                 timeout=REQUEST_TIMEOUT_S,
             )
@@ -198,13 +211,11 @@ with st.form("manual_report_form"):
             "Yield Stress (MPa)", min_value=1.0, value=250.0, step=1.0
         )
     point_load_kn = st.number_input("Point Load (kN)", min_value=0.0, value=10.0, step=0.5)
-    ecology_available = _ecology_for_report() is not None
-    include_ecology = st.checkbox(
-        "Include ecological context (GBIF)",
-        value=ecology_available,
-        disabled=not ecology_available,
-        help="Run the Ecology page first; its last result is added to the PDF.",
-    )
+    st.caption("Add the last result of other pages (run them first in this session):")
+    chosen = {
+        name: _context_checkbox(label, page, loader())
+        for name, (label, page, loader) in CONTEXT_SECTIONS.items()
+    }
     submitted = st.form_submit_button("Generate Report from Manual Data", type="secondary")
 
 if submitted:
@@ -222,7 +233,7 @@ if submitted:
                 {"position": beam_length, "type": "roller"},
             ],
         },
-        ecology=_ecology_for_report() if include_ecology else None,
+        {name: CONTEXT_SECTIONS[name][2]() if wanted else None for name, wanted in chosen.items()},
     )
 
 st.subheader("View Existing Reports")

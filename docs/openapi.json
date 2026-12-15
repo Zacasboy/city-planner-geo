@@ -891,6 +891,43 @@
         "title": "ExportRequest",
         "type": "object"
       },
+      "MaterialContext": {
+        "description": "Um material sugerido.",
+        "properties": {
+          "gwp": {
+            "title": "Gwp",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 500,
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "maxLength": 500,
+            "title": "Unit",
+            "type": "string"
+          },
+          "user_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Cost"
+          }
+        },
+        "required": [
+          "name",
+          "unit",
+          "gwp"
+        ],
+        "title": "MaterialContext",
+        "type": "object"
+      },
       "MaterialQuantities": {
         "description": "Volume somado por material (ou combinação de materiais) atribuído.",
         "properties": {
@@ -1030,6 +1067,129 @@
           "dataset"
         ],
         "title": "MaterialResult",
+        "type": "object"
+      },
+      "MaterialsContext": {
+        "description": "Sugestão de materiais por carbono (resultado de `/materials/suggest`).",
+        "properties": {
+          "basis": {
+            "maxLength": 500,
+            "title": "Basis",
+            "type": "string"
+          },
+          "carbon_metric": {
+            "maxLength": 500,
+            "title": "Carbon Metric",
+            "type": "string"
+          },
+          "category": {
+            "maxLength": 500,
+            "title": "Category",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Notes",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialContext"
+            },
+            "maxItems": 100,
+            "title": "Results",
+            "type": "array"
+          },
+          "source": {
+            "additionalProperties": true,
+            "maxProperties": 20,
+            "title": "Source",
+            "type": "object"
+          }
+        },
+        "required": [
+          "category",
+          "basis",
+          "carbon_metric",
+          "results"
+        ],
+        "title": "MaterialsContext",
+        "type": "object"
+      },
+      "MorphologyContext": {
+        "description": "Métricas de morfologia urbana da área (resultado de `/morphology/analyze`).",
+        "properties": {
+          "analysis_area_m2": {
+            "minimum": 0.0,
+            "title": "Analysis Area M2",
+            "type": "number"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
+          "building_count": {
+            "minimum": 0.0,
+            "title": "Building Count",
+            "type": "integer"
+          },
+          "data_source_used": {
+            "maxLength": 500,
+            "title": "Data Source Used",
+            "type": "string"
+          },
+          "density_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 20,
+            "title": "Density Metrics",
+            "type": "object"
+          },
+          "height_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 20,
+            "title": "Height Metrics",
+            "type": "object"
+          },
+          "occupation_metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 20,
+            "title": "Occupation Metrics",
+            "type": "object"
+          },
+          "typology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypologyContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "analysis_area_m2",
+          "building_count",
+          "data_source_used"
+        ],
+        "title": "MorphologyContext",
         "type": "object"
       },
       "MorphologyRequest": {
@@ -1818,6 +1978,26 @@
                 "type": "null"
               }
             ]
+          },
+          "materials": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MaterialsContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "morphology": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MorphologyContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1983,6 +2163,35 @@
           "status"
         ],
         "title": "TaskStatus",
+        "type": "object"
+      },
+      "TypologyContext": {
+        "description": "Tipo morfológico atribuído à área.",
+        "properties": {
+          "disclaimer": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 500,
+            "title": "Label",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "TypologyContext",
         "type": "object"
       }
     },
