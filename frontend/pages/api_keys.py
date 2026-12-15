@@ -6,6 +6,7 @@ import streamlit as st
 
 from frontend.components.backend_client import delete_request, get_json, post_json
 from frontend.components.disclaimer_banner import render_disclaimer_banner
+from frontend.components.i18n import t
 from frontend.components.sidebar import render_sidebar
 
 KEYS_KEY = "api_keys_list"
@@ -28,11 +29,16 @@ def _key_row(item: dict[str, Any]) -> None:
     created = item["created_at"][:10]
     if item.get("revoked_at"):
         name_col.write(
-            f"~~{item['name']}~~ · `{item['prefix']}…` · revoked {item['revoked_at'][:10]}"
+            t(
+                "keys.revoked_row",
+                name=item["name"],
+                prefix=item["prefix"],
+                date=item["revoked_at"][:10],
+            )
         )
         return
-    name_col.write(f"**{item['name']}** · `{item['prefix']}…` · created {created}")
-    if action_col.button("Revoke", key=f"revoke_{item['id']}"):
+    name_col.write(t("keys.row", name=item["name"], prefix=item["prefix"], date=created))
+    if action_col.button(t("keys.revoke"), key=f"revoke_{item['id']}"):
         _, error = delete_request(f"/api-keys/{item['id']}")
         if error:
             st.error(error)
@@ -41,23 +47,19 @@ def _key_row(item: dict[str, Any]) -> None:
             st.rerun()
 
 
-st.title("🔑 API keys")
-st.write(
-    "Use an API key to call the API from your own scripts or GIS tools, in the `X-API-Key` "
-    "header. A key acts as you: keep it secret and revoke it if it leaks. Keys cannot manage "
-    "projects or other keys."
-)
+st.title(t("keys.title"))
+st.write(t("keys.intro"))
 created = st.session_state.pop(NEW_KEY, None)
 if created:
-    st.success(f"Key “{created['name']}” created. Copy it now: it will not be shown again.")
+    st.success(t("keys.created", name=created["name"]))
     st.code(created["key"], language=None)
 
 for item in _keys():
     _key_row(item)
 
 with st.form("new_api_key", clear_on_submit=True):
-    name = st.text_input("Name (for example, the system that uses it)", max_chars=120)
-    if st.form_submit_button("Create key") and name.strip():
+    name = st.text_input(t("keys.name"), max_chars=120)
+    if st.form_submit_button(t("keys.create")) and name.strip():
         data, error = post_json("/api-keys", {"name": name.strip()})
         if error:
             st.error(error)
@@ -66,7 +68,7 @@ with st.form("new_api_key", clear_on_submit=True):
             st.session_state.pop(KEYS_KEY, None)
             st.rerun()
 
-with st.expander("Example"):
+with st.expander(t("keys.example")):
     st.code(
         'curl -H "X-API-Key: cpg_..." https://<api>/structural/profiles',
         language="bash",

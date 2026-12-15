@@ -15,6 +15,10 @@ entidades oficiais.
 
 Depois de entrares, a **Home** tem um botão para cada página. A barra lateral mostra a mesma lista.
 
+**Língua:** na primeira visita, a aplicação usa a língua do navegador (português ou inglês; outras
+línguas ficam em inglês). Muda-a em **Language / Idioma**, no topo da barra lateral. A escolha
+mantém-se depois de saíres. Algumas páginas de análise ainda estão só em inglês.
+
 ## 2. Desenhar uma área
 
 As páginas Geo, Ecological, Forest e Urban Morphology começam com um mapa.

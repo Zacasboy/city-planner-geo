@@ -6,6 +6,7 @@ import streamlit as st
 
 from frontend.components.backend_client import delete_request, get_json, post_json
 from frontend.components.disclaimer_banner import render_disclaimer_banner
+from frontend.components.i18n import t
 from frontend.components.map_selector import AREA_SUMMARY_KEY, SHARED_AREA_KEY, shared_area
 from frontend.components.sidebar import render_sidebar
 
@@ -44,9 +45,9 @@ def _refresh(project_id: str | None = None) -> None:
 
 def _create_form() -> None:
     with st.form("new_project", clear_on_submit=True):
-        name = st.text_input("Project name", max_chars=120)
-        description = st.text_area("Description (optional)", max_chars=2000)
-        if st.form_submit_button("Create project"):
+        name = st.text_input(t("projects.name"), max_chars=120)
+        description = st.text_area(t("projects.description"), max_chars=2000)
+        if st.form_submit_button(t("projects.create")):
             payload = {"name": name.strip(), "description": description.strip() or None}
             _, error = post_json("/projects", payload)
             if error:
@@ -59,10 +60,10 @@ def _create_form() -> None:
 def _save_current_area(project_id: str) -> None:
     area = shared_area()
     if area is None:
-        st.info("Draw an area on any map page (for example Geo) to save it here.")
+        st.info(t("projects.draw_first"))
         return
-    name = st.text_input("Name for the selected area", max_chars=120, key="area_name")
-    if st.button("Save the selected area", disabled=not name.strip()):
+    name = st.text_input(t("projects.area_name"), max_chars=120, key="area_name")
+    if st.button(t("projects.save_area"), disabled=not name.strip()):
         _, error = post_json(f"/projects/{project_id}/areas", {"name": name, "geojson": area})
         if error:
             st.error(error)
@@ -74,11 +75,11 @@ def _save_current_area(project_id: str) -> None:
 def _area_row(project_id: str, area: dict[str, Any]) -> None:
     name_col, use_col, delete_col = st.columns([3, 1, 1])
     name_col.write(f"**{area['name']}** · {area['created_at'][:10]}")
-    if use_col.button("Use", key=f"use_{area['id']}"):
+    if use_col.button(t("projects.use"), key=f"use_{area['id']}"):
         st.session_state[SHARED_AREA_KEY] = area["geometry"]
         st.session_state.pop(AREA_SUMMARY_KEY, None)
-        st.success(f"“{area['name']}” is now the selected area on every map page.")
-    if delete_col.button("Delete", key=f"del_area_{area['id']}"):
+        st.success(t("projects.now_selected", name=area["name"]))
+    if delete_col.button(t("projects.delete"), key=f"del_area_{area['id']}"):
         _, error = delete_request(f"/projects/{project_id}/areas/{area['id']}")
         if error:
             st.error(error)
@@ -90,16 +91,16 @@ def _area_row(project_id: str, area: dict[str, Any]) -> None:
 def _project_detail(project: dict[str, Any]) -> None:
     if project.get("description"):
         st.caption(project["description"])
-    st.subheader("Saved areas")
+    st.subheader(t("projects.saved_areas"))
     areas = _areas(project["id"])
     if not areas:
-        st.caption("No areas saved in this project yet.")
+        st.caption(t("projects.no_areas"))
     for area in areas:
         _area_row(project["id"], area)
     _save_current_area(project["id"])
-    with st.expander("Delete this project"):
-        st.caption("The project and its areas are hidden; they stay in the database (soft delete).")
-        if st.button("Delete project", type="secondary"):
+    with st.expander(t("projects.delete_project_title")):
+        st.caption(t("projects.delete_note"))
+        if st.button(t("projects.delete_project"), type="secondary"):
             _, error = delete_request(f"/projects/{project['id']}")
             if error:
                 st.error(error)
@@ -108,19 +109,19 @@ def _project_detail(project: dict[str, Any]) -> None:
                 st.rerun()
 
 
-st.title("📁 Projects")
-st.write("Keep your areas in projects and use them again in later sessions.")
+st.title(t("projects.title"))
+st.write(t("projects.intro"))
 projects = _projects()
-if st.button("Refresh"):
+if st.button(t("projects.refresh")):
     _refresh()
     st.rerun()
 if projects:
-    selected = st.selectbox("Project", projects, format_func=lambda p: p["name"])
+    selected = st.selectbox(t("projects.project"), projects, format_func=lambda p: p["name"])
     if selected:
         _project_detail(selected)
 else:
-    st.info("You have no projects yet. Create one below.")
-st.subheader("New project")
+    st.info(t("projects.none"))
+st.subheader(t("projects.new"))
 _create_form()
 
 render_sidebar()

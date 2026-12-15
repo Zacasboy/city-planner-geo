@@ -157,7 +157,7 @@ def test_structural_page_falls_back_to_rectangle_without_catalogue() -> None:
         app.radio[0].set_value("IPE").run()
     assert not app.exception
     assert any("profile catalogue" in w.value for w in app.warning)
-    assert len(app.selectbox) == 0
+    assert not [s for s in app.selectbox if s.label == "Profile"]
 
 
 AREA = {
