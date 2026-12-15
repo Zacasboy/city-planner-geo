@@ -41,6 +41,7 @@ LOGGED_IN_PAGES = [
     st.Page("pages/structural.py", title="Structural Analysis", icon="🏗️"),
     st.Page("pages/orchestration.py", title="Orchestration", icon="🔄"),
     st.Page("pages/reports.py", title="Reports", icon="📋"),
+    st.Page("pages/api_keys.py", title="API keys", icon="🔑"),
 ]
 
 if st.session_state.user is None:

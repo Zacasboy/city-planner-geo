@@ -10,9 +10,8 @@ from typing import Annotated, Any, TypeVar
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from fastapi.security import HTTPAuthorizationCredentials
 
-from backend.app.auth import security
+from backend.app.auth import SessionToken
 from backend.app.services.projects_models import (
     AreaIn,
     AreaList,
@@ -33,11 +32,9 @@ Limit = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
 Offset = Annotated[int, Query(ge=0)]
 
 
-def get_repository(
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)],
-) -> ProjectsRepository:
+def get_repository(token: SessionToken) -> ProjectsRepository:
     """Repositório com o token do pedido (já validado pela dependência do router)."""
-    return ProjectsRepository(credentials.credentials)
+    return ProjectsRepository(token)
 
 
 Repository = Annotated[ProjectsRepository, Depends(get_repository)]

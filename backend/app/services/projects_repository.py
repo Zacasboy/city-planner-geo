@@ -13,12 +13,11 @@ from postgrest.exceptions import APIError
 from shapely import wkb
 from shapely.geometry import Polygon, mapping, shape
 
-from backend.app.config import settings
 from backend.app.services.geo_utils import parse_area
+from backend.app.services.supabase_rest import user_client
 
 PROJECT_COLUMNS = "id,name,description,created_at,updated_at"
 AREA_COLUMNS = "id,project_id,name,geom,created_at"
-HTTP_TIMEOUT_S = 30
 # Códigos do Postgres/PostgREST: RLS recusou, chave estrangeira inexistente, linha inexistente.
 NOT_ALLOWED_CODES = {"42501", "23503", "PGRST116"}
 
@@ -46,6 +45,17 @@ def geometry_to_geojson(value: Any) -> dict[str, Any]:
     return dict(mapping(wkb.loads(str(value), hex=True)))
 
 
+def run_query(query: Any) -> list[dict[str, Any]]:
+    """Executa um pedido PostgREST; recusa da RLS ou linha inexistente dão ``NotFoundError``."""
+    try:
+        rows: list[dict[str, Any]] = query.execute().data or []
+    except APIError as error:
+        if str(error.code) in NOT_ALLOWED_CODES:
+            raise NotFoundError from error
+        raise
+    return rows
+
+
 def _area(row: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in row.items() if k != "geom"} | {
         "geometry": geometry_to_geojson(row["geom"])
@@ -57,14 +67,7 @@ class ProjectsRepository:
 
     def __init__(self, access_token: str, client: SyncPostgrestClient | None = None) -> None:
         """Cria o cliente PostgREST com o token do utilizador (``client`` para testes)."""
-        self._client = client or SyncPostgrestClient(
-            f"{settings.SUPABASE_URL}/rest/v1",
-            headers={
-                "apikey": settings.SUPABASE_PUBLISHABLE_KEY,
-                "Authorization": f"Bearer {access_token}",
-            },
-            timeout=HTTP_TIMEOUT_S,
-        )
+        self._client = client or user_client(access_token)
 
     def _one(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
         if not rows:
@@ -72,13 +75,7 @@ class ProjectsRepository:
         return rows[0]
 
     def _run(self, query: Any) -> list[dict[str, Any]]:
-        try:
-            rows: list[dict[str, Any]] = query.execute().data or []
-        except APIError as error:
-            if str(error.code) in NOT_ALLOWED_CODES:
-                raise NotFoundError from error
-            raise
-        return rows
+        return run_query(query)
 
     def list_projects(self, limit: int, offset: int) -> list[dict[str, Any]]:
         """Projetos não apagados, do mais recentemente alterado para o mais antigo."""

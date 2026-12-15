@@ -7,6 +7,10 @@ O Supabase assina os tokens de duas formas, e ambas são aceites:
 - HS256 (segredo partilhado): usa `SUPABASE_JWT_SECRET`.
 O algoritmo do cabeçalho só escolhe a fonte da chave; nunca se verifica um token HS256
 com uma chave pública.
+
+T3.3: em alternativa ao JWT, um cliente pode enviar uma chave de API no cabeçalho `X-API-Key`.
+As rotas que agem na base de dados em nome do utilizador (projetos, gestão de chaves) exigem a
+sessão (`require_session_token`), porque a RLS precisa do JWT.
 """
 
 import json
@@ -18,13 +22,20 @@ from typing import Annotated, Any
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.app.config import settings
+from backend.app.services import api_keys
 
 logger = logging.getLogger(__name__)
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False, description="Supabase session token (JWT)")
+api_key_header = APIKeyHeader(
+    name="X-API-Key", auto_error=False, description="Client API key (create it in API keys)"
+)
+Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(security)]
+ApiKey = Annotated[str | None, Depends(api_key_header)]
+API_KEY_AUTH = "api_key"
 
 _UNAUTHORIZED_HEADERS = {"WWW-Authenticate": "Bearer"}
 
@@ -120,24 +131,51 @@ def verify_supabase_jwt(token: str) -> dict[str, Any]:
     return payload
 
 
-async def get_current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)],
-) -> dict[str, Any]:
-    """Devolve o utilizador autenticado a partir do JWT do pedido.
+def _api_key_claims(key: str) -> dict[str, Any]:
+    owner = api_keys.owner_of(key)
+    if owner is None:
+        raise _unauthorized("Invalid or revoked API key")
+    return {"sub": owner["user_id"], "auth_method": API_KEY_AUTH, "api_key_id": owner["key_id"]}
 
-    A verificação corre numa thread porque a primeira consulta ao JWKS é bloqueante.
+
+async def get_current_user(credentials: Credentials, api_key: ApiKey) -> dict[str, Any]:
+    """Devolve o utilizador autenticado pelo JWT (``Authorization``) ou pela chave de API.
+
+    A verificação corre numa thread porque a primeira consulta ao JWKS (ou à tabela das
+    chaves) é bloqueante. Se vierem os dois, vale o JWT.
 
     Args:
         credentials: Credenciais Bearer extraídas do pedido.
+        api_key: Valor do cabeçalho ``X-API-Key``.
 
     Returns:
-        Claims do token validado.
+        Claims do token validado; com chave de API, ``sub`` e ``auth_method="api_key"``.
 
     Raises:
-        HTTPException: 401 se a autenticação falhar.
+        HTTPException: 401 se a autenticação falhar ou faltar.
     """
-    claims: dict[str, Any] = await run_in_threadpool(verify_supabase_jwt, credentials.credentials)
-    return claims
+    if credentials is not None:
+        claims: dict[str, Any] = await run_in_threadpool(
+            verify_supabase_jwt, credentials.credentials
+        )
+        return claims
+    if api_key:
+        return await run_in_threadpool(_api_key_claims, api_key)
+    raise _unauthorized("Not authenticated")
+
+
+def require_session_token(credentials: Credentials) -> str:
+    """Exige o JWT da sessão (e não uma chave de API) e devolve-o.
+
+    Raises:
+        HTTPException: 401 sem cabeçalho ``Authorization: Bearer``.
+    """
+    if credentials is None:
+        raise _unauthorized("This route needs a login session token; API keys are not accepted")
+    return credentials.credentials
+
+
+SessionToken = Annotated[str, Depends(require_session_token)]
 
 
 async def get_current_user_id(

@@ -173,7 +173,19 @@ A API REST está documentada no próprio backend, em `/docs` (Swagger), `/redoc`
 `/api/v1/openapi.json`, e no ficheiro [`docs/openapi.json`](openapi.json) do repositório.
 
 São públicos `/health`, `/` e as páginas de documentação. Todos os outros endpoints precisam do
-token de sessão no cabeçalho `Authorization: Bearer <token>`.
+token de sessão no cabeçalho `Authorization: Bearer <token>` ou de uma chave de API no cabeçalho
+`X-API-Key`.
+
+### Chaves de API
+Na página **API keys** crias uma chave com um nome (por exemplo, «QGIS» ou «script de
+relatórios»). A chave só aparece **uma vez**, quando a crias: copia-a nesse momento. Uma chave
+age como tu, por isso guarda-a como uma palavra-passe e revoga-a se a perderes. Podes ter até 10
+chaves ativas. Uma chave revogada pode ainda funcionar até 60 segundos. As chaves não servem
+para gerir projetos nem outras chaves; para isso é preciso entrar na aplicação.
+
+```bash
+curl -H "X-API-Key: cpg_..." https://<api>/structural/profiles
+```
 
 ### QGIS e ArcGIS
 Na página Urban Morphology, o separador **Export (GIS)** exporta a área e as pegadas dos edifícios
