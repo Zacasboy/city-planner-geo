@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -142,10 +143,15 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException) 
 async def validation_exception_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    """Devolve erros de validação no formato `{"error": {...}}`."""
+    """Devolve erros de validação no formato `{"error": {...}}`.
+
+    Um ``ValueError`` levantado num validador fica em ``ctx`` e não é JSON; passa a texto.
+    O log guarda só o local e a mensagem de cada erro, não os valores enviados (Rules R8).
+    """
+    details = jsonable_encoder(exc.errors(), custom_encoder={Exception: str})
     logger.error(
         "Validation error: %s - Request ID: %s",
-        exc.errors(),
+        [(error.get("loc"), error.get("msg")) for error in details],
         _request_id(request) or UNKNOWN_REQUEST_ID,
     )
     return JSONResponse(
@@ -154,7 +160,7 @@ async def validation_exception_handler(
             "error": {
                 "code": status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "message": "Validation error",
-                "details": exc.errors(),
+                "details": details,
                 "request_id": _request_id(request),
             }
         },
