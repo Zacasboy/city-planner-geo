@@ -46,7 +46,9 @@ Primeira versão para utilizadores: análise preliminar de um lote em Portugal c
 ### Limitações conhecidas
 - O GlobalBuildingAtlas (alturas) só permite uso não comercial.
 - A licença do regime florestal da DGT ainda não está confirmada.
-- O teste de carga ainda não foi corrido contra o staging.
+- Capacidade no plano gratuito do Render (0,1 CPU): teste de carga de 2026-12-15 com 50 utilizadores
+  e 60 s, 896 pedidos, 0 % de erros, ~14 pedidos/s e p95 de 3,5 a 4,9 s (acima do limite de 3 s).
+  O limite é a CPU do plano; localmente o p95 é de 27 ms.
 - Simulações físicas (T2.5) e LiDAR ficaram fora desta versão.
 
 [Unreleased]: https://github.com/Zacasboy/city-planner-geo/compare/v1.0.0...HEAD
