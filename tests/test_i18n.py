@@ -69,7 +69,11 @@ def test_language_selector_switches_and_survives_logout() -> None:
 
 @pytest.mark.parametrize(
     ("page", "title"),
-    [("ecology.py", "🌱 Painel ecológico"), ("forest.py", "🌲 Painel florestal")],
+    [
+        ("ecology.py", "🌱 Painel ecológico"),
+        ("forest.py", "🌲 Painel florestal"),
+        ("morphology.py", "🏙️ Morfologia urbana"),
+    ],
 )
 def test_translated_pages_render_in_portuguese(page: str, title: str) -> None:
     app = _page(page, LOGGED_IN)
@@ -78,3 +82,14 @@ def test_translated_pages_render_in_portuguese(page: str, title: str) -> None:
     assert not app.exception
     assert app.title[0].value == title
     assert any("polígono" in info.value for info in app.info)
+
+
+def test_3d_legend_and_tooltip_follow_the_language(monkeypatch: pytest.MonkeyPatch) -> None:
+    from frontend.components import building_3d, i18n
+
+    monkeypatch.setattr(i18n, "current_language", lambda: "pt")
+    footprint = {"polygon": [[0, 0]], "height_m": 3.0, "height_known": False}
+    assert "🟦 habitação" in building_3d.legend_lines("Building type")
+    info = building_3d.layer_rows([footprint], "Height")[0]["info"]
+    assert info.startswith("Altura: desconhecida")
+    assert "Pisos: desconhecido" in info
