@@ -37,6 +37,18 @@ Envia o polígono ao servidor (`POST /geo/area`), que o corrige se os lados se c
 se a área estiver fora de Portugal continental, onde a camada florestal e os cálculos em PT-TM06
 não existem. Cada página de análise continua a aplicar os seus próprios limites de tamanho.
 
+### 📁 Projects
+- **O que faz:** guarda áreas em projetos, na tua conta, para as usares noutra sessão.
+- **Como usar:**
+  1. Cria um projeto (nome e, se quiseres, uma descrição).
+  2. Desenha uma área numa página com mapa (por exemplo Geo), volta a Projects, dá-lhe um nome e
+     carrega em **Save the selected area**.
+  3. Noutra sessão, escolhe o projeto e carrega em **Use** numa área: passa a ser a área
+     selecionada em todas as páginas com mapa.
+- **Limites:** cada área é um só polígono (um polígono cujos lados se cruzam é corrigido e, se
+  ficar em várias partes, é recusado). Apagar esconde o projeto ou a área, mas os dados ficam na
+  base de dados. Só tu vês os teus projetos.
+
 ### 🌱 Ecological Analysis
 - **O que faz:** lista as espécies com registos no GBIF dentro da área, com gráfico das mais
   frequentes.

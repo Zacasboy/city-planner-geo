@@ -41,6 +41,7 @@
 ## Fase 3 — v1.1
 - [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) com dados regionais reais do utilizador (sem fonte pública) + gestão de checkpoints; condicionada à disponibilidade desses dados
 - [ ] **T3.2** Upload de dados do utilizador para *fine-tuning*
+- [x] **Projetos** (passo 9 de 2026-12-15): `/projects` e `/projects/{id}/areas` sobre as tabelas `projects` e `analysis_areas` da T0.4, com o JWT do utilizador (a RLS decide o acesso), soft delete e paginação; página Projects guarda a área selecionada e volta a usá-la noutra sessão. Sem migração nova
 - [ ] **T3.3** API REST pública: chaves, rate limiting, SDK Python
 - [x] **T3.4** Exportação para QGIS/ArcGIS: `POST /export/{geojson|gpkg|shp}` (GeoPandas + pyogrio), separador «Export (GIS)» na Morfologia e exportação da área na página Geo
 - [ ] **T3.5** Internacionalização EN

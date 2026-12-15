@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.app.api import bim, export, materials, morphology, reports
+from backend.app.api import bim, export, materials, morphology, projects, reports
 from backend.app.auth import get_current_user
 from backend.app.config import settings
 from backend.app.observability import init_sentry
@@ -250,6 +250,11 @@ app.include_router(
 )
 app.include_router(
     export.router, dependencies=HEAVY, responses=AUTH | error_responses(status.HTTP_400_BAD_REQUEST)
+)
+app.include_router(
+    projects.router,
+    dependencies=PROTECTED,
+    responses=AUTH | error_responses(status.HTTP_400_BAD_REQUEST, status.HTTP_404_NOT_FOUND),
 )
 app.include_router(
     reports.router,

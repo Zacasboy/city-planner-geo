@@ -32,6 +32,7 @@ ANONYMOUS_PAGES = [
 LOGGED_IN_PAGES = [
     st.Page("pages/home.py", title="Home", icon="🏠"),
     st.Page("pages/geo.py", title="Geo Validation", icon="🌍"),
+    st.Page("pages/projects.py", title="Projects", icon="📁"),
     st.Page("pages/ecology.py", title="Ecological Analysis", icon="🌱"),
     st.Page("pages/forest.py", title="Forest Analysis", icon="🌲"),
     st.Page("pages/morphology.py", title="Urban Morphology", icon="🏙️"),
