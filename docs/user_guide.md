@@ -23,6 +23,8 @@ As páginas Geo, Ecological, Forest e Urban Morphology começam com um mapa.
 2. Só conta o **último** polígono desenhado. Para mudar de área, apaga-o ou desenha outro.
 3. O mapa não deixa fechar um polígono cujos lados se cruzam («Overlapping not allowed»). Se um
    polígono inválido chegar à página, ela mostra «Invalid polygon».
+4. A área fica guardada na sessão e aparece a tracejado no mapa das outras páginas, que a usam
+   enquanto não desenhares outra. Para a esquecer, usa **Clear selected area** na página Geo.
 
 As coordenadas são guardadas em WGS84. As áreas aparecem em hectares no ecrã. Na API vêm em m²,
 exceto a sobreposição florestal (`/forest/overlap`), que vem em km².
@@ -30,9 +32,10 @@ exceto a sobreposição florestal (`/forest/overlap`), que vem em km².
 ## 3. Páginas
 
 ### 🌍 Geo Validation
-Verifica o polígono no navegador e guarda-o na sessão. Ainda **não** o envia ao servidor nem o
-partilha com as outras páginas: cada página de análise tem o seu mapa, e é aí que o servidor aceita
-ou recusa a área (por exemplo, por ser grande demais).
+Envia o polígono ao servidor (`POST /geo/area`), que o corrige se os lados se cruzarem e devolve a
+área (em hectares no ecrã, m² na API), o perímetro e o centroide, medidos no elipsoide WGS84. Avisa
+se a área estiver fora de Portugal continental, onde a camada florestal e os cálculos em PT-TM06
+não existem. Cada página de análise continua a aplicar os seus próprios limites de tamanho.
 
 ### 🌱 Ecological Analysis
 - **O que faz:** lista as espécies com registos no GBIF dentro da área, com gráfico das mais

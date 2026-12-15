@@ -1,6 +1,51 @@
 {
   "components": {
     "schemas": {
+      "AreaRequest": {
+        "description": "Área a validar, em GeoJSON WGS84 (EPSG:4326).",
+        "properties": {
+          "geojson": {
+            "additionalProperties": true,
+            "description": "GeoJSON Polygon, MultiPolygon or Feature of one, in EPSG:4326",
+            "examples": [
+              {
+                "coordinates": [
+                  [
+                    [
+                      -9.142,
+                      38.736
+                    ],
+                    [
+                      -9.142,
+                      38.739
+                    ],
+                    [
+                      -9.138,
+                      38.739
+                    ],
+                    [
+                      -9.138,
+                      38.736
+                    ],
+                    [
+                      -9.142,
+                      38.736
+                    ]
+                  ]
+                ],
+                "type": "Polygon"
+              }
+            ],
+            "title": "Geojson",
+            "type": "object"
+          }
+        },
+        "required": [
+          "geojson"
+        ],
+        "title": "AreaRequest",
+        "type": "object"
+      },
       "AreaSpeciesItem": {
         "description": "One species and its number of allowed-license records in the area.",
         "properties": {
@@ -131,6 +176,53 @@
           "notes"
         ],
         "title": "AreaSpeciesResponse",
+        "type": "object"
+      },
+      "AreaSummary": {
+        "description": "Área corrigida e as suas medidas.",
+        "properties": {
+          "area_m2": {
+            "description": "Geodesic area in m^2",
+            "title": "Area M2",
+            "type": "number"
+          },
+          "bbox": {
+            "description": "[west, south, east, north] in degrees",
+            "items": {
+              "type": "number"
+            },
+            "title": "Bbox",
+            "type": "array"
+          },
+          "centroid": {
+            "$ref": "#/components/schemas/Centroid"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "description": "Valid geometry after make_valid (EPSG:4326)",
+            "title": "Geometry",
+            "type": "object"
+          },
+          "perimeter_m": {
+            "description": "Geodesic perimeter in meters",
+            "title": "Perimeter M",
+            "type": "number"
+          },
+          "within_mainland_portugal": {
+            "description": "True if the area is inside the PT-TM06 (EPSG:3763) validity zone",
+            "title": "Within Mainland Portugal",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "geometry",
+          "area_m2",
+          "perimeter_m",
+          "centroid",
+          "bbox",
+          "within_mainland_portugal"
+        ],
+        "title": "AreaSummary",
         "type": "object"
       },
       "BeamRequest": {
@@ -383,6 +475,25 @@
           "notes"
         ],
         "title": "BimQuantitiesResponse",
+        "type": "object"
+      },
+      "Centroid": {
+        "description": "Centroide em WGS84.",
+        "properties": {
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lng",
+          "lat"
+        ],
+        "title": "Centroid",
         "type": "object"
       },
       "ClassQuantities": {
@@ -2595,6 +2706,93 @@
         "summary": "Overlap with the forest regime",
         "tags": [
           "forest"
+        ]
+      }
+    },
+    "/geo/area": {
+      "post": {
+        "description": "Valida a área desenhada no mapa e devolve as suas medidas.\n\nArgs:\n    request: Área em GeoJSON WGS84.\n\nReturns:\n    Geometria corrigida, área (m²), perímetro, centroide, caixa e se está em Portugal\n    continental.\n\nRaises:\n    HTTPException: 400 se o GeoJSON não for uma área poligonal válida.",
+        "operationId": "validate_area_endpoint_geo_area_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Pedido inválido, por exemplo uma geometria fora do suportado"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Validate and measure a drawn area",
+        "tags": [
+          "geo"
         ]
       }
     },

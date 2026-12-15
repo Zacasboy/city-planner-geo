@@ -22,7 +22,7 @@
 - [x] **T1.6c** Catálogo de perfis IPE 80–600, HEA/HEB 100–500 (`backend/app/services/steel_profiles.py`): dimensões da EN 10365, área, inércia no eixo forte e Avz (EN 1993-1-1 6.2.6) calculadas com os raios de concordância, erro < 1 % face às tabelas; campo `profile` em `POST /structural/beam`, `GET /structural/profiles` e escolha do perfil na página Structural
 - [x] **T1.7** Orquestração: Celery + Redis, modelo de tarefa, estado/progresso em `/orchestration` (tarefas com dono; 404 para quem não é dono)
 - [x] **T1.8** Frontend base: `app.py`, multipage, login, sidebar, `DisclaimerBanner`
-- [x] **T1.9** `MapSelector` (desenho de polígono, validação, envio) (usado pelo painel ecológico; `send_polygon_to_backend` da página Geo ainda é simulado)
+- [x] **T1.9** `MapSelector` (desenho de polígono, validação, envio) (a página Geo envia a área a `POST /geo/area`, que a valida e mede; a última área fica na sessão e é reutilizada pelas páginas Ecology, Forest e Morphology)
 - [x] **T1.10** Dashboards ecológico/florestal (ecológico com dados reais do GBIF via `/ecology/area-species`; florestal com a sobreposição real com o regime florestal da DGT via `/forest/overlap`; só Portugal, licença da camada por confirmar). O componente `ProgressTracker` deixou de ser usado
 - [x] **T1.11** Vista estrutural (formulário + resultados)
 - [x] **T1.12** Relatório PDF (Jinja2 + WeasyPrint, com fontes, licenças e o aviso do PRD 1.7; upload a Storage, `GET /reports/{id}`; ficheiros em `<user_id>/<report_id>.pdf`, só o dono acede; secção opcional de contexto ecológico GBIF com as 15 espécies mais registadas, vinda do último resultado da página Ecology)
