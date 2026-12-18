@@ -20,10 +20,11 @@ from backend.app.services import dbsm_countries, dbsm_source, gba_source
 from backend.app.services import morphology_metrics as metrics
 from backend.app.services.geo_utils import (
     TM06_EPSG,
+    is_within_tm06,
     point_tm06_to_wgs84,
     polygon_tm06_to_wgs84,
     polygon_wgs84_to_metric,
-    polygon_wgs84_to_tm06,
+    utm_epsg,
 )
 from backend.app.services.morphology_context import (
     ContextComparison,
@@ -50,7 +51,7 @@ logger = logging.getLogger(__name__)
 MOCK_DATA_SOURCE = "mock/sample"
 MOCK_ANALYSIS_METHOD = "Simulated buildings on a grid (development only, not real data)"
 OBM_DATA_SOURCE = "OpenBuildingMap"
-OBM_ANALYSIS_METHOD = "Building footprints from OpenBuildingMap; metrics computed in EPSG:3763"
+OBM_ANALYSIS_METHOD = "Building footprints from OpenBuildingMap; metrics computed in EPSG:{epsg}"
 OBM_LICENSE = "ODbL-1.0"
 GBA_LICENSE = "CC-BY-NC-4.0"
 GBA_DATA_SOURCE = "OpenBuildingMap + GlobalBuildingAtlas (estimated heights)"
@@ -78,8 +79,7 @@ FLOOR_AREA_NOTE = (
     "floor_area_ratio is a lower bound: buildings without a known height count as one floor."
 )
 
-BuildingFetcher = Callable[[Any, Any], tuple[list[Building], list[str]]]
-DbsmFetcher = Callable[[Any, Any, int], tuple[list[Building], list[str]]]
+BuildingFetcher = Callable[[Any, Any, int], tuple[list[Building], list[str]]]
 _cache: TTLCache[str, tuple[list[Building], list[str]]] = TTLCache(
     maxsize=CACHE_MAX_ENTRIES, ttl=CACHE_TTL_SECONDS
 )
@@ -129,15 +129,15 @@ def _dbsm_details(details: dict[str, Any], buildings: list[Building]) -> dict[st
 def _analysis_method(is_mock: bool, source: str, epsg: int) -> str:
     if is_mock:
         return MOCK_ANALYSIS_METHOD
-    if source == DBSM_SOURCE_REQUEST:
-        return DBSM_ANALYSIS_METHOD.format(epsg=epsg)
-    return OBM_ANALYSIS_METHOD
+    method = DBSM_ANALYSIS_METHOD if source == DBSM_SOURCE_REQUEST else OBM_ANALYSIS_METHOD
+    return method.format(epsg=epsg)
 
 
 def _project_area(polygon: Polygon, source: str) -> tuple[Polygon, int]:
-    """Projeta a área no CRS métrico da fonte: PT-TM06, ou o do país no caso do DBSM."""
+    """Projeta a área num CRS métrico: PT-TM06 em Portugal, o do país (DBSM) ou o fuso UTM."""
     if source != DBSM_SOURCE_REQUEST:
-        return polygon_wgs84_to_tm06(polygon), TM06_EPSG
+        epsg = TM06_EPSG if is_within_tm06(polygon) else utm_epsg(polygon)
+        return polygon_wgs84_to_metric(polygon, epsg), epsg
     countries = dbsm_countries.countries_for_area(polygon)
     if not countries:
         raise ValueError(DBSM_OUTSIDE_COVERAGE)
@@ -208,7 +208,7 @@ class MorphologyService:
     def __init__(
         self,
         fetcher: BuildingFetcher = gba_source.fetch_buildings_with_heights,
-        dbsm_fetcher: DbsmFetcher = dbsm_source.fetch_buildings,
+        dbsm_fetcher: BuildingFetcher = dbsm_source.fetch_buildings,
     ) -> None:
         """Cria o serviço; os ``fetcher`` permitem injetar outras fontes de edifícios (testes)."""
         self._fetcher = fetcher
@@ -270,11 +270,10 @@ class MorphologyService:
         if request.data_source == MOCK_SOURCE_REQUEST:
             return await asyncio.to_thread(generate_mock_buildings, polygon_m), []
         key = _cache_key(polygon_m, f"{request.data_source}:{epsg}")
-        fetch = (
-            partial(self._dbsm_fetcher, polygon, polygon_m, epsg)
-            if request.data_source == DBSM_SOURCE_REQUEST
-            else partial(self._fetcher, polygon, polygon_m)
+        fetcher = (
+            self._dbsm_fetcher if request.data_source == DBSM_SOURCE_REQUEST else self._fetcher
         )
+        fetch = partial(fetcher, polygon, polygon_m, epsg)
         if key not in _cache:
             fetched = await asyncio.wait_for(asyncio.to_thread(fetch), FETCH_TIMEOUT_S)
             if gba_source.UNAVAILABLE in fetched[1]:

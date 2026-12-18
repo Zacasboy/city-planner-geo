@@ -15,6 +15,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   `dbsm_countries` e `metric_crs`; fora da UE a resposta é 400. Mantém-se o limite de 5 km² e a
   cache de 24 h.
 
+- **Morfologia:** a fonte `auto` (OpenBuildingMap + GlobalBuildingAtlas) passa a funcionar em
+  qualquer país: fora de Portugal continental as métricas são calculadas no fuso UTM da área
+  (`details.metric_crs`). Testado ao vivo em Luanda (2246 edifícios, 3,6 s) e São Paulo.
+
 ### Alterado
 - Os `id` dos edifícios do DBSM passam a incluir o país (`dbsm:pt:123` em vez de `dbsm:123`),
   porque os identificadores só são únicos dentro de cada ficheiro.

@@ -152,10 +152,12 @@ def _row_to_building(
     }
 
 
-def table_to_buildings(table: pa.Table, mercator: bool, polygon_m: Polygon) -> list[Building]:
+def table_to_buildings(
+    table: pa.Table, mercator: bool, polygon_m: Polygon, metric_epsg: int = TM06_EPSG
+) -> list[Building]:
     """Converte uma tabela do OBM em edifícios cujo centroide está dentro de ``polygon_m``."""
     to_m = Transformer.from_crs(
-        WEB_MERCATOR_EPSG if mercator else WGS84_EPSG, TM06_EPSG, always_xy=True
+        WEB_MERCATOR_EPSG if mercator else WGS84_EPSG, metric_epsg, always_xy=True
     )
     geometries = shapely.from_wkb(table["geometry"].to_pylist())
     columns = {name: table[name].to_pylist() for name in ("id", "height", "occupancy", "source")}
@@ -173,6 +175,7 @@ def table_to_buildings(table: pa.Table, mercator: bool, polygon_m: Polygon) -> l
 def fetch_buildings(
     polygon_wgs84: Polygon,
     polygon_m: Polygon,
+    metric_epsg: int = TM06_EPSG,
     filesystem: Any = None,
     dataset_path: str = DATASET_PATH,
 ) -> tuple[list[Building], list[str]]:
@@ -180,7 +183,8 @@ def fetch_buildings(
 
     Args:
         polygon_wgs84: Área em EPSG:4326 (lon, lat), usada para escolher tiles e filtrar.
-        polygon_m: A mesma área em EPSG:3763 (metros), usada para áreas e contenção.
+        polygon_m: A mesma área em ``metric_epsg`` (metros), usada para áreas e contenção.
+        metric_epsg: CRS métrico de ``polygon_m`` (EPSG:3763 em Portugal, UTM no resto).
         filesystem: Sistema de ficheiros do pyarrow (por omissão, S3 anónimo).
         dataset_path: Pasta com os ficheiros ``building.<quadkey>.parquet``.
 
@@ -199,6 +203,6 @@ def fetch_buildings(
             missing.append(quadkey)
             continue
         table, mercator = result
-        for building in table_to_buildings(table, mercator, polygon_m):
+        for building in table_to_buildings(table, mercator, polygon_m, metric_epsg):
             buildings[building["id"]] = building
     return list(buildings.values()), missing

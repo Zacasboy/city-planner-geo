@@ -11,6 +11,10 @@ from shapely.validation import make_valid
 SUPPORTED_AREA_TYPES = ("Polygon", "MultiPolygon")
 WGS84_EPSG = 4326
 TM06_EPSG = 3763
+UTM_NORTH_BASE = 32600
+UTM_SOUTH_BASE = 32700
+UTM_ZONES = 60
+UTM_ZONE_WIDTH_DEG = 6
 
 
 @lru_cache(maxsize=8)
@@ -44,6 +48,13 @@ def polygon_wgs84_to_tm06(polygon: Polygon) -> Polygon:
             "A área está fora da zona de validade do EPSG:3763 (Portugal continental)."
         )
     return polygon_wgs84_to_metric(polygon, TM06_EPSG)
+
+
+def utm_epsg(polygon: Polygon) -> int:
+    """EPSG do fuso UTM (WGS 84) que contém o centroide de um polígono em WGS84."""
+    centroid = polygon.centroid
+    zone = min(UTM_ZONES, int((centroid.x + 180) // UTM_ZONE_WIDTH_DEG) + 1)
+    return (UTM_NORTH_BASE if centroid.y >= 0 else UTM_SOUTH_BASE) + zone
 
 
 def polygon_wgs84_to_metric(polygon: Polygon, epsg: int) -> Polygon:

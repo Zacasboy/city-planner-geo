@@ -20,7 +20,7 @@ def fetch_morphology(
 
     Args:
         geometry: Polígono GeoJSON (geometria) em EPSG:4326.
-        data_source: ``"dbsm"`` (UE-27) ou ``"auto"`` (OpenBuildingMap, Portugal continental).
+        data_source: ``"dbsm"`` (UE-27) ou ``"auto"`` (OpenBuildingMap, mundo).
 
     Returns:
         Um par (resposta, mensagem_de_erro); a mensagem é vazia se o pedido tiver sucesso.
