@@ -10,7 +10,7 @@
 | Fase | Fase 3 — v1.1 (T3.3, T3.4 e T3.5 concluídas; T3.1 e T3.2 à espera de dados do utilizador) |
 | Versão | 1.1.0 |
 | Processo ativo | Nenhum (próximo: release v1.1.0 para o `main`, depois T0.6 ou T4.1) |
-| Bloqueios | T3.1/T3.2 sem dados regionais; T0.6 sem contas Sentry; migração `api_keys` por aplicar no Supabase |
+| Bloqueios | T3.1/T3.2 sem dados regionais; T0.6 sem contas Sentry; histórico de migrações do Supabase diferente do repositório (acertar com `supabase migration repair` antes do próximo `db push`) |
 | Risco principal | Staging no plano gratuito do Render (p95 > 3 s); licença da camada DGT por confirmar |
 
 ## 6.2 Registo diário
@@ -128,6 +128,7 @@
 - Decisões: D43, D44
 - Bloqueios: migração `api_keys` por aplicar (`supabase db push`); `RATE_LIMIT_ENABLED=false` no Render durante o teste de carga, a retirar depois; SDK por publicar no PyPI (conta do utilizador)
 - Próximo passo: release v1.1.0 (`develop` → `main`) e tag `v1.1.0` pelo utilizador
+- Feito depois: release v1.1.0 no `main` (#72) e tag `v1.1.0`; migração `api_keys` aplicada no Supabase pelo conector (RLS e permissões verificadas). O histórico remoto só tinha `20261026000000_initial_schema`, que não existe no repositório
 - Última alteração: 2026-12-15 (fim do dia)
 
 **Pendente (histórico, 2026-11-01)**
