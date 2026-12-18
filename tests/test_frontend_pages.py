@@ -348,6 +348,24 @@ def test_morphology_page_sends_a_feature_and_shows_metrics() -> None:
     assert any("OpenBuildingMap (test)" in c.value for c in app.caption)
 
 
+def test_morphology_page_uses_dbsm_by_default_and_lets_the_user_pick_obm() -> None:
+    response = MagicMock(status_code=200)
+    response.json.return_value = MORPHOLOGY
+    with (
+        patch("frontend.components.map_selector.render_map_selector", return_value=AREA),
+        patch("requests.post", return_value=response) as post,
+    ):
+        app = _page("morphology.py", LOGGED_IN).run()
+        app.button[0].click().run()
+        assert post.call_args.kwargs["json"]["data_source"] == "dbsm"
+        app.radio[0].set_value("auto").run()
+        assert not app.metric
+        app.button[0].click().run()
+    assert not app.exception
+    assert post.call_args.kwargs["json"]["data_source"] == "auto"
+    assert app.radio[0].options == ["DBSM (EU-27)", "OpenBuildingMap (mainland Portugal)"]
+
+
 def test_morphology_page_shows_backend_errors() -> None:
     response = MagicMock(status_code=503)
     response.json.return_value = {"error": {"message": "Building data source unavailable"}}
@@ -538,6 +556,7 @@ def test_morphology_page_compares_with_the_surroundings() -> None:
     assert not app.exception
     assert post.call_args.args[0].endswith("/morphology/context")
     assert post.call_args.kwargs["json"]["buffer_m"] == 500
+    assert post.call_args.kwargs["json"]["data_source"] == "dbsm"
     table = app.dataframe[-1].value
     assert list(table["Difference"]) == ["+50 %", "n/a"]
     assert any("not the official regional average" in c.value for c in app.caption)
