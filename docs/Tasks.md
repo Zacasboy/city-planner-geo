@@ -42,7 +42,7 @@
 - [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) com dados regionais reais do utilizador (sem fonte pública) + gestão de checkpoints; condicionada à disponibilidade desses dados
 - [ ] **T3.2** Upload de dados do utilizador para *fine-tuning*
 - [x] **Projetos** (passo 9 de 2026-12-15): `/projects` e `/projects/{id}/areas` sobre as tabelas `projects` e `analysis_areas` da T0.4, com o JWT do utilizador (a RLS decide o acesso), soft delete e paginação; página Projects guarda a área selecionada e volta a usá-la noutra sessão. Sem migração nova
-- [x] **T3.3** API REST pública: limite de pedidos por utilizador (#55); chaves de API (`/api-keys`, cabeçalho `X-API-Key`, só o SHA-256 guardado, revogação; migração `20261215120000_create_api_keys.sql` **por aplicar no Supabase**: `supabase db push`); SDK Python `cityplanner-sdk` em `sdk/` (httpx, novas tentativas em 429/5xx com `Retry-After`, testado contra a própria API). Falta publicar o SDK no PyPI
+- [x] **T3.3** API REST pública: limite de pedidos por utilizador (#55); chaves de API (`/api-keys`, cabeçalho `X-API-Key`, só o SHA-256 guardado, revogação; migração `20261215120000_create_api_keys.sql` aplicada no Supabase em 2026-12-15); SDK Python `cityplanner-sdk` em `sdk/` (httpx, novas tentativas em 429/5xx com `Retry-After`, testado contra a própria API). Falta publicar o SDK no PyPI
 - [x] **T3.4** Exportação para QGIS/ArcGIS: `POST /export/{geojson|gpkg|shp}` (GeoPandas + pyogrio), separador «Export (GIS)» na Morfologia e exportação da área na página Geo
 - [x] **T3.5** Interface em PT-PT e EN (`frontend/components/i18n.py`, textos em `frontend/locales/*.json`, língua do navegador na primeira visita e escolha na barra lateral). Todas as páginas e mensagens do frontend traduzidas. O relatório PDF segue a língua escolhida (campo `language` de `POST /reports/structural`). Ficam em inglês as notas que vêm do backend e das fontes de dados.
 
@@ -50,6 +50,6 @@
 - [ ] **T4.1** Expansão UE (DBSM) e adaptação por país
 - [ ] **T4.2** Fontes opcionais: STEEL-3dPointClouds, Bridge Datasets, EarthworkSat-7K, LUPAN, BuildingWorld, SUM4Re
 
-**Estado (2026-12-15):** CI (`checks`) verde, 664 testes, cobertura 94 %. Versão 1.1.0. Pendentes: T0.5b (Angola), T0.6 (contas Sentry), T3.1/T3.2 (dados do utilizador), T4.1/T4.2; migração `api_keys` por aplicar no Supabase; SDK por publicar no PyPI.
+**Estado (2026-12-15):** CI (`checks`) verde, 664 testes, cobertura 94 %. Versão 1.1.0. Pendentes: T0.5b (Angola), T0.6 (contas Sentry), T3.1/T3.2 (dados do utilizador), T4.1/T4.2; SDK por publicar no PyPI.
 
 **Cadeia de dependências:** T0.1→T0.2→T0.3→T0.4→T0.5→T0.6 → T1.1→…→T1.13 → T2.1→…→T2.8 → T3.1→…→T3.5 → T4.1→T4.2
