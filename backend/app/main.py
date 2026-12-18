@@ -197,8 +197,7 @@ async def general_exception_handler(request: Request, exc: Exception) -> JSONRes
 
 
 # Health check endpoint
-# HEAD também, porque as verificações de serviço (Render, monitores) usam-no.
-@app.api_route("/health", methods=["GET", "HEAD"], tags=["health"], summary="Service health")
+@app.get("/health", tags=["health"], summary="Service health")
 async def health_check() -> dict[str, str]:
     """Verifica se a API está a responder."""
     return {
@@ -211,7 +210,14 @@ async def health_check() -> dict[str, str]:
 
 
 # Root endpoint
-@app.api_route("/", methods=["GET", "HEAD"], tags=["root"], summary="API information")
+@app.head("/", include_in_schema=False)
+@app.head("/health", include_in_schema=False)
+async def head_check() -> Response:
+    """Responde a ``HEAD`` em ``/`` e ``/health``, usado pelas verificações do Render."""
+    return Response(status_code=status.HTTP_200_OK)
+
+
+@app.get("/", tags=["root"], summary="API information")
 async def root() -> dict[str, str]:
     """Devolve informação básica da API."""
     return {
