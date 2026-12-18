@@ -47,7 +47,7 @@
 - [x] **T3.5** Interface em PT-PT e EN (`frontend/components/i18n.py`, textos em `frontend/locales/*.json`, língua do navegador na primeira visita e escolha na barra lateral). Todas as páginas e mensagens do frontend traduzidas. O relatório PDF segue a língua escolhida (campo `language` de `POST /reports/structural`). Ficam em inglês as notas que vêm do backend e das fontes de dados.
 
 ## Fase 4 — v2.0
-- [ ] **T4.1** Expansão UE (DBSM) e adaptação por país
+- [x] **T4.1** Expansão UE (DBSM) e adaptação por país: `data_source: "dbsm"` nos 27 países; país escolhido pela localização da área (`backend/app/services/dbsm_countries.py`, fronteiras Natural Earth geradas por `scripts/build_eu_countries.py`), país vizinho lido também junto a fronteiras; métricas em EPSG:3763 em Portugal continental e EPSG:3035 no resto; esquema verificado igual nos 27 ficheiros. Testado ao vivo: Berlim (0,53 km², 137 edifícios, 8,9 s), Luxemburgo (185, 6,9 s), Estrasburgo–Kehl (1382 edifícios de FR e DE, 12,9 s), Lisboa (1596, 13,6 s). O frontend continua a usar só a fonte `auto` (OBM, Portugal)
 - [ ] **T4.2** Fontes opcionais: STEEL-3dPointClouds, Bridge Datasets, EarthworkSat-7K, LUPAN, BuildingWorld, SUM4Re
 
 **Estado (2026-12-15):** CI (`checks`) verde, 664 testes, cobertura 94 %. Versão 1.1.0. Pendentes: T0.5b (Angola), T0.6 (contas Sentry), T3.1/T3.2 (dados do utilizador), T4.1/T4.2; migração `api_keys` por aplicar no Supabase; SDK por publicar no PyPI.

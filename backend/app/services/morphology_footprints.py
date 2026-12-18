@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from backend.app.services.geo_utils import ring_tm06_to_wgs84
+from backend.app.services.geo_utils import TM06_EPSG, ring_tm06_to_wgs84
 
 Building = dict[str, Any]
 
@@ -11,11 +11,14 @@ DEFAULT_UNKNOWN_HEIGHT_M = 3.0
 COORDINATE_DECIMALS = 6
 
 
-def build_footprints(buildings: list[Building]) -> tuple[list[dict[str, Any]], bool]:
+def build_footprints(
+    buildings: list[Building], epsg: int = TM06_EPSG
+) -> tuple[list[dict[str, Any]], bool]:
     """Converte as pegadas dos edifícios para WGS84.
 
     Args:
-        buildings: Edifícios com o anel ``footprint_m`` em PT-TM06.
+        buildings: Edifícios com o anel ``footprint_m`` em ``epsg`` (por omissão PT-TM06).
+        epsg: CRS métrico dos anéis.
 
     Returns:
         ``(pegadas, truncado)``. Cada pegada tem ``polygon`` (lista de ``[lon, lat]``),
@@ -29,7 +32,7 @@ def build_footprints(buildings: list[Building]) -> tuple[list[dict[str, Any]], b
     footprints = []
     for building in kept:
         known = building.get("height_m") is not None
-        ring = ring_tm06_to_wgs84(building["footprint_m"])
+        ring = ring_tm06_to_wgs84(building["footprint_m"], epsg)
         footprints.append(
             {
                 "id": building.get("id"),
