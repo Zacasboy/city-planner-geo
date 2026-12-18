@@ -408,7 +408,7 @@ def test_app_shows_login_when_anonymous(monkeypatch: pytest.MonkeyPatch) -> None
         str(REPO_ROOT / "frontend" / "app.py"), default_timeout=SCRIPT_TIMEOUT_S
     ).run()
     assert not app.exception
-    assert app.title[0].value.endswith("Login to City Planner Geo")
+    assert app.title[0].value == "Every plot, in its context."
 
 
 def test_app_shows_home_when_logged_in() -> None:
@@ -418,7 +418,7 @@ def test_app_shows_home_when_logged_in() -> None:
     app.session_state["user"] = LOGGED_IN
     app.run()
     assert not app.exception
-    assert "Home" in app.title[0].value
+    assert "minutes" in app.title[0].value
 
 
 def test_anonymous_user_can_navigate_between_login_and_signup(
@@ -435,7 +435,7 @@ def test_anonymous_user_can_navigate_between_login_and_signup(
         assert "Sign Up" in app.title[0].value
         next(b for b in app.button if "Login" in b.label).click().run()
         assert not app.exception
-        assert app.title[0].value.endswith("Login to City Planner Geo")
+        assert app.title[0].value == "Every plot, in its context."
 
 
 def test_morphology_page_shows_the_typology_and_its_reason() -> None:
@@ -894,3 +894,19 @@ def test_reports_page_reuses_the_idempotency_key_after_a_timeout() -> None:
     keys = [c.kwargs["headers"]["Idempotency-Key"] for c in post.call_args_list[1::2]]
     assert keys[0] == keys[1]
     assert app.session_state["pending_report_keys"] == {}
+
+
+def test_home_page_links_every_analysis_area() -> None:
+    app = _page("home.py", LOGGED_IN).run()
+    assert not app.exception
+    assert any("Urban planning" in m.value for m in app.markdown)
+    assert any(b.label == "Start an analysis" for b in app.button)
+
+
+def test_skyline_illustration_is_deterministic() -> None:
+    from frontend.components.constellation import PARTICLES, skyline_svg
+
+    svg = skyline_svg()
+    skyline_svg.cache_clear()
+    assert svg == skyline_svg()
+    assert svg.count("<polygon") == PARTICLES

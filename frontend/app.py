@@ -15,6 +15,7 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 from frontend.components.i18n import t  # noqa: E402 - precisa da raiz no path
+from frontend.components.theme import apply_theme  # noqa: E402
 
 for key in ("user", "access_token", "refresh_token"):
     st.session_state.setdefault(key, None)
@@ -25,6 +26,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+apply_theme()
 
 ANONYMOUS_PAGES = [
     st.Page("pages/login.py", title=t("nav.login"), icon="🔐"),

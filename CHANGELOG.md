@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 
 ## [Unreleased]
 
+### Changed
+
+- Novo aspeto da interface: tema escuro (`.streamlit/config.toml`), tipografia Inter, um só
+  destaque violeta e rótulos em âmbar. O login e a Home passam a ter um título grande; a Home
+  tem uma ilustração de edifícios gerada em SVG e secções com atalhos para cada página.
+
 ## [1.1.0] - 2026-12-15
 
 API pública (chaves de API, SDK, limite de pedidos), projetos, edifícios do DBSM, exportação
