@@ -6,11 +6,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 
 ## [Unreleased]
 
-### Changed
+### Adicionado
+- **Morfologia (T4.1):** `data_source: "dbsm"` passa a cobrir os 27 países da UE. O país vem da
+  localização da área (fronteiras simplificadas do Natural Earth, domínio público) e lê-se o
+  GeoPackage desse país na JRC (37 MB a 49 GB, mesmo esquema em todos); uma área a menos de ~2 km
+  de uma fronteira lê também o país vizinho. Métricas em EPSG:3763 em Portugal continental e em
+  EPSG:3035 (áreas iguais) no resto da UE, incluindo Açores e Madeira. `details` indica
+  `dbsm_countries` e `metric_crs`; fora da UE a resposta é 400. Mantém-se o limite de 5 km² e a
+  cache de 24 h.
 
+### Alterado
 - Novo aspeto da interface: tema escuro (`.streamlit/config.toml`), tipografia Inter, um só
   destaque violeta e rótulos em âmbar. O login e a Home passam a ter um título grande; a Home
   tem uma ilustração de edifícios gerada em SVG e secções com atalhos para cada página.
+- Os `id` dos edifícios do DBSM passam a incluir o país (`dbsm:pt:123` em vez de `dbsm:123`),
+  porque os identificadores só são únicos dentro de cada ficheiro.
 
 ## [1.1.0] - 2026-12-15
 

@@ -23,7 +23,7 @@ class MorphologyRequest(BaseModel):
         default="auto",
         description=(
             "Data source: 'auto' (OpenBuildingMap + GlobalBuildingAtlas heights), "
-            "'dbsm' (EU Digital Building Stock Model R2025, JRC) "
+            "'dbsm' (EU Digital Building Stock Model R2025, JRC; the 27 EU countries) "
             "or 'mock' (simulated, development only)"
         ),
     )
