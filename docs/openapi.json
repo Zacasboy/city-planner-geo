@@ -2611,6 +2611,40 @@
         "tags": [
           "root"
         ]
+      },
+      "head": {
+        "description": "Devolve informação básica da API.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Root  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          }
+        },
+        "summary": "API information",
+        "tags": [
+          "root"
+        ]
       }
     },
     "/api-keys": {
@@ -4402,6 +4436,40 @@
     },
     "/health": {
       "get": {
+        "description": "Verifica se a API está a responder.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Check Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          }
+        },
+        "summary": "Service health",
+        "tags": [
+          "health"
+        ]
+      },
+      "head": {
         "description": "Verifica se a API está a responder.",
         "operationId": "health_check_health_get",
         "responses": {

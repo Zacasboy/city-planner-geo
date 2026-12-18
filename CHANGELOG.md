@@ -16,6 +16,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   cache de 24 h.
 
 ### Alterado
+- Erros HTTP 4xx passam a ser registados como aviso, não como erro, e deixam de chegar ao
+  Sentry. `/` e `/health` aceitam `HEAD`, que as verificações do Render usam.
 - Os `id` dos edifícios do DBSM passam a incluir o país (`dbsm:pt:123` em vez de `dbsm:123`),
   porque os identificadores só são únicos dentro de cada ficheiro.
 

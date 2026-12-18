@@ -46,6 +46,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 UNKNOWN_REQUEST_ID = "N/A"
+SERVER_ERROR_MIN = 500
 
 init_sentry(settings)
 
@@ -119,8 +120,13 @@ app.add_middleware(
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-    """Devolve erros HTTP no formato `{"error": {...}}`."""
-    logger.error(
+    """Devolve erros HTTP no formato `{"error": {...}}`.
+
+    Um erro 4xx é do cliente e fica em aviso; só um 5xx é erro e chega ao Sentry.
+    """
+    level = logging.ERROR if exc.status_code >= SERVER_ERROR_MIN else logging.WARNING
+    logger.log(
+        level,
         "HTTP %s: %s - Request ID: %s",
         exc.status_code,
         exc.detail,
@@ -191,7 +197,8 @@ async def general_exception_handler(request: Request, exc: Exception) -> JSONRes
 
 
 # Health check endpoint
-@app.get("/health", tags=["health"], summary="Service health")
+# HEAD também, porque as verificações de serviço (Render, monitores) usam-no.
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["health"], summary="Service health")
 async def health_check() -> dict[str, str]:
     """Verifica se a API está a responder."""
     return {
@@ -204,7 +211,7 @@ async def health_check() -> dict[str, str]:
 
 
 # Root endpoint
-@app.get("/", tags=["root"], summary="API information")
+@app.api_route("/", methods=["GET", "HEAD"], tags=["root"], summary="API information")
 async def root() -> dict[str, str]:
     """Devolve informação básica da API."""
     return {
