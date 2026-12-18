@@ -167,7 +167,10 @@ def test_fetch_combines_sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     )
     polygon = box(WEST - 0.001, SOUTH - 0.001, WEST + 0.01, SOUTH + 0.001)
     buildings, missing = gba_source.fetch_buildings_with_heights(
-        polygon, polygon_wgs84_to_tm06(polygon), pafs.LocalFileSystem(), str(tmp_path)
+        polygon,
+        polygon_wgs84_to_tm06(polygon),
+        filesystem=pafs.LocalFileSystem(),
+        dataset_path=str(tmp_path),
     )
     assert missing == []
     assert [b["height_m"] for b in buildings] == [9.0, 3.0]
@@ -180,7 +183,10 @@ def test_fetch_reports_missing_gba_tile(tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(gba_source, "fetch_buildings", _fake_obm([_obm_building(0, None)]))
     polygon = box(WEST, SOUTH, WEST + 0.001, SOUTH + 0.001)
     buildings, missing = gba_source.fetch_buildings_with_heights(
-        polygon, polygon_wgs84_to_tm06(polygon), pafs.LocalFileSystem(), str(tmp_path)
+        polygon,
+        polygon_wgs84_to_tm06(polygon),
+        filesystem=pafs.LocalFileSystem(),
+        dataset_path=str(tmp_path),
     )
     assert missing == [f"gba:{TILE}"]
     assert buildings[0]["height_m"] is None
@@ -193,7 +199,10 @@ def test_gba_failure_does_not_fail_the_analysis(
     monkeypatch.setattr(gba_source, "fetch_buildings", _fake_obm([_obm_building(0, 6.0)]))
     polygon = box(WEST, SOUTH, WEST + 0.001, SOUTH + 0.001)
     buildings, missing = gba_source.fetch_buildings_with_heights(
-        polygon, polygon_wgs84_to_tm06(polygon), pafs.LocalFileSystem(), str(tmp_path)
+        polygon,
+        polygon_wgs84_to_tm06(polygon),
+        filesystem=pafs.LocalFileSystem(),
+        dataset_path=str(tmp_path),
     )
     assert missing == ["gba:unavailable"]
     assert buildings[0]["height_m"] == 6.0
@@ -207,7 +216,10 @@ def test_obm_failure_still_propagates(tmp_path: Path, monkeypatch: pytest.Monkey
     polygon = box(WEST, SOUTH, WEST + 0.001, SOUTH + 0.001)
     with pytest.raises(BuildingSourceError):
         gba_source.fetch_buildings_with_heights(
-            polygon, polygon_wgs84_to_tm06(polygon), pafs.LocalFileSystem(), str(tmp_path)
+            polygon,
+            polygon_wgs84_to_tm06(polygon),
+            filesystem=pafs.LocalFileSystem(),
+            dataset_path=str(tmp_path),
         )
 
 

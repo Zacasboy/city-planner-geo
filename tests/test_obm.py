@@ -106,7 +106,7 @@ def _area(west: float, east: float) -> tuple[Polygon, Polygon]:
 def _fetch(folder: Path, west: float, east: float) -> tuple[list[dict[str, object]], list[str]]:
     wgs84, metric = _area(west, east)
     return obm_source.fetch_buildings(
-        wgs84, metric, pafs.LocalFileSystem(), dataset_path=str(folder)
+        wgs84, metric, filesystem=pafs.LocalFileSystem(), dataset_path=str(folder)
     )
 
 
