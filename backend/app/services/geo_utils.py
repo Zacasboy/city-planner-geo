@@ -13,12 +13,13 @@ WGS84_EPSG = 4326
 TM06_EPSG = 3763
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=8)
 def _transformer(source_epsg: int, target_epsg: int) -> Transformer:
     return Transformer.from_crs(source_epsg, target_epsg, always_xy=True)
 
 
-def _within_tm06_validity(polygon: Polygon) -> bool:
+def is_within_tm06(polygon: Polygon) -> bool:
+    """Indica se o polígono (WGS84) está dentro da área de validade do EPSG:3763."""
     west, south, east, north = CRS.from_epsg(TM06_EPSG).area_of_use.bounds  # type: ignore[union-attr]
     minx, miny, maxx, maxy = polygon.bounds
     return minx >= west and maxx <= east and miny >= south and maxy <= north
@@ -38,12 +39,28 @@ def polygon_wgs84_to_tm06(polygon: Polygon) -> Polygon:
         ValueError: Se o polígono estiver fora da área de validade do EPSG:3763
             (Portugal continental).
     """
-    if not _within_tm06_validity(polygon):
+    if not is_within_tm06(polygon):
         raise ValueError(
             "A área está fora da zona de validade do EPSG:3763 (Portugal continental)."
         )
+    return polygon_wgs84_to_metric(polygon, TM06_EPSG)
+
+
+def polygon_wgs84_to_metric(polygon: Polygon, epsg: int) -> Polygon:
+    """Projeta um polígono de WGS84 para um CRS métrico e corrige a geometria.
+
+    Args:
+        polygon: Polígono em EPSG:4326, com coordenadas (longitude, latitude).
+        epsg: CRS projetado de destino (ex.: 3763 ou 3035).
+
+    Returns:
+        O polígono válido no CRS de destino; se a correção der várias partes, a de maior área.
+
+    Raises:
+        ValueError: Se a geometria corrigida não tiver nenhum polígono.
+    """
     xs, ys = polygon.exterior.xy
-    easting, northing = _transformer(WGS84_EPSG, TM06_EPSG).transform(list(xs), list(ys))
+    easting, northing = _transformer(WGS84_EPSG, epsg).transform(list(xs), list(ys))
     projected = Polygon(zip(easting, northing, strict=True))
     fixed = make_valid(projected)
     parts = [g for g in getattr(fixed, "geoms", [fixed]) if isinstance(g, Polygon)]
@@ -52,9 +69,11 @@ def polygon_wgs84_to_tm06(polygon: Polygon) -> Polygon:
     return max(parts, key=lambda g: g.area)
 
 
-def point_tm06_to_wgs84(easting: float, northing: float) -> tuple[float, float]:
-    """Converte um ponto de PT-TM06 para WGS84 (longitude, latitude)."""
-    lng, lat = _transformer(TM06_EPSG, WGS84_EPSG).transform(easting, northing)
+def point_tm06_to_wgs84(
+    easting: float, northing: float, epsg: int = TM06_EPSG
+) -> tuple[float, float]:
+    """Converte um ponto de PT-TM06 (ou de outro CRS métrico) para WGS84 (lon, lat)."""
+    lng, lat = _transformer(epsg, WGS84_EPSG).transform(easting, northing)
     return float(lng), float(lat)
 
 
@@ -83,18 +102,19 @@ def parse_area(geojson: dict[str, Any]) -> BaseGeometry:
     return area
 
 
-def ring_tm06_to_wgs84(ring: list[list[float]]) -> list[list[float]]:
-    """Converte um anel de PT-TM06 para WGS84, como lista de ``[longitude, latitude]``."""
+def ring_tm06_to_wgs84(ring: list[list[float]], epsg: int = TM06_EPSG) -> list[list[float]]:
+    """Converte um anel de PT-TM06 (ou de outro CRS métrico) para ``[[lon, lat], ...]``."""
     eastings = [point[0] for point in ring]
     northings = [point[1] for point in ring]
-    lngs, lats = _transformer(TM06_EPSG, WGS84_EPSG).transform(eastings, northings)
+    lngs, lats = _transformer(epsg, WGS84_EPSG).transform(eastings, northings)
     return [[float(lng), float(lat)] for lng, lat in zip(lngs, lats, strict=True)]
 
 
-def polygon_tm06_to_wgs84(polygon: Polygon) -> Polygon:
-    """Converte um polígono (com furos) de PT-TM06 para WGS84 (longitude, latitude)."""
-    exterior = ring_tm06_to_wgs84([list(point) for point in polygon.exterior.coords])
+def polygon_tm06_to_wgs84(polygon: Polygon, epsg: int = TM06_EPSG) -> Polygon:
+    """Converte um polígono (com furos) de PT-TM06 (ou de outro CRS métrico) para WGS84."""
+    exterior = ring_tm06_to_wgs84([list(point) for point in polygon.exterior.coords], epsg)
     holes = [
-        ring_tm06_to_wgs84([list(point) for point in hole.coords]) for hole in polygon.interiors
+        ring_tm06_to_wgs84([list(point) for point in hole.coords], epsg)
+        for hole in polygon.interiors
     ]
     return Polygon(exterior, holes)

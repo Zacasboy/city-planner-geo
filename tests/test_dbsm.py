@@ -71,7 +71,7 @@ def test_layout_finds_the_index_despite_the_renamed_layer(gpkg: str) -> None:
 
 def test_reads_only_buildings_inside_the_area(gpkg: str) -> None:
     polygon, polygon_m = _area()
-    buildings, missing = dbsm_source.fetch_buildings(polygon, polygon_m, url=gpkg)
+    buildings, missing = dbsm_source.fetch_buildings(polygon, polygon_m, urls={"PT": gpkg})
 
     assert missing == []
     by_source = {b["source"]: b for b in buildings}
@@ -91,7 +91,7 @@ def test_reads_only_buildings_inside_the_area(gpkg: str) -> None:
 def test_unreadable_file_raises_source_error(tmp_path: Path) -> None:
     polygon, polygon_m = _area()
     with pytest.raises(dbsm_source.BuildingSourceError):
-        dbsm_source.fetch_buildings(polygon, polygon_m, url=str(tmp_path / "missing.gpkg"))
+        dbsm_source.fetch_buildings(polygon, polygon_m, urls={"PT": str(tmp_path / "missing.gpkg")})
 
 
 def test_dataset_url_uses_the_portugal_file(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -110,8 +110,8 @@ async def test_service_uses_dbsm_when_requested(gpkg: str) -> None:
     morphology_service._cache.clear()
     service = MorphologyService(
         fetcher=lambda *_: pytest.fail("OBM must not be used"),
-        dbsm_fetcher=lambda polygon, polygon_m: dbsm_source.fetch_buildings(
-            polygon, polygon_m, url=gpkg
+        dbsm_fetcher=lambda polygon, polygon_m, epsg: dbsm_source.fetch_buildings(
+            polygon, polygon_m, epsg, urls={"PT": gpkg}
         ),
     )
     ring = [[WEST, SOUTH], [EAST, SOUTH], [EAST, NORTH], [WEST, NORTH], [WEST, SOUTH]]
@@ -127,4 +127,6 @@ async def test_service_uses_dbsm_when_requested(gpkg: str) -> None:
     assert "CC BY 4.0" in response.details["attribution"]
     assert "ODbL" in response.details["attribution"]
     assert response.details["height_coverage_percent"] == 66.7
+    assert response.details["dbsm_countries"] == ["PT"]
+    assert response.details["metric_crs"] == "EPSG:3763"
     assert response.building_type_metrics["residential_percentage"] == pytest.approx(66.67)
