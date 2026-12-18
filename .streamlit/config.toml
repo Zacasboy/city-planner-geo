@@ -1,0 +1,24 @@
+# Tema da aplicação Streamlit: fundo preto, texto branco, um único destaque violeta.
+# A tipografia e os detalhes que o tema não cobre estão em frontend/components/theme.py.
+
+[theme]
+base = "dark"
+primaryColor = "#8052ff"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#121212"
+textColor = "#ffffff"
+linkColor = "#bdbdbd"
+borderColor = "#2a2a2a"
+showWidgetBorder = true
+baseRadius = "12px"
+buttonRadius = "full"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@200..700&display=swap, sans-serif"
+headingFontWeights = [400, 500, 500, 600, 600, 600]
+
+[theme.sidebar]
+backgroundColor = "#0a0a0a"
+secondaryBackgroundColor = "#161616"
+borderColor = "#1f1f1f"
+
+[client]
+toolbarMode = "minimal"

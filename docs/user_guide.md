@@ -13,7 +13,9 @@ entidades oficiais.
 2. Confirma o email, se o Supabase o pedir, e entra em **Login**.
 3. A sessão dura cerca de uma hora. Se uma página disser que não tens sessão, volta a entrar.
 
-Depois de entrares, a **Home** tem um botão para cada página. A barra lateral mostra a mesma lista.
+Depois de entrares, a **Home** abre com o botão **Start an analysis** (vai para a área de análise)
+e, mais abaixo, atalhos para cada página, agrupados em Território, Edificado e Estrutura e
+relatórios. A barra lateral mostra a lista completa.
 
 **Língua:** na primeira visita, a aplicação usa a língua do navegador (português ou inglês; outras
 línguas ficam em inglês). Muda-a em **Language / Idioma**, no topo da barra lateral. A escolha
