@@ -1358,7 +1358,7 @@
         "properties": {
           "data_source": {
             "default": "auto",
-            "description": "Data source: 'auto' (OpenBuildingMap + GlobalBuildingAtlas heights), 'dbsm' (EU Digital Building Stock Model R2025, JRC) or 'mock' (simulated, development only)",
+            "description": "Data source: 'auto' (OpenBuildingMap + GlobalBuildingAtlas heights, worldwide), 'dbsm' (EU Digital Building Stock Model R2025, JRC; the 27 EU countries) or 'mock' (simulated, development only)",
             "enum": [
               "auto",
               "dbsm",
@@ -2573,7 +2573,7 @@
       "name": "MIT"
     },
     "title": "City Planner Geo",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "openapi": "3.1.0",
   "paths": {

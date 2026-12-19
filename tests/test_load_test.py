@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
+from backend.app.config import settings
 from backend.app.main import app
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "load_test.py"
@@ -31,7 +32,12 @@ def test_percentile_handles_empty_and_ordering(load: Any) -> None:
 
 
 @pytest.mark.asyncio
-async def test_short_run_against_the_app_passes(load: Any, make_token: Callable[..., str]) -> None:
+async def test_short_run_against_the_app_passes(
+    load: Any, make_token: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Como num teste de carga real (docs/deploy.md): o limite de pedidos desligado, senão a
+    # cadência do CI esgota o limite "heavy" (20/minuto) da morfologia e o resultado varia.
+    monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", False)
     transport = httpx.ASGITransport(app=app)
     headers = {"Authorization": f"Bearer {make_token()}"}
     async with httpx.AsyncClient(

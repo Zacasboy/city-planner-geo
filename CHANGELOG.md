@@ -6,6 +6,36 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
+Edifícios do DBSM nos 27 países da UE, OpenBuildingMap em qualquer país, novo aspeto da
+interface e Sentry sem falsos alertas.
+
+### Antes de atualizar
+- Sem migrações novas. Confirmar que `RATE_LIMIT_ENABLED=false` não ficou no Render depois do
+  teste de carga.
+
+### Adicionado
+- **Morfologia (T4.1):** `data_source: "dbsm"` passa a cobrir os 27 países da UE. O país vem da
+  localização da área (fronteiras simplificadas do Natural Earth, domínio público) e lê-se o
+  GeoPackage desse país na JRC (37 MB a 49 GB, mesmo esquema em todos); uma área a menos de ~2 km
+  de uma fronteira lê também o país vizinho. Métricas em EPSG:3763 em Portugal continental e em
+  EPSG:3035 (áreas iguais) no resto da UE, incluindo Açores e Madeira. `details` indica
+  `dbsm_countries` e `metric_crs`; fora da UE a resposta é 400. Mantém-se o limite de 5 km² e a
+  cache de 24 h. Na página Morphology, a fonte "DBSM (UE-27)" pode ser escolhida (#75).
+- **Morfologia:** a fonte `auto` (OpenBuildingMap + GlobalBuildingAtlas) passa a funcionar em
+  qualquer país: fora de Portugal continental as métricas são calculadas no fuso UTM da área
+  (`details.metric_crs`). Testado ao vivo em Luanda (2246 edifícios, 3,6 s) e São Paulo.
+
+### Alterado
+- Novo aspeto da interface: tema escuro (`.streamlit/config.toml`), tipografia Inter, um só
+  destaque violeta e rótulos em âmbar. O login e a Home passam a ter um título grande; a Home
+  tem uma ilustração de edifícios gerada em SVG e secções com atalhos para cada página.
+- Erros HTTP 4xx passam a ser registados como aviso, não como erro, e deixam de chegar ao
+  Sentry. `/` e `/health` aceitam `HEAD`, que as verificações do Render usam.
+- Os `id` dos edifícios do DBSM passam a incluir o país (`dbsm:pt:123` em vez de `dbsm:123`),
+  porque os identificadores só são únicos dentro de cada ficheiro.
+
 ## [1.1.0] - 2026-12-15
 
 API pública (chaves de API, SDK, limite de pedidos), projetos, edifícios do DBSM, exportação
@@ -124,6 +154,7 @@ Primeira versão para utilizadores: análise preliminar de um lote em Portugal c
   O limite é a CPU do plano; localmente o p95 é de 27 ms.
 - Simulações físicas (T2.5) e LiDAR ficaram fora desta versão.
 
-[Unreleased]: https://github.com/Zacasboy/city-planner-geo/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Zacasboy/city-planner-geo/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Zacasboy/city-planner-geo/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Zacasboy/city-planner-geo/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Zacasboy/city-planner-geo/releases/tag/v1.0.0

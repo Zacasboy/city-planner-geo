@@ -12,7 +12,7 @@ DEFAULT_DGT_REGIME_FLORESTAL_URL = (
     "https://infogeo.dgterritorio.gov.pt/arcgis/rest/services/Hosted/"
     "Regime_florestal/FeatureServer/1562"
 )
-DEFAULT_GBIF_USER_AGENT = "city-planner-geo/1.1.0 (https://github.com/city-planner-geo)"
+DEFAULT_GBIF_USER_AGENT = "city-planner-geo/1.2.0 (https://github.com/city-planner-geo)"
 
 
 class Settings(BaseSettings):
@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "City Planner Geo"
-    APP_VERSION: str = "1.1.0"
+    APP_VERSION: str = "1.2.0"
     DEBUG: bool = False
 
     # Por omissão só escuta localmente; em contentores definir HOST explicitamente.

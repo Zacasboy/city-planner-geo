@@ -6,11 +6,11 @@
 
 | Campo | Valor |
 |-------|-------|
-| Última alteração | 2026-12-15 (fim do dia) |
-| Fase | Fase 3 — v1.1 (T3.3, T3.4 e T3.5 concluídas; T3.1 e T3.2 à espera de dados do utilizador) |
-| Versão | 1.1.0 |
-| Processo ativo | Nenhum (próximo: release v1.1.0 para o `main`, depois T0.6 ou T4.1) |
-| Bloqueios | T3.1/T3.2 sem dados regionais; T0.6 sem contas Sentry; migração `api_keys` por aplicar no Supabase |
+| Última alteração | 2026-12-19 |
+| Fase | Fase 4 — v2.0 (T4.1 concluída; T3.1 e T3.2 à espera de dados do utilizador) |
+| Versão | 1.2.0 |
+| Processo ativo | Release v1.2.0 para o `main` (à espera do utilizador) |
+| Bloqueios | T3.1/T3.2 sem dados regionais; histórico de migrações do Supabase diferente do repositório (acertar com `supabase migration repair` antes do próximo `db push`) |
 | Risco principal | Staging no plano gratuito do Render (p95 > 3 s); licença da camada DGT por confirmar |
 
 ## 6.2 Registo diário
@@ -128,6 +128,7 @@
 - Decisões: D43, D44
 - Bloqueios: migração `api_keys` por aplicar (`supabase db push`); `RATE_LIMIT_ENABLED=false` no Render durante o teste de carga, a retirar depois; SDK por publicar no PyPI (conta do utilizador)
 - Próximo passo: release v1.1.0 (`develop` → `main`) e tag `v1.1.0` pelo utilizador
+- Feito depois: release v1.1.0 no `main` (#72) e tag `v1.1.0`; migração `api_keys` aplicada no Supabase pelo conector (RLS e permissões verificadas). O histórico remoto só tinha `20261026000000_initial_schema`, que não existe no repositório
 - Última alteração: 2026-12-15 (fim do dia)
 
 **Pendente (histórico, 2026-11-01)**
@@ -137,6 +138,12 @@
 
 **Próximo passo:** verificar o relatório PDF e o Sentry em staging
 - Última alteração: 2026-11-01 (fim do dia)
+
+### 2026-12-18/19 (sexta-feira e sábado)
+- Tarefas: T4.1 DBSM nos 27 países da UE (#74) e fonte DBSM no frontend (#75) — `[x]`; OpenBuildingMap em qualquer país, métricas em UTM (#77) — `[x]`; novo aspeto da interface (#76) — `[x]`; Sentry ligado no Render e falsos alertas de 4xx corrigidos (#78) — `[x]`
+- Bloqueios: T3.1/T3.2 sem dados regionais; SDK por publicar no PyPI; teste de carga no staging à espera de `RATE_LIMIT_ENABLED=false` e de um token do utilizador
+- Próximo passo: release v1.2.0 (`develop` → `main`) e tag `v1.2.0` pelo utilizador
+- Última alteração: 2026-12-19
 
 ## 6.3 Processo atual (um por vez)
 
@@ -210,3 +217,4 @@
 | 0.3.0 | 2026-11-01 | Estado após T1.1–T1.12 e T2.1 (parcial): CI verde, autorização, JWT, rotas autenticadas, morfologia em m², painel ecológico real |
 | 1.0.0 | 2026-12-14 | Release v1.0: T2.1–T2.4, T2.6–T2.8 (morfologia 3D, materiais, IFC, carga, OpenAPI, guia); ver `CHANGELOG.md` |
 | 1.1.0 | 2026-12-15 | Release v1.1: DBSM, projetos, chaves de API, SDK, limite de pedidos, exportação SIG, interface e PDF em PT-PT/EN; ver `CHANGELOG.md` |
+| 1.2.0 | 2026-12-19 | Release v1.2: DBSM UE-27 (T4.1), OpenBuildingMap em qualquer país, novo aspeto da interface, Sentry; ver `CHANGELOG.md` |

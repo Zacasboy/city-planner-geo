@@ -52,17 +52,17 @@ def test_portuguese_interface() -> None:
     app.session_state["language"] = "pt"
     app.run()
     assert not app.exception
-    assert app.title[0].value == "🏙️ City Planner Geo - Início"
+    assert app.title[0].value == "Analise um lote em minutos, não em dias."
     assert any(b.label == "Sair" for b in app.button)
 
 
 def test_language_selector_switches_and_survives_logout() -> None:
     app = _page("home.py", LOGGED_IN).run()
-    assert app.title[0].value.endswith("Home")
+    assert app.title[0].value.endswith("not days.")
     selector = next(s for s in app.selectbox if s.key == "language_selector")
     selector.set_value("pt").run()
     assert app.session_state["language"] == "pt"
-    assert app.title[0].value.endswith("Início")
+    assert app.title[0].value.endswith("não em dias.")
     next(b for b in app.button if b.label == "Sair").click().run()
     assert app.session_state["language"] == "pt"
 

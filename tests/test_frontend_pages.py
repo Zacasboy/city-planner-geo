@@ -348,6 +348,24 @@ def test_morphology_page_sends_a_feature_and_shows_metrics() -> None:
     assert any("OpenBuildingMap (test)" in c.value for c in app.caption)
 
 
+def test_morphology_page_uses_dbsm_by_default_and_lets_the_user_pick_obm() -> None:
+    response = MagicMock(status_code=200)
+    response.json.return_value = MORPHOLOGY
+    with (
+        patch("frontend.components.map_selector.render_map_selector", return_value=AREA),
+        patch("requests.post", return_value=response) as post,
+    ):
+        app = _page("morphology.py", LOGGED_IN).run()
+        app.button[0].click().run()
+        assert post.call_args.kwargs["json"]["data_source"] == "dbsm"
+        app.radio[0].set_value("auto").run()
+        assert not app.metric
+        app.button[0].click().run()
+    assert not app.exception
+    assert post.call_args.kwargs["json"]["data_source"] == "auto"
+    assert app.radio[0].options == ["DBSM (EU-27)", "OpenBuildingMap (worldwide)"]
+
+
 def test_morphology_page_shows_backend_errors() -> None:
     response = MagicMock(status_code=503)
     response.json.return_value = {"error": {"message": "Building data source unavailable"}}
@@ -408,7 +426,7 @@ def test_app_shows_login_when_anonymous(monkeypatch: pytest.MonkeyPatch) -> None
         str(REPO_ROOT / "frontend" / "app.py"), default_timeout=SCRIPT_TIMEOUT_S
     ).run()
     assert not app.exception
-    assert app.title[0].value.endswith("Login to City Planner Geo")
+    assert app.title[0].value == "Every plot, in its context."
 
 
 def test_app_shows_home_when_logged_in() -> None:
@@ -418,7 +436,7 @@ def test_app_shows_home_when_logged_in() -> None:
     app.session_state["user"] = LOGGED_IN
     app.run()
     assert not app.exception
-    assert "Home" in app.title[0].value
+    assert "minutes" in app.title[0].value
 
 
 def test_anonymous_user_can_navigate_between_login_and_signup(
@@ -435,7 +453,7 @@ def test_anonymous_user_can_navigate_between_login_and_signup(
         assert "Sign Up" in app.title[0].value
         next(b for b in app.button if "Login" in b.label).click().run()
         assert not app.exception
-        assert app.title[0].value.endswith("Login to City Planner Geo")
+        assert app.title[0].value == "Every plot, in its context."
 
 
 def test_morphology_page_shows_the_typology_and_its_reason() -> None:
@@ -538,6 +556,7 @@ def test_morphology_page_compares_with_the_surroundings() -> None:
     assert not app.exception
     assert post.call_args.args[0].endswith("/morphology/context")
     assert post.call_args.kwargs["json"]["buffer_m"] == 500
+    assert post.call_args.kwargs["json"]["data_source"] == "dbsm"
     table = app.dataframe[-1].value
     assert list(table["Difference"]) == ["+50 %", "n/a"]
     assert any("not the official regional average" in c.value for c in app.caption)
@@ -894,3 +913,19 @@ def test_reports_page_reuses_the_idempotency_key_after_a_timeout() -> None:
     keys = [c.kwargs["headers"]["Idempotency-Key"] for c in post.call_args_list[1::2]]
     assert keys[0] == keys[1]
     assert app.session_state["pending_report_keys"] == {}
+
+
+def test_home_page_links_every_analysis_area() -> None:
+    app = _page("home.py", LOGGED_IN).run()
+    assert not app.exception
+    assert any("Urban planning" in m.value for m in app.markdown)
+    assert any(b.label == "Start an analysis" for b in app.button)
+
+
+def test_skyline_illustration_is_deterministic() -> None:
+    from frontend.components.constellation import PARTICLES, skyline_svg
+
+    svg = skyline_svg()
+    skyline_svg.cache_clear()
+    assert svg == skyline_svg()
+    assert svg.count("<polygon") == PARTICLES

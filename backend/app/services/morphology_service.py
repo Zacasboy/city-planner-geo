@@ -9,18 +9,22 @@ import hashlib
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
+from functools import partial
 from typing import Any, TypeVar
 
 from cachetools import TTLCache
 from fastapi import HTTPException, status
 from shapely.geometry import Polygon
 
-from backend.app.services import dbsm_source, gba_source
+from backend.app.services import dbsm_countries, dbsm_source, gba_source
 from backend.app.services import morphology_metrics as metrics
 from backend.app.services.geo_utils import (
+    TM06_EPSG,
+    is_within_tm06,
     point_tm06_to_wgs84,
     polygon_tm06_to_wgs84,
-    polygon_wgs84_to_tm06,
+    polygon_wgs84_to_metric,
+    utm_epsg,
 )
 from backend.app.services.morphology_context import (
     ContextComparison,
@@ -47,7 +51,7 @@ logger = logging.getLogger(__name__)
 MOCK_DATA_SOURCE = "mock/sample"
 MOCK_ANALYSIS_METHOD = "Simulated buildings on a grid (development only, not real data)"
 OBM_DATA_SOURCE = "OpenBuildingMap"
-OBM_ANALYSIS_METHOD = "Building footprints from OpenBuildingMap; metrics computed in EPSG:3763"
+OBM_ANALYSIS_METHOD = "Building footprints from OpenBuildingMap; metrics computed in EPSG:{epsg}"
 OBM_LICENSE = "ODbL-1.0"
 GBA_LICENSE = "CC-BY-NC-4.0"
 GBA_DATA_SOURCE = "OpenBuildingMap + GlobalBuildingAtlas (estimated heights)"
@@ -55,8 +59,9 @@ GBA_HEIGHT_RMSE_M = 5.5
 DBSM_SOURCE_REQUEST = "dbsm"
 DBSM_DATA_SOURCE = "DBSM R2025 (JRC)"
 DBSM_ANALYSIS_METHOD = (
-    "Building footprints and heights from the JRC DBSM R2025; metrics in EPSG:3763"
+    "Building footprints and heights from the JRC DBSM R2025; metrics in EPSG:{epsg}"
 )
+DBSM_OUTSIDE_COVERAGE = "The area is outside the DBSM coverage (the 27 EU countries)."
 DBSM_LICENSE = "CC-BY-4.0; ODbL-1.0"
 DBSM_NOTE = (
     "DBSM heights combine source data and JRC satellite-based estimates; "
@@ -74,7 +79,7 @@ FLOOR_AREA_NOTE = (
     "floor_area_ratio is a lower bound: buildings without a known height count as one floor."
 )
 
-BuildingFetcher = Callable[[Any, Any], tuple[list[Building], list[str]]]
+BuildingFetcher = Callable[[Any, Any, int], tuple[list[Building], list[str]]]
 _cache: TTLCache[str, tuple[list[Building], list[str]]] = TTLCache(
     maxsize=CACHE_MAX_ENTRIES, ttl=CACHE_TTL_SECONDS
 )
@@ -111,23 +116,37 @@ def _estimated_height_details(
     }
 
 
-def _dbsm_details(details: dict[str, Any]) -> dict[str, Any]:
-    """Atribuição e notas quando os edifícios vêm do DBSM (substituem as do OBM)."""
+def _dbsm_details(details: dict[str, Any], buildings: list[Building]) -> dict[str, Any]:
+    """Atribuição, países lidos e notas quando os edifícios vêm do DBSM (substituem as do OBM)."""
     return {
+        "dbsm_countries": sorted({b["country"] for b in buildings if b.get("country")}),
         "attribution": dbsm_source.ATTRIBUTION,
         "license": DBSM_LICENSE,
         "notes": [*details["notes"], DBSM_NOTE],
     }
 
 
-def _analysis_method(is_mock: bool, source: str) -> str:
+def _analysis_method(is_mock: bool, source: str, epsg: int) -> str:
     if is_mock:
         return MOCK_ANALYSIS_METHOD
-    return DBSM_ANALYSIS_METHOD if source == DBSM_SOURCE_REQUEST else OBM_ANALYSIS_METHOD
+    method = DBSM_ANALYSIS_METHOD if source == DBSM_SOURCE_REQUEST else OBM_ANALYSIS_METHOD
+    return method.format(epsg=epsg)
 
 
-def _parse_area(geojson: dict[str, Any]) -> tuple[Polygon, Polygon]:
-    """Valida o GeoJSON e devolve a área em WGS84 e em PT-TM06."""
+def _project_area(polygon: Polygon, source: str) -> tuple[Polygon, int]:
+    """Projeta a área num CRS métrico: PT-TM06 em Portugal, o do país (DBSM) ou o fuso UTM."""
+    if source != DBSM_SOURCE_REQUEST:
+        epsg = TM06_EPSG if is_within_tm06(polygon) else utm_epsg(polygon)
+        return polygon_wgs84_to_metric(polygon, epsg), epsg
+    countries = dbsm_countries.countries_for_area(polygon)
+    if not countries:
+        raise ValueError(DBSM_OUTSIDE_COVERAGE)
+    epsg = dbsm_countries.metric_epsg(polygon, countries[0])
+    return polygon_wgs84_to_metric(polygon, epsg), epsg
+
+
+def _parse_area(geojson: dict[str, Any], source: str) -> tuple[Polygon, Polygon, int]:
+    """Valida o GeoJSON e devolve a área em WGS84, no CRS métrico e o EPSG desse CRS."""
     if not is_valid_geojson(geojson):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid GeoJSON provided"
@@ -139,7 +158,7 @@ def _parse_area(geojson: dict[str, Any]) -> tuple[Polygon, Polygon]:
             detail="Could not extract valid polygon from GeoJSON",
         )
     try:
-        return polygon, polygon_wgs84_to_tm06(polygon)
+        return polygon, *_project_area(polygon, source)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
@@ -210,9 +229,9 @@ class MorphologyService:
         Raises:
             HTTPException: 400 se o GeoJSON for inválido, 500 se a análise falhar.
         """
-        polygon, polygon_m = _parse_area(request.geojson)
+        polygon, polygon_m, epsg = _parse_area(request.geojson, request.data_source)
         _check_area(polygon_m, MAX_REAL_AREA_M2, "Area")
-        return await _with_error_mapping(self._analyze_polygon(polygon, polygon_m, request))
+        return await _with_error_mapping(self._analyze_polygon(polygon, polygon_m, request, epsg))
 
     async def compare_with_surroundings(self, request: ContextRequest) -> ContextComparison:
         """Compara uma área com a faixa que a rodeia, medida com os mesmos dados.
@@ -226,38 +245,37 @@ class MorphologyService:
         Raises:
             HTTPException: 400 se o GeoJSON for inválido ou a faixa for grande demais.
         """
-        polygon, polygon_m = _parse_area(request.geojson)
+        polygon, polygon_m, epsg = _parse_area(request.geojson, request.data_source)
         _check_area(polygon_m, MAX_REAL_AREA_M2, "Area")
         ring_m = _ring_around(polygon_m, request.buffer_m)
         _check_area(ring_m, MAX_CONTEXT_AREA_M2, "Surroundings (reduce the width or the area)")
-        ring = polygon_tm06_to_wgs84(ring_m)
+        ring = polygon_tm06_to_wgs84(ring_m, epsg)
         morphology_request = MorphologyRequest(
             geojson=request.geojson, data_source=request.data_source, include_detailed_metrics=False
         )
 
         async def both() -> ContextComparison:
             area, context = await asyncio.gather(
-                self._analyze_polygon(polygon, polygon_m, morphology_request),
-                self._analyze_polygon(ring, ring_m, morphology_request),
+                self._analyze_polygon(polygon, polygon_m, morphology_request, epsg),
+                self._analyze_polygon(ring, ring_m, morphology_request, epsg),
             )
             return build_comparison(area, context, request.buffer_m)
 
         return await _with_error_mapping(both())
 
     async def _load_buildings(
-        self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest
+        self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest, epsg: int
     ) -> tuple[list[Building], list[str]]:
-        """Obtém os edifícios (simulados só se pedido) e converte os centroides para WGS84."""
+        """Obtém os edifícios (simulados só se pedido), em coordenadas de ``epsg``."""
         if request.data_source == MOCK_SOURCE_REQUEST:
             return await asyncio.to_thread(generate_mock_buildings, polygon_m), []
-        key = _cache_key(polygon_m, request.data_source)
+        key = _cache_key(polygon_m, f"{request.data_source}:{epsg}")
         fetcher = (
             self._dbsm_fetcher if request.data_source == DBSM_SOURCE_REQUEST else self._fetcher
         )
+        fetch = partial(fetcher, polygon, polygon_m, epsg)
         if key not in _cache:
-            fetched = await asyncio.wait_for(
-                asyncio.to_thread(fetcher, polygon, polygon_m), FETCH_TIMEOUT_S
-            )
+            fetched = await asyncio.wait_for(asyncio.to_thread(fetch), FETCH_TIMEOUT_S)
             if gba_source.UNAVAILABLE in fetched[1]:
                 return [dict(b) for b in fetched[0]], fetched[1]  # falha pontual: não guardar
             _cache[key] = fetched
@@ -265,12 +283,12 @@ class MorphologyService:
         return [dict(b) for b in buildings], missing
 
     async def _analyze_polygon(
-        self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest
+        self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest, epsg: int
     ) -> MorphologyResponse:
         """Analisa uma área; o cálculo corre numa thread para não bloquear o event loop."""
-        buildings, missing_tiles = await self._load_buildings(polygon, polygon_m, request)
+        buildings, missing_tiles = await self._load_buildings(polygon, polygon_m, request, epsg)
         return await asyncio.to_thread(
-            self._build_response, polygon_m, buildings, missing_tiles, request
+            self._build_response, polygon_m, buildings, missing_tiles, request, epsg
         )
 
     @staticmethod
@@ -279,11 +297,13 @@ class MorphologyService:
         buildings: list[Building],
         missing_tiles: list[str],
         request: MorphologyRequest,
+        epsg: int = TM06_EPSG,
     ) -> MorphologyResponse:
         """Calcula as métricas; a API devolve coordenadas em WGS84 e áreas em m²."""
         area_m2 = polygon_m.area
         for building in buildings:
-            building["centroid"] = list(point_tm06_to_wgs84(*building["centroid"]))
+            easting, northing = building["centroid"]
+            building["centroid"] = list(point_tm06_to_wgs84(easting, northing, epsg))
         is_mock = request.data_source == MOCK_SOURCE_REQUEST
         gba_missing = [t for t in missing_tiles if t.startswith(gba_source.MISSING_PREFIX)]
         missing_tiles = [t for t in missing_tiles if t not in gba_missing]
@@ -315,7 +335,8 @@ class MorphologyService:
             if gba_missing:
                 details["gba_tiles_missing"] = gba_missing
             if request.data_source == DBSM_SOURCE_REQUEST:
-                details |= _dbsm_details(details)
+                details |= _dbsm_details(details, buildings)
+            details["metric_crs"] = f"EPSG:{epsg}"
         if request.include_detailed_metrics and buildings:
             details["building_samples"] = [
                 {k: v for k, v in b.items() if k != "footprint_m"}
@@ -323,7 +344,7 @@ class MorphologyService:
             ]
         footprints = None
         if request.include_footprints:
-            footprints, truncated = build_footprints(buildings)
+            footprints, truncated = build_footprints(buildings, epsg)
             details["footprints_count"] = len(footprints)
             if truncated:
                 details["footprints_truncated"] = True
@@ -349,6 +370,6 @@ class MorphologyService:
             ),
             footprints=footprints,
             data_source_used=_data_source_label(is_mock, estimated, request.data_source),
-            analysis_method=_analysis_method(is_mock, request.data_source),
+            analysis_method=_analysis_method(is_mock, request.data_source, epsg),
             details=details,
         )

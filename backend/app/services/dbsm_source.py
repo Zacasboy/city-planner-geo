@@ -2,15 +2,16 @@
 
 Dados: DBSM R2025 (Martínez et al., JRC, 2025), (c) União Europeia, CC BY 4.0; inclui dados do
 OpenStreetMap e do EUBUCCO sob ODbL v1.0 — citar sempre as duas licenças. Um GeoPackage por
-país (EPSG:3035), servido por HTTP com pedidos de intervalo (``Range``).
+país da UE-27 (EPSG:3035, de 37 MB em Malta a 49 GB na Alemanha), servido por HTTP com pedidos
+de intervalo (``Range``). O país (ou países, junto a uma fronteira) vem de ``dbsm_countries``.
 
 O ficheiro tem um índice R-tree, mas com o nome antigo da camada
-(``rtree_dbsm-<país>-pvpotential-R2025_geom``), por isso o GDAL não o usa num filtro ``bbox``
-normal e lê o ficheiro inteiro (~3 GB). Consultamos a R-tree diretamente em SQL: só são lidas
-as páginas do índice e dos edifícios da área.
+(``rtree_dbsm-<país>-pvpotential-R2025_geom``, assim nos 27 países), por isso o GDAL não o
+usa num filtro ``bbox`` normal e lê o ficheiro inteiro. Consultamos a R-tree diretamente em
+SQL: só são lidas as páginas do índice e dos edifícios da área.
 
-Atributos usados (nomes lidos do próprio ficheiro, versão de 2025-11-24): ``height`` em metros,
-``use`` (1 = residencial, 2 = não residencial) e ``source`` (osm, eub, msb).
+Atributos usados (nomes lidos dos ficheiros de 2025-12-12, iguais em todos os países):
+``height`` em metros, ``use`` (1 = residencial, 2 = não residencial) e ``source`` (osm, eub, msb).
 """
 
 import logging
@@ -26,6 +27,7 @@ from pyproj import Transformer
 from shapely.geometry import Polygon
 from shapely.geometry.base import BaseGeometry
 
+from backend.app.services import dbsm_countries
 from backend.app.services.geo_utils import TM06_EPSG, WGS84_EPSG
 from backend.app.services.obm_source import Building, BuildingSourceError, _footprint_ring
 
@@ -34,8 +36,7 @@ logger = logging.getLogger(__name__)
 BASE_URL = (
     "https://jeodpp.jrc.ec.europa.eu/ftp/public/JRC-OpenData/DBSM/DBSM_Europe_R2025/per-country"
 )
-COUNTRY_FILES = {"PT": "dbsm-portugal-R2025.gpkg"}
-DEFAULT_COUNTRY = "PT"
+DEFAULT_COUNTRY = dbsm_countries.PORTUGAL
 DBSM_EPSG = 3035
 METERS_PER_FLOOR = 3.0
 RESIDENTIAL_USE = 1
@@ -60,7 +61,7 @@ GDAL_HTTP_OPTIONS = {
 def dataset_url(country: str = DEFAULT_COUNTRY) -> str:
     """Caminho GDAL (``/vsicurl/``) do GeoPackage de um país; a base pode vir do ambiente."""
     base = os.getenv("DBSM_BASE_URL", BASE_URL).rstrip("/")
-    return f"/vsicurl/{base}/{COUNTRY_FILES[country]}"
+    return f"/vsicurl/{base}/{dbsm_countries.country_file(country)}"
 
 
 def _read_sql(url: str, sql: str, with_geometry: bool) -> Any:
@@ -72,7 +73,7 @@ def _read_sql(url: str, sql: str, with_geometry: bool) -> Any:
         raise BuildingSourceError("Could not read the DBSM GeoPackage") from exc
 
 
-@lru_cache(maxsize=len(COUNTRY_FILES) * 2)
+@lru_cache(maxsize=len(dbsm_countries.COUNTRY_NAMES) * 2)
 def _layout(url: str) -> tuple[str, str]:
     """Nome da camada de edifícios e da sua R-tree (o nome da R-tree não segue o da camada)."""
     pyogrio.set_gdal_config_options(GDAL_HTTP_OPTIONS)
@@ -123,7 +124,7 @@ def _floors(height_m: float | None) -> int | None:
 
 
 def _row_to_building(
-    row: dict[str, Any], geometry_m: BaseGeometry, polygon_m: Polygon
+    row: dict[str, Any], geometry_m: BaseGeometry, polygon_m: Polygon, country: str
 ) -> Building | None:
     centroid = geometry_m.centroid
     if not polygon_m.contains(centroid):
@@ -133,7 +134,7 @@ def _row_to_building(
     floors = _floors(height_m)
     footprint_m2 = geometry_m.area
     return {
-        "id": f"dbsm:{row[FID_ALIAS]}",
+        "id": f"dbsm:{country.lower()}:{row[FID_ALIAS]}",
         "centroid": [centroid.x, centroid.y],
         "footprint_m2": footprint_m2,
         "area_m2": footprint_m2 * (floors or 1),
@@ -144,13 +145,16 @@ def _row_to_building(
         ),
         "dbsm_use": row.get("use"),
         "source": f"dbsm/{row.get('source')}",
+        "country": country,
         "footprint_m": _footprint_ring(geometry_m),
     }
 
 
-def frame_to_buildings(frame: Any, polygon_m: Polygon) -> list[Building]:
+def frame_to_buildings(
+    frame: Any, polygon_m: Polygon, metric_epsg: int = TM06_EPSG, country: str = DEFAULT_COUNTRY
+) -> list[Building]:
     """Converte as linhas do DBSM em edifícios cujo centroide está dentro de ``polygon_m``."""
-    to_m = Transformer.from_crs(DBSM_EPSG, TM06_EPSG, always_xy=True)
+    to_m = Transformer.from_crs(DBSM_EPSG, metric_epsg, always_xy=True)
     names = [FID_ALIAS, *COLUMNS]
     rows = frame[names].astype(object).where(frame[names].notna(), None)
     buildings: list[Building] = []
@@ -160,27 +164,40 @@ def frame_to_buildings(frame: Any, polygon_m: Polygon) -> list[Building]:
         geometry_m = shapely.transform(
             geometry, lambda xy: np.column_stack(to_m.transform(xy[:, 0], xy[:, 1]))
         )
-        building = _row_to_building(row, geometry_m, polygon_m)
+        building = _row_to_building(row, geometry_m, polygon_m, country)
         if building is not None:
             buildings.append(building)
     return buildings
 
 
 def fetch_buildings(
-    polygon_wgs84: Polygon, polygon_m: Polygon, url: str | None = None
+    polygon_wgs84: Polygon,
+    polygon_m: Polygon,
+    metric_epsg: int = TM06_EPSG,
+    urls: dict[str, str] | None = None,
 ) -> tuple[list[Building], list[str]]:
-    """Lê os edifícios do DBSM dentro de uma área.
+    """Lê os edifícios do DBSM dentro de uma área, de todos os países que ela toca.
 
     Args:
         polygon_wgs84: Área em EPSG:4326 (lon, lat), usada para a consulta à R-tree.
-        polygon_m: A mesma área em EPSG:3763 (metros), usada para áreas e contenção.
-        url: Caminho GDAL do GeoPackage (por omissão, o de Portugal no servidor da JRC).
+        polygon_m: A mesma área em ``metric_epsg`` (metros), usada para áreas e contenção.
+        metric_epsg: CRS métrico de ``polygon_m`` (``dbsm_countries.metric_epsg``).
+        urls: Caminho GDAL do GeoPackage de cada país; por omissão, os países que a área toca
+            (``dbsm_countries.countries_for_area``) no servidor da JRC.
 
     Returns:
         ``(edifícios, [])`` — o DBSM é um ficheiro por país, sem tiles em falta.
 
     Raises:
-        BuildingSourceError: Se o ficheiro não puder ser lido.
+        BuildingSourceError: Se algum ficheiro não puder ser lido ou a área estiver fora da UE.
     """
-    frame = read_area(url or dataset_url(), polygon_wgs84)
-    return frame_to_buildings(frame, polygon_m), []
+    if urls is None:
+        countries = dbsm_countries.countries_for_area(polygon_wgs84)
+        urls = {country: dataset_url(country) for country in countries}
+    if not urls:
+        raise BuildingSourceError("Area outside the DBSM coverage (EU-27)")
+    buildings: list[Building] = []
+    for country, url in urls.items():
+        frame = read_area(url, polygon_wgs84)
+        buildings.extend(frame_to_buildings(frame, polygon_m, metric_epsg, country))
+    return buildings, []

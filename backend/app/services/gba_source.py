@@ -141,12 +141,15 @@ def _match_heights(
     return by_centroid, {position: polygon for position, (_, polygon) in best.items()}
 
 
-def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
+def apply_gba_heights(
+    buildings: list[Building], tables: list[pa.Table], metric_epsg: int = TM06_EPSG
+) -> int:
     """Preenche a altura dos edifícios sem ela com a do polígono GBA que os cobre.
 
     Primeiro tenta o polígono que contém o centroide; sem ele, o de maior sobreposição com uma
     pegada aproximada (quadrado com a mesma área, centrado no centroide). As alturas do
-    OpenBuildingMap nunca são substituídas. Altera ``buildings`` no local.
+    OpenBuildingMap nunca são substituídas. Altera ``buildings`` no local. Os centroides e as
+    áreas dos edifícios estão em ``metric_epsg``.
 
     Returns:
         O número de edifícios que ganharam uma altura estimada.
@@ -156,7 +159,7 @@ def apply_gba_heights(buildings: list[Building], tables: list[pa.Table]) -> int:
     pending = [i for i, b in enumerate(buildings) if b["height_m"] is None]
     if not pending:
         return 0
-    to_m = Transformer.from_crs(WGS84_EPSG, TM06_EPSG, always_xy=True)
+    to_m = Transformer.from_crs(WGS84_EPSG, metric_epsg, always_xy=True)
     centroids = [buildings[i]["centroid"] for i in pending]
     areas = [float(buildings[i]["footprint_m2"]) for i in pending]
     points = shapely.points(centroids)
@@ -218,10 +221,14 @@ def _read_tiles(
 def fetch_buildings_with_heights(
     polygon_wgs84: Polygon,
     polygon_m: Polygon,
+    metric_epsg: int = TM06_EPSG,
     filesystem: Any = None,
     dataset_path: str = DATASET_PATH,
 ) -> tuple[list[Building], list[str]]:
     """Edifícios do OpenBuildingMap com as alturas em falta completadas pelo GBA.
+
+    ``polygon_m`` e os edifícios devolvidos estão em ``metric_epsg`` (EPSG:3763 em Portugal
+    continental, o fuso UTM da área no resto do mundo).
 
     Os dois conjuntos são lidos em paralelo. Se o GBA falhar, devolve só o OpenBuildingMap e
     regista ``gba:unavailable`` na lista de tiles em falta: a análise não falha por isso.
@@ -233,7 +240,7 @@ def fetch_buildings_with_heights(
         BuildingSourceError: Se o OpenBuildingMap não puder ser lido.
     """
     with ThreadPoolExecutor(max_workers=2) as pool:
-        obm = pool.submit(fetch_buildings, polygon_wgs84, polygon_m)
+        obm = pool.submit(fetch_buildings, polygon_wgs84, polygon_m, metric_epsg)
         gba = pool.submit(_read_tiles, polygon_wgs84, filesystem, dataset_path)
         buildings, missing = obm.result()
         try:
@@ -241,5 +248,5 @@ def fetch_buildings_with_heights(
         except BuildingSourceError:
             logger.warning("GlobalBuildingAtlas unavailable; heights not completed", exc_info=True)
             tables, gba_missing = [], [UNAVAILABLE]
-    apply_gba_heights(buildings, tables)
+    apply_gba_heights(buildings, tables, metric_epsg)
     return buildings, [*missing, *gba_missing]
