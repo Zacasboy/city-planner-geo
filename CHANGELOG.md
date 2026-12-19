@@ -20,6 +20,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   (`details.metric_crs`). Testado ao vivo em Luanda (2246 edifícios, 3,6 s) e São Paulo.
 
 ### Alterado
+- Novo aspeto da interface: tema escuro (`.streamlit/config.toml`), tipografia Inter, um só
+  destaque violeta e rótulos em âmbar. O login e a Home passam a ter um título grande; a Home
+  tem uma ilustração de edifícios gerada em SVG e secções com atalhos para cada página.
+- Erros HTTP 4xx passam a ser registados como aviso, não como erro, e deixam de chegar ao
+  Sentry. `/` e `/health` aceitam `HEAD`, que as verificações do Render usam.
 - Os `id` dos edifícios do DBSM passam a incluir o país (`dbsm:pt:123` em vez de `dbsm:123`),
   porque os identificadores só são únicos dentro de cada ficheiro.
 

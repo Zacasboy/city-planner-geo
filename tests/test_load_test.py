@@ -35,9 +35,8 @@ def test_percentile_handles_empty_and_ordering(load: Any) -> None:
 async def test_short_run_against_the_app_passes(
     load: Any, make_token: Callable[..., str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Como num teste de carga real (CHANGELOG 1.1.0): sem o limite de pedidos, que com um só
-    # token corta as análises pesadas a partir da 21.ª por minuto e torna o teste dependente
-    # da velocidade da máquina.
+    # Como num teste de carga real (docs/deploy.md): o limite de pedidos desligado, senão a
+    # cadência do CI esgota o limite "heavy" (20/minuto) da morfologia e o resultado varia.
     monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", False)
     transport = httpx.ASGITransport(app=app)
     headers = {"Authorization": f"Bearer {make_token()}"}
