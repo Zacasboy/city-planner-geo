@@ -363,7 +363,7 @@ def test_morphology_page_uses_dbsm_by_default_and_lets_the_user_pick_obm() -> No
         app.button[0].click().run()
     assert not app.exception
     assert post.call_args.kwargs["json"]["data_source"] == "auto"
-    assert app.radio[0].options == ["DBSM (EU-27)", "OpenBuildingMap (mainland Portugal)"]
+    assert app.radio[0].options == ["DBSM (EU-27)", "OpenBuildingMap (worldwide)"]
 
 
 def test_morphology_page_shows_backend_errors() -> None:

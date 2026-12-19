@@ -9,7 +9,7 @@ from pyproj import Geod, Transformer
 from shapely.geometry import Polygon, box
 
 from backend.app.services import dbsm_countries, dbsm_source, morphology_service
-from backend.app.services.geo_utils import polygon_wgs84_to_metric
+from backend.app.services.geo_utils import polygon_wgs84_to_metric, utm_epsg
 from backend.app.services.morphology_models import MorphologyRequest
 from backend.app.services.morphology_service import MorphologyService
 
@@ -136,8 +136,28 @@ async def test_dbsm_area_outside_the_eu_is_a_bad_request() -> None:
 
 
 @pytest.mark.asyncio
-async def test_auto_source_still_requires_mainland_portugal() -> None:
-    request = MorphologyRequest(geojson=_feature(BERLIN), data_source="auto")
-    with pytest.raises(HTTPException) as error:
-        await MorphologyService().analyze_morphology(request)
-    assert error.value.status_code == 400
+async def test_auto_source_outside_portugal_is_measured_in_utm() -> None:
+    seen: list[int] = []
+
+    def fetcher(_polygon: Polygon, _polygon_m: Polygon, epsg: int) -> tuple[list, list]:
+        seen.append(epsg)
+        return [], []
+
+    morphology_service._cache.clear()
+    luanda = box(13.230, -8.820, 13.240, -8.812)
+    request = MorphologyRequest(geojson=_feature(luanda), data_source="auto")
+    response = await MorphologyService(fetcher=fetcher).analyze_morphology(request)
+    morphology_service._cache.clear()
+
+    geodesic_m2 = abs(GEOD.geometry_area_perimeter(luanda)[0])
+    assert seen == [32733]
+    assert response.details["metric_crs"] == "EPSG:32733"
+    assert response.analysis_area_m2 == pytest.approx(geodesic_m2, rel=2e-3)
+
+
+@pytest.mark.parametrize(
+    ("lon", "lat", "epsg"),
+    [(-9.14, 38.72, 32629), (13.40, 52.52, 32633), (13.23, -8.82, 32733), (-46.63, -23.55, 32723)],
+)
+def test_utm_zone_comes_from_the_area_centroid(lon: float, lat: float, epsg: int) -> None:
+    assert utm_epsg(box(lon, lat, lon + 0.01, lat + 0.01)) == epsg

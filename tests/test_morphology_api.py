@@ -25,7 +25,7 @@ LISBON_BLOCK_AREA_M2 = abs(
 )
 
 
-def test_morphology_rejects_area_outside_portugal(
+def test_dbsm_morphology_rejects_area_outside_the_eu(
     auth_headers: Callable[[str], dict[str, str]],
 ) -> None:
     luanda = {
@@ -38,10 +38,12 @@ def test_morphology_rejects_area_outside_portugal(
         },
     }
     response = TestClient(app).post(
-        "/morphology/analyze", json={"geojson": luanda}, headers=auth_headers("user-1")
+        "/morphology/analyze",
+        json={"geojson": luanda, "data_source": "dbsm"},
+        headers=auth_headers("user-1"),
     )
     assert response.status_code == 400
-    assert "EPSG:3763" in response.json()["error"]["message"]
+    assert "27 EU countries" in response.json()["error"]["message"]
 
 
 def test_morphology_route_is_registered_once() -> None:

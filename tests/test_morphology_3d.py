@@ -167,7 +167,7 @@ async def test_context_uses_a_ring_and_compares_the_same_metrics() -> None:
     calls: list[float] = []
     polygons: list[Any] = []
 
-    def fetcher(_polygon: Any, polygon_m: Any) -> tuple[list[dict], list[str]]:
+    def fetcher(_polygon: Any, polygon_m: Any, _epsg: int) -> tuple[list[dict], list[str]]:
         calls.append(polygon_m.area)
         polygons.append(polygon_m)
         inside = [_building("a", 12.0)] if len(calls) == 1 else [_building("b", 6.0, dx=-400)]

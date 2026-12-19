@@ -15,6 +15,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   `dbsm_countries` e `metric_crs`; fora da UE a resposta é 400. Mantém-se o limite de 5 km² e a
   cache de 24 h.
 
+- **Morfologia:** a fonte `auto` (OpenBuildingMap + GlobalBuildingAtlas) passa a funcionar em
+  qualquer país: fora de Portugal continental as métricas são calculadas no fuso UTM da área
+  (`details.metric_crs`). Testado ao vivo em Luanda (2246 edifícios, 3,6 s) e São Paulo.
+
 ### Alterado
 - Novo aspeto da interface: tema escuro (`.streamlit/config.toml`), tipografia Inter, um só
   destaque violeta e rótulos em âmbar. O login e a Home passam a ter um título grande; a Home
