@@ -7,6 +7,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 ## [Unreleased]
 
 ### Adicionado
+- **Ecologia:** `POST /ecology/land-cover` mede a cobertura do solo (árvores, matos, culturas,
+  construído, água, ...) de uma área até 100 km² em qualquer país, com o ESA WorldCover 2021
+  (10 m, CC BY 4.0). Lê só os blocos da área por HTTP e guarda em cache 24 h. É contexto, não
+  informação oficial. No SDK: `land_cover(geojson)`. Dependência nova: `rasterio`.
 - **Página Ecology:** secção de cobertura do solo da área escolhida, em qualquer país, com a
   percentagem e os hectares de cada classe (usa `POST /ecology/land-cover`).
 
