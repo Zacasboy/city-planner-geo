@@ -223,6 +223,25 @@ echo "--- Regime florestal: total de poligonos ---"
 curl -s "$BASE/1562/query?where=1%3D1&returnCountOnly=true&f=json"; echo
 ```
 
+## 5i. Fontes opcionais da T4.2 — avaliação (2026-12-24)
+
+**Estado:** 📄 só avaliação documental, nada descarregado. Critério: licença compatível com uso comercial
+(como DBSM, OBM e WorldCover), acesso programático e utilidade para construção em qualquer país.
+
+| Fonte | O que é | Licença | Serve? |
+|-------|---------|---------|--------|
+| [STEEL-3dPointClouds](https://designsafe-ci.org/data/browser/public/designsafe.storage.published/PRJ-5743) (DOI 10.17603/ds2-1deq-4z12; artigo *Scientific Data*, 10.1038/s41597-025-05408-8) | ~323 mil amostras simuladas de pilares-viga de aço laminado deformados: nuvem de pontos, capacidade resistente residual, tensões e extensões | ODC Attribution (uso comercial permitido) | **Sim, com reservas.** Único com licença aberta e ligado ao motor estrutural: permitiria estimar a capacidade residual e a reutilização de perfis de aço a partir de uma digitalização. Exige treinar um modelo; tamanho e formato dos ficheiros por confirmar (a listagem pública aparece vazia) |
+| [EarthworkSat-7K](https://huggingface.co/datasets/issai/EarthworkSat-7K) | ~7 400 movimentos de terras em obra, 14 cidades da Europa e Ásia, imagens Google Earth a 0,13 m, volumes de LiDAR para 505 casos; 8,9 GB | Anotações CC BY 4.0, modelos Apache 2.0, **imagens CC BY-NC-ND 4.0 (© Google)** | **Não.** As imagens são não comerciais e o modelo precisa de imagens de ~0,13 m, que a aplicação não tem (o Sentinel-2 é de 10 m) |
+| [BuildingWorld](https://szusic.github.io/BuildingWorld) | ~5 milhões de edifícios LoD2 e LiDAR real/simulado, vários continentes, no Hugging Face | **CC BY-NC-SA 4.0** | **Não.** Não comercial; para pegadas e alturas já há OBM, GBA e DBSM com licenças abertas |
+| Bridge Datasets (ex.: [dacl10k](https://arxiv.org/abs/2309.00460), danos em pontes) | Fotografias de inspeção com danos segmentados | Por confirmar dataset a dataset | **Fora de âmbito.** Inspeção de pontes por imagem, não planeamento de edifícios |
+| LUPAN | — | — | **Não identificado.** Nenhuma pesquisa devolveu um dataset com este nome; falta a ligação de origem |
+| SUM4Re | — | — | **Não identificado.** O mais próximo é o SUM (*Semantic Urban Meshes*, Helsínquia); falta a ligação de origem |
+
+**Proposta (por aprovar):** integrar só o STEEL-3dPointClouds, como módulo opcional de reutilização de
+aço no serviço estrutural, depois de confirmar o tamanho e o formato; cancelar EarthworkSat-7K e
+BuildingWorld (licença não comercial) e Bridge Datasets (fora de âmbito); manter LUPAN e SUM4Re em
+espera até haver a ligação de origem.
+
 ## 7. Decisões (P1–P5 aprovadas em 2026-10-06 e aplicadas a PRD, arquitetura, Rules e Tasks)
 
 | # | Proposta | Documentos afetados |
