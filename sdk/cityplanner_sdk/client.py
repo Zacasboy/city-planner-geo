@@ -134,6 +134,12 @@ class CityPlannerClient:
         result: dict[str, Any] = self._json("POST", "/ecology/area-species", json=body)
         return result
 
+    def land_cover(self, geojson: dict[str, Any]) -> dict[str, Any]:
+        """Cobertura do solo em qualquer país (``POST /ecology/land-cover``); áreas em m²."""
+        body = {"geojson": geojson}
+        result: dict[str, Any] = self._json("POST", "/ecology/land-cover", json=body)
+        return result
+
     def forest_overlap(self, geojson: dict[str, Any]) -> dict[str, Any]:
         """Sobreposição com o regime florestal (Portugal continental)."""
         result: dict[str, Any] = self._json("POST", "/forest/overlap", json={"geojson": geojson})

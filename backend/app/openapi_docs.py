@@ -20,9 +20,9 @@ morfologia urbana, cálculo de vigas, materiais e quantidades IFC para uma área
 **Erros.** Todos os erros têm a forma `{"error": {"code", "message", "request_id"}}`.
 O `request_id` também vem no cabeçalho `X-Request-ID` e serve para encontrar o pedido nos logs.
 
-**Dados externos.** GBIF, OpenBuildingMap, GlobalBuildingAtlas e ÖKOBAUDAT têm licenças
-próprias, indicadas nas respostas. A licença da camada do regime florestal da DGT ainda não está
-confirmada: ver o aviso na resposta de `/forest/overlap` antes de redistribuir os dados.
+**Dados externos.** GBIF, ESA WorldCover, OpenBuildingMap, GlobalBuildingAtlas e ÖKOBAUDAT têm
+licenças próprias, indicadas nas respostas. A licença da camada do regime florestal da DGT ainda
+não está confirmada: ver o aviso na resposta de `/forest/overlap` antes de redistribuir os dados.
 Os resultados são de apoio à decisão e não substituem pareceres ou projetos oficiais.
 """
 
@@ -31,7 +31,7 @@ OPENAPI_TAGS: list[dict[str, str]] = [
     {"name": "root", "description": "Informação básica da API, sem autenticação."},
     {"name": "auth", "description": "Verificação do token de sessão."},
     {"name": "geo", "description": "Validação de geometrias e conversão WGS84 ↔ PT-TM06."},
-    {"name": "ecology", "description": "Espécies observadas na área (GBIF, cache de 24 h)."},
+    {"name": "ecology", "description": "Espécies (GBIF) e cobertura do solo (ESA WorldCover)."},
     {"name": "forest", "description": "Sobreposição com o regime florestal (DGT)."},
     {"name": "structural", "description": "Análise de vigas (Timoshenko ou Euler-Bernoulli)."},
     {

@@ -14,6 +14,7 @@ PROTECTED_REQUESTS = [
     ("get", "/geo/tm06-to-wgs84/-86000/-105000", {}),
     ("post", "/ecology/area-species", {"json": {}}),
     ("post", "/ecology/species", {"json": {}}),
+    ("post", "/ecology/land-cover", {"json": {}}),
     ("get", "/ecology/species/1/occurrences", {}),
     ("get", "/ecology/cache/stats", {}),
     ("post", "/forest/overlap", {"json": {}}),

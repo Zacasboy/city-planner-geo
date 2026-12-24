@@ -41,6 +41,7 @@ with CityPlannerClient(os.environ["CITYPLANNER_URL"], api_key=os.environ["CITYPL
 | `steel_profiles()` | `GET /structural/profiles` |
 | `measure_area(geojson)` | `POST /geo/area` |
 | `species_in_area(geojson)` | `POST /ecology/area-species` |
+| `land_cover(geojson)` | `POST /ecology/land-cover` |
 | `forest_overlap(geojson)` | `POST /forest/overlap` |
 | `morphology(geojson, **options)` | `POST /morphology/analyze` |
 | `suggest_materials(category, **options)` | `GET /materials/suggest` |
