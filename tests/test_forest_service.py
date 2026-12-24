@@ -208,3 +208,19 @@ async def test_service_close_closes_owned_client():
     service = ForestService()
     assert service._owns_client is True
     await service.close()
+
+
+@pytest.mark.asyncio
+async def test_area_outside_mainland_portugal_does_not_query_dgt():
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("DGT must not be queried")
+
+    luanda = {
+        "type": "Polygon",
+        "coordinates": [
+            [[13.22, -8.85], [13.24, -8.85], [13.24, -8.83], [13.22, -8.83], [13.22, -8.85]]
+        ],
+    }
+    response = await _service(handler).check_overlap(OverlapRequest(geojson=luanda))
+    assert response.details["outside_coverage"] is True
+    assert response.details["warnings"] == [fs.OUTSIDE_NOTE]

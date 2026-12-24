@@ -22,9 +22,15 @@ def _transformer(source_epsg: int, target_epsg: int) -> Transformer:
     return Transformer.from_crs(source_epsg, target_epsg, always_xy=True)
 
 
+def tm06_bounds() -> tuple[float, float, float, float]:
+    """Limites (oeste, sul, este, norte) em WGS84 da validade do EPSG:3763."""
+    bounds: tuple[float, float, float, float] = CRS.from_epsg(TM06_EPSG).area_of_use.bounds  # type: ignore[union-attr]
+    return bounds
+
+
 def is_within_tm06(polygon: Polygon) -> bool:
     """Indica se o polígono (WGS84) está dentro da área de validade do EPSG:3763."""
-    west, south, east, north = CRS.from_epsg(TM06_EPSG).area_of_use.bounds  # type: ignore[union-attr]
+    west, south, east, north = tm06_bounds()
     minx, miny, maxx, maxy = polygon.bounds
     return minx >= west and maxx <= east and miny >= south and maxy <= north
 

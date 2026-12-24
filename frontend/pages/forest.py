@@ -23,6 +23,9 @@ st.write(t("forest.intro"))
 
 
 def _render_result(data: dict[str, Any]) -> None:
+    if data["details"].get("outside_coverage"):
+        st.info(t("forest.outside"))
+        return
     col1, col2, col3 = st.columns(3)
     col1.metric(t("forest.overlap"), f"{data['overlap_area_km2'] * HECTARES_PER_KM2:.2f} ha")
     col2.metric(t("forest.share"), f"{data['percentage_covered']:.1f} %")

@@ -11,6 +11,7 @@ import streamlit as st
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.ecology_client import fetch_area_species
 from frontend.components.i18n import t
+from frontend.components.land_cover import render_land_cover
 from frontend.components.map_selector import render_map_selector, validate_polygon
 from frontend.components.sidebar import render_sidebar
 
@@ -64,6 +65,7 @@ else:
         stored = st.session_state.get(RESULT_KEY)
         if stored and stored["polygon"] == polygon:
             _render_result(stored["data"])
+        render_land_cover(polygon)
 
 render_sidebar()
 render_disclaimer_banner()
