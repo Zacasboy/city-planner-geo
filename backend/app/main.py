@@ -34,6 +34,7 @@ from backend.app.rate_limit import rate_limit
 from backend.app.services.ecology_service import router as ecology_router
 from backend.app.services.forest_service import router as forest_router
 from backend.app.services.geo_service import router as geo_router
+from backend.app.services.land_cover_service import router as land_cover_router
 from backend.app.services.orchestration_service import router as orchestration_router
 from backend.app.services.structural_service import router as structural_router
 
@@ -241,6 +242,9 @@ app.include_router(
 )
 app.include_router(
     ecology_router, prefix="/ecology", tags=["ecology"], dependencies=HEAVY, responses=EXTERNAL
+)
+app.include_router(
+    land_cover_router, prefix="/ecology", tags=["ecology"], dependencies=HEAVY, responses=EXTERNAL
 )
 app.include_router(
     forest_router, prefix="/forest", tags=["forest"], dependencies=HEAVY, responses=EXTERNAL

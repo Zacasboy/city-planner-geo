@@ -146,6 +146,18 @@ O regime florestal existe noutro serviço, **ArcGIS REST FeatureServer** (não O
 - **Como entra:** `POST /morphology/analyze` e `/morphology/context` com `data_source: "dbsm"`. Pisos = altura / 3 m (mínimo 1). Mesmos limites do OBM: 5 km², cache de 24 h, 60 s (504), falha de leitura → 503. Só Portugal continental, porque as métricas usam EPSG:3763.
 - **Velocidade:** cerca de 8 a 10 s por km² em zonas densas (latência de muitos pedidos pequenos; ler em paralelo não ajudou). Uma área de 5 km² em Lisboa pode chegar perto dos 60 s.
 
+## 5h. ESA WorldCover 2021 — cobertura do solo global
+
+**Estado:** ✅ lido ao vivo em 2026-12-24 em `POST /ecology/land-cover` (tempos e resultados abaixo).
+
+- **O que é:** 11 classes a 10 m, versão 2021 v200; licença, exatidão e atribuição na secção 10.
+- **Acesso:** COG de 3°×3° em `https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/`, nome pelo canto sudoeste (`S09E012` = Luanda), EPSG:4326, 36 000 × 36 000 píxeis. Lido com `rasterio` por `Range`; a base pode ser trocada com `WORLDCOVER_BASE_URL`.
+- **Sem dados:** o valor 0 e os tiles que não existem (HTTP 404, mar aberto) contam em `no_data_percentage`.
+- **Limites:** 100 km² por pedido, cache de 24 h, 45 s (504); falha de leitura → 503.
+- **Áreas:** percentagem de píxeis × área geodésica do polígono; um lote menor do que um píxel conta os píxeis que toca.
+- **Vegetação** (`vegetation_percentage`): árvores, matos, prados, zonas húmidas, mangais e musgos; **não** inclui culturas.
+- **Testes ao vivo:** Luanda (4,9 km²) 96 % construído, 1,3 s; Berlim, Tiergarten (3,6 km²) 70 % árvores, 0,6 s; São Paulo, Ibirapuera (2,5 km²) 43 % árvores, 0,6 s; Lisboa, Monsanto (7,2 km²) 77 % árvores, 0,5 s; Nairobi (89 km²) 58 % construído, 1,2 s; Atlântico, 100 % sem dados.
+
 ## 5d. Tipologia morfológica por regras (T2.2)
 
 Heurística própria, **não** uma classificação científica validada (o UMCC e o Urban Taxonomy não servem, ver D35). Usa as métricas já calculadas; a primeira regra que se cumprir decide o tipo, e a resposta inclui o motivo e o aviso.
