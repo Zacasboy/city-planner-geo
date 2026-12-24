@@ -19,14 +19,14 @@ from cachetools import TTLCache
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, ConfigDict
 from pyproj import Transformer
-from shapely.geometry import shape
+from shapely.geometry import box, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 from backend.app.config import settings
 from backend.app.openapi_docs import EXAMPLE_POLYGON
-from backend.app.services.geo_utils import parse_area
+from backend.app.services.geo_utils import parse_area, tm06_bounds
 from backend.app.services.http_retry import request_with_retry
 
 router = APIRouter()
@@ -46,6 +46,10 @@ LICENSE_WARNING = (
 SCOPE_NOTE = (
     "A camada cobre apenas Portugal e apenas áreas sob regime florestal. "
     "Ausência de sobreposição não significa ausência de floresta nem de condicionantes (PROF)."
+)
+OUTSIDE_NOTE = (
+    "A área está fora de Portugal continental, a única zona coberta pela camada da DGT: o "
+    "resultado não diz nada sobre floresta. Usa a cobertura do solo (POST /ecology/land-cover)."
 )
 
 _overlap_cache: TTLCache[str, dict[str, Any]] = TTLCache(maxsize=500, ttl=CACHE_TTL_SECONDS)
@@ -87,6 +91,21 @@ def _area_m2(geometry: BaseGeometry) -> float:
 
 def _cache_key(area: BaseGeometry) -> str:
     return hashlib.sha256(area.wkb).hexdigest()
+
+
+def _outside_coverage() -> OverlapResponse:
+    """Resposta para uma área que a camada da DGT não cobre (sem consultar a DGT)."""
+    return OverlapResponse(
+        overlap_area_km2=0.0,
+        percentage_covered=0.0,
+        details={
+            "source": SOURCE_NAME,
+            "outside_coverage": True,
+            "features_count": 0,
+            "features": [],
+            "warnings": [OUTSIDE_NOTE],
+        },
+    )
 
 
 class ForestService:
@@ -193,6 +212,9 @@ class ForestService:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
             ) from exc
+
+        if not area.intersects(box(*tm06_bounds())):
+            return _outside_coverage()
 
         key = _cache_key(area)
         if key not in _overlap_cache:

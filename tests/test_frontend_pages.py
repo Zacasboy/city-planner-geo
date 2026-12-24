@@ -293,6 +293,20 @@ def test_forest_page_without_overlap_says_so() -> None:
     assert len(app.dataframe) == 0
 
 
+def test_forest_page_outside_portugal_shows_no_zero_percent() -> None:
+    response = MagicMock(status_code=200)
+    response.json.return_value = FOREST_OVERLAP | {"details": {"outside_coverage": True}}
+    with (
+        patch("frontend.components.map_selector.render_map_selector", return_value=AREA),
+        patch("requests.post", return_value=response),
+    ):
+        app = _page("forest.py", LOGGED_IN).run()
+        app.button[0].click().run()
+    assert not app.exception
+    assert any("only covers mainland Portugal" in i.value for i in app.info)
+    assert len(app.metric) == 0
+
+
 def test_forest_page_shows_backend_errors() -> None:
     response = MagicMock(status_code=503)
     response.json.return_value = {"error": {"message": "DGT unavailable"}}

@@ -66,6 +66,10 @@ não existem. Cada página de análise continua a aplicar os seus próprios limi
   - Só entram registos com licença CC0 ou CC BY 4.0. Os excluídos são contados à parte.
   - Em Angola a cobertura do GBIF é esparsa.
   - Os resultados ficam em cache 24 h.
+- **Cobertura do solo:** na mesma página, **Measure land cover in this area** mostra a parte da
+  área com árvores, matos, prados, culturas, construção e água, em **qualquer país** e até
+  100 km² (ESA WorldCover 2021, 10 m). É contexto: não substitui a carta oficial nem indica floresta
+  legal ou áreas protegidas.
 
 ### 🌲 Forest Analysis
 - **O que faz:** mede a sobreposição da área com o regime florestal publicado pela DGT, em
