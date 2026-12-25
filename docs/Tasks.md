@@ -9,7 +9,7 @@
 - [x] **T0.4** Projeto Supabase: PostGIS, esquema inicial, RLS, buckets (migrações aplicadas e verificadas no projeto remoto; ver `supabase/README.md`)
 - [x] **T0.5** Auditoria de fontes: confirmar URL, licença, esquema e limites de cada dataset/API do MVP (GBIF, InterGeoPT, TimoDS, The Well); registar em `docs/data_sources.md` (concluída em 2026-10-06; a licença da camada florestal e o PROF passam a ser verificações da T1.5)
 - [~] **T0.5b** Auditoria de fontes para Angola (floresta, relevo, cobertura do solo, GBIF, CRS): `docs/data_sources.md`, secções 9–16 (documento escrito, revisto em 2026-12-09; faltam os testes ao vivo da secção 14, o email ao IDF e a aprovação das decisões P6–P10)
-- [x] **T0.6** Configurar Sentry e CD para staging: Sentry ligado no backend do Render em 2026-12-18 (`SENTRY_DSN`, ambiente `production`, tracing a 10 %); erros 4xx ficam fora do Sentry (#78). O frontend Streamlit ainda não envia erros
+- [x] **T0.6** Configurar Sentry e CD para staging: Sentry ligado no backend do Render em 2026-12-18 (`SENTRY_DSN`, ambiente `production`, tracing a 10 %); erros 4xx ficam fora do Sentry (#78). O frontend Streamlit envia os erros das páginas com `SENTRY_DSN` nos Secrets (`frontend/components/observability.py`)
 
 ## Fase 1 — MVP
 - [x] **T1.1** Backend base: FastAPI, config Pydantic, logging, CORS, `/health` (CORS restrito por defeito a `http://localhost:8501`, `*` rejeitado; `HOST` 127.0.0.1)
@@ -50,6 +50,6 @@
 - [x] **T4.1** Expansão UE (DBSM) e adaptação por país: `data_source: "dbsm"` nos 27 países; país escolhido pela localização da área (`backend/app/services/dbsm_countries.py`, fronteiras Natural Earth geradas por `scripts/build_eu_countries.py`), país vizinho lido também junto a fronteiras; métricas em EPSG:3763 em Portugal continental e EPSG:3035 no resto; esquema verificado igual nos 27 ficheiros. Testado ao vivo: Berlim (0,53 km², 137 edifícios, 8,9 s), Luxemburgo (185, 6,9 s), Estrasburgo–Kehl (1382 edifícios de FR e DE, 12,9 s), Lisboa (1596, 13,6 s). A página Morphology oferece a fonte "DBSM (UE-27)" (#75); a fonte `auto` (OBM + GBA) funciona em qualquer país, com métricas no fuso UTM (#77)
 - [~] **T4.2** Fontes opcionais: STEEL-3dPointClouds, Bridge Datasets, EarthworkSat-7K, LUPAN, BuildingWorld, SUM4Re. Avaliação em `docs/data_sources.md` 5i (2026-12-24): só o STEEL-3dPointClouds tem licença comercial aberta; EarthworkSat-7K e BuildingWorld são não comerciais; LUPAN e SUM4Re não identificados. Proposta por aprovar
 
-**Estado (2026-12-19):** CI (`checks`) verde, 689 testes, cobertura 94 %. Versão 1.2.0. Pendentes: T0.5b (Angola), T3.1/T3.2 (dados do utilizador), T4.2; Sentry no frontend; SDK por publicar no PyPI.
+**Estado (2026-12-19):** CI (`checks`) verde, 689 testes, cobertura 94 %. Versão 1.2.0. Pendentes: T0.5b (Angola), T3.1/T3.2 (dados do utilizador), T4.2; SDK por publicar no PyPI.
 
 **Cadeia de dependências:** T0.1→T0.2→T0.3→T0.4→T0.5→T0.6 → T1.1→…→T1.13 → T2.1→…→T2.8 → T3.1→…→T3.5 → T4.1→T4.2
