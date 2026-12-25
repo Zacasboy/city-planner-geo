@@ -242,6 +242,26 @@ aço no serviço estrutural, depois de confirmar o tamanho e o formato; cancelar
 BuildingWorld (licença não comercial) e Bridge Datasets (fora de âmbito); manter LUPAN e SUM4Re em
 espera até haver a ligação de origem.
 
+**Atualização (2026-12-25):** o STEEL-3dPointClouds é um único HDF5 de 4,96 TB, sem descarga parcial, e o
+DesignSafe não aceita registos com email pessoal. Foi pedido aos autores um extrato com medidas escalares;
+o modelo de capacidade residual espera por esses dados. Entretanto há a triagem da secção 5j.
+
+## 5j. Reutilização de aço: limites da triagem (2026-12-25)
+
+⚠️ **Limites lidos em fontes públicas secundárias, não nas normas oficiais (pagas). Confirmar na EN 1090-2,
+na EN 10034 e no SCI P427 antes de usar em projeto.**
+
+| Verificação | Limite usado | Origem |
+|-------------|--------------|--------|
+| Flecha inicial, nos dois eixos | L/1000 | EN 1090-2. As fontes divergem: L/750 na edição de 2008; L/1000 na Tabela B.6 de 2018, segundo a [BCSA](https://www.bcsa.org.uk/upload/Resources/Fabrication%20Technical%20and%20Design/67-23%20NSSS%20Corrigenda%202023%20-%20Publication.pdf). Usa-se o mais exigente, que também cumpre a EN 10034 (0,30 %, 0,15 % ou 0,10 % de L, conforme a altura) |
+| Esquadria dos banzos, k + k' | 1,5 mm até b = 110 mm; acima, 2 % de b, no máximo 6,5 mm | EN 10034, [resumo da Parker Steel](https://www.parkersteel.co.uk/shared/media/pdf/standards/JPSBS0001.pdf) |
+| Deformação plástica, fogo ou impacto, fadiga | Excluem | SCI P427, através de uma [revisão sistemática](https://www.sciencedirect.com/science/article/pii/S2352012425018727) e do [protocolo preliminar do SCI](https://steel-sci.com/assets/downloads/steel-reuse-protocol-v06.pdf) |
+| Corrosão localizada | Exclui acima de 5 % da espessura | [Apresentação sobre o P427](https://www.steelconstruct.com/wp-content/uploads/Webinar-1-3-Reusability-of-existing-structural-steel-RJP_v03.pdf) |
+
+Não foi encontrado um limite para o empeno da alma de perfis laminados: qualquer empeno local visível conta
+como deformação plástica e exclui o perfil. A excentricidade da alma e as tolerâncias de altura, largura e
+espessura não são verificadas.
+
 ## 7. Decisões (P1–P5 aprovadas em 2026-10-06 e aplicadas a PRD, arquitetura, Rules e Tasks)
 
 | # | Proposta | Documentos afetados |

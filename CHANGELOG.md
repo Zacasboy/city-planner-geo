@@ -14,6 +14,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 - **Página Ecology:** secção de cobertura do solo da área escolhida, em qualquer país, com a
   percentagem e os hectares de cada classe (usa `POST /ecology/land-cover`).
 
+- **Estrutural (T4.2):** `POST /structural/reuse` faz a triagem de um perfil IPE, HEA ou HEB usado:
+  compara a flecha inicial e a esquadria dos banzos com as tolerâncias e assinala as condições que
+  excluem a reutilização (deformação plástica, fogo, fadiga, corrosão). Não estima a capacidade
+  resistente. No SDK: `check_steel_reuse(...)`.
+
 ### Corrigido
 - **Floresta:** fora de Portugal continental, `POST /forest/overlap` deixa de consultar a DGT e
   indica `outside_coverage`; a página explica que não há resultado, em vez de mostrar 0 %.

@@ -19,6 +19,7 @@ REQUESTS_WITH_EXAMPLES = (
     "SpeciesRequest",
     "OverlapRequest",
     "BeamRequest",
+    "ReuseRequest",
 )
 
 

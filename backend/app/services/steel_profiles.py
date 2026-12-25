@@ -135,6 +135,27 @@ def _section_mm(dims: ProfileDimensions) -> tuple[float, float, float]:
     return area, inertia, shear_area
 
 
+def _find_profile(name: str) -> tuple[str, ProfileDimensions]:
+    """Nome normalizado e dimensões de um perfil; ``ValueError`` se não existir."""
+    match = PROFILE_PATTERN.match(name)
+    if match:
+        family, size = match.group(1).upper(), int(match.group(2))
+        dims = PROFILE_FAMILIES[family].get(size)
+        if dims is not None:
+            return f"{family} {size}", dims
+    raise ValueError(f"Unknown steel profile '{name}'. Use, for example, 'IPE 300'")
+
+
+def normalize_profile_name(name: str) -> str:
+    """Nome do catálogo (``"heb200"`` passa a ``"HEB 200"``); ``ValueError`` se não existir."""
+    return _find_profile(name)[0]
+
+
+def get_profile_dimensions(name: str) -> ProfileDimensions:
+    """Dimensões nominais de um perfil, em mm; ``ValueError`` se não existir."""
+    return _find_profile(name)[1]
+
+
 def get_profile(name: str) -> ProfileSection:
     """Devolve as propriedades de um perfil pelo nome.
 
@@ -147,15 +168,10 @@ def get_profile(name: str) -> ProfileSection:
     Raises:
         ValueError: Se o nome não corresponder a um perfil do catálogo.
     """
-    match = PROFILE_PATTERN.match(name)
-    dims = None
-    if match:
-        dims = PROFILE_FAMILIES[match.group(1).upper()].get(int(match.group(2)))
-    if match is None or dims is None:
-        raise ValueError(f"Unknown steel profile '{name}'. Use, for example, 'IPE 300'")
+    normalized, dims = _find_profile(name)
     area, inertia, shear_area = _section_mm(dims)
     return ProfileSection(
-        name=f"{match.group(1).upper()} {int(match.group(2))}",
+        name=normalized,
         area_m2=area * MM_TO_M**2,
         moment_of_inertia_m4=inertia * MM_TO_M**4,
         height_m=dims.height * MM_TO_M,

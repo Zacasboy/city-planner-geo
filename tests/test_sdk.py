@@ -48,6 +48,12 @@ def test_beam_with_a_profile_against_the_api(api: CityPlannerClient) -> None:
     assert 0 < result["utilization_ratio"] < 1
 
 
+def test_steel_reuse_against_the_api(api: CityPlannerClient) -> None:
+    result = api.check_steel_reuse(profile="heb200", length_m=6, bow_weak_axis_mm=9)
+    assert (result["profile"], result["status"]) == ("HEB 200", "outside_tolerances")
+    assert "fire_or_impact" in result["missing"]
+
+
 def test_catalogue_area_and_export_against_the_api(api: CityPlannerClient) -> None:
     assert len(api.steel_profiles()) == 52
     assert api.measure_area(EXAMPLE_AREA)["within_mainland_portugal"] is True
