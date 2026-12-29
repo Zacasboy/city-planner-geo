@@ -1,13 +1,31 @@
 """Modelos de pedido e resposta da análise de morfologia urbana."""
 
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from backend.app.openapi_docs import EXAMPLE_POLYGON
+from backend.app.services.regional_data import REGION_MAX_LENGTH, REGION_PATTERN
 
 
-class MorphologyRequest(BaseModel):
+class CalibratedRequest(BaseModel):
+    """Campo comum aos pedidos que podem usar uma calibração regional (T3.1)."""
+
+    calibration_region: str | None = Field(
+        default=None,
+        pattern=REGION_PATTERN,
+        max_length=REGION_MAX_LENGTH,
+        description="Adjust estimated heights with your calibration of this region ('auto' only)",
+    )
+
+    @model_validator(mode="after")
+    def _only_estimated_heights(self) -> Self:
+        if self.calibration_region and getattr(self, "data_source", "auto") != "auto":
+            raise ValueError("calibration_region needs data_source 'auto'")
+        return self
+
+
+class MorphologyRequest(CalibratedRequest):
     """Pedido de análise de morfologia."""
 
     model_config = ConfigDict(

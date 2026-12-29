@@ -6,6 +6,7 @@ from typing import Any
 import streamlit as st
 
 from frontend.components.backend_client import delete_request, get_json, post_bytes
+from frontend.components.calibration import calibrate, render_calibrations
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.i18n import t
 from frontend.components.sidebar import render_sidebar
@@ -46,10 +47,12 @@ def _upload(region: str, content: bytes) -> None:
 
 
 def _render_row(item: dict[str, Any]) -> None:
-    text_col, action_col = st.columns([4, 1])
+    text_col, calibrate_col, action_col = st.columns([3, 1, 1])
     size_kb = (item.get("size_bytes") or 0) / BYTES_PER_KB
     created = (item.get("created_at") or "")[:10]
     text_col.write(t("regional.row", region=item["region"], date=created, size=f"{size_kb:.1f}"))
+    if calibrate_col.button(t("calibration.run"), key=f"calibrate_{item['dataset_id']}"):
+        calibrate(item["region"], item["dataset_id"])
     if action_col.button(t("regional.delete"), key=f"delete_{item['dataset_id']}"):
         _, error = delete_request(f"{PATH}/{item['region']}/{item['dataset_id']}")
         if error:
@@ -92,6 +95,8 @@ if not datasets:
     st.info(t("regional.none"))
 for dataset in datasets:
     _render_row(dataset)
+
+render_calibrations()
 
 render_sidebar()
 render_disclaimer_banner()

@@ -9,6 +9,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.app.openapi_docs import EXAMPLE_POLYGON
+from backend.app.services.morphology_models import CalibratedRequest
 
 DEFAULT_BUFFER_M = 500
 MIN_BUFFER_M = 100
@@ -35,7 +36,7 @@ METRIC_SPECS = (
 )
 
 
-class ContextRequest(BaseModel):
+class ContextRequest(CalibratedRequest):
     """Pedido de comparação de uma área com a sua envolvente."""
 
     model_config = ConfigDict(

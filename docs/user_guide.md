@@ -164,6 +164,12 @@ não existem. Cada página de análise continua a aplicar os seus próprios limi
   tem um modelo para descarregar. Também aceita `;` como separador, com vírgula decimal.
 - **Limites:** 5 a 20 000 linhas e 2 MB. Uma linha inválida recusa o ficheiro e diz qual é. As
   outras colunas são descartadas. Só tu vês os teus dados, e **Delete** apaga-os de vez.
+- **Calibrar:** com pelo menos 30 medições dentro de edifícios, **Calibrate** compara-as com as
+  alturas estimadas e calcula uma correção para a região. A página mostra o erro antes e depois. Se
+  a correção não reduzir o erro, não é guardada.
+- **Usar a calibração:** em Urban Morphology, escolhe a fonte OpenBuildingMap e ativa **Adjust
+  estimated heights with my regional calibration**. Só mudam as alturas estimadas; continuam a ser
+  estimativas.
 
 ### 🔄 Orchestration
 Página em desenvolvimento, para acompanhar análises longas em segundo plano.

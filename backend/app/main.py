@@ -21,6 +21,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from backend.app.api import (
     api_keys,
     bim,
+    calibrations,
     export,
     materials,
     morphology,
@@ -267,7 +268,16 @@ for router in (structural_router, structural_reuse_router):
         dependencies=PROTECTED,
         responses=AUTH,
     )
-app.include_router(morphology.router, dependencies=HEAVY, responses=EXTERNAL | BAD_INPUT)
+app.include_router(
+    morphology.router,
+    dependencies=HEAVY,
+    responses=EXTERNAL | BAD_INPUT | error_responses(status.HTTP_404_NOT_FOUND),
+)
+app.include_router(
+    calibrations.router,
+    dependencies=PROTECTED,
+    responses=EXTERNAL | error_responses(status.HTTP_404_NOT_FOUND),
+)
 app.include_router(
     materials.router,
     prefix="/materials",

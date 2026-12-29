@@ -49,6 +49,7 @@ with CityPlannerClient(os.environ["CITYPLANNER_URL"], api_key=os.environ["CITYPL
 | `export(layers, fmt, basename)` | `POST /export/{fmt}` |
 | `create_report(...)`, `list_reports()`, `download_report(id)` | `/reports` |
 | `upload_heights(region, csv)`, `list_regional_data()` | `/regional-data` |
+| `calibrate_heights(region, dataset_id)` | `POST /calibrations` |
 | `list_projects()`, `project_areas(id)` | `/projects` (só com `token=`, o JWT da sessão) |
 
 Erros da API levantam `CityPlannerError` com `status_code`, `message`, `request_id` e

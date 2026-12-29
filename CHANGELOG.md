@@ -28,6 +28,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   edifícios medidas pelo utilizador (CSV com `longitude`, `latitude`, `height_m`). Ficam no bucket
   privado `datasets`, na pasta do utilizador, só com essas três colunas. Sem migrações. No SDK:
   `upload_heights(...)` e `list_regional_data()`.
+- **Calibração regional (T3.1):** `/calibrations` adapta as alturas estimadas do GlobalBuildingAtlas
+  a uma região com as medições do utilizador (correção linear, erro por validação cruzada em blocos
+  de terreno). Só é guardada se reduzir o erro. Usa-se com `calibration_region` em
+  `/morphology/analyze` e `/morphology/context`, ou nas páginas Regional data e Urban Morphology.
 
 ### Corrigido
 - **Sentry no frontend:** a etiqueta `component=frontend` passa a ir em todos os eventos, e não só nos
