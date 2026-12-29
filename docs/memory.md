@@ -145,6 +145,13 @@
 - Próximo passo: release v1.2.0 (`develop` → `main`) e tag `v1.2.0` pelo utilizador
 - Última alteração: 2026-12-19
 
+### 2026-12-29 (terça-feira)
+- Tarefas: T0.5b, testes ao vivo de DEM, WorldCover e Hansen em Angola (cobertura completa) — `[~]`; cobertura do solo no relatório PDF, T3.2 (dados regionais), T3.1 (calibração regional) e publicação do SDK no PyPI — em PR, um por tarefa
+- Decisões: **D45** o *fine-tuning* regional (F6) é uma calibração das alturas estimadas do GlobalBuildingAtlas com medições do utilizador, validada por blocos de terreno, e não o treino de uma rede; só se guarda se reduzir o erro
+- Bloqueios: piloto de Lisboa da T3.1 sem medições reais; contagens do GBIF em Angola; P6–P10 por aprovar; T4.2 à espera dos autores do STEEL-3dPointClouds; registo do projeto no PyPI (conta do utilizador)
+- Próximo passo: rever e integrar os PRs; depois, release v1.3.0
+- Última alteração: 2026-12-29
+
 ## 6.3 Processo atual (um por vez)
 
 | Campo | Valor |
