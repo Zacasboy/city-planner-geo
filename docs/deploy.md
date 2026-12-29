@@ -7,7 +7,9 @@ corre sozinho: precisa de contas e de segredos que só o utilizador pode criar.
 1. Criar um projeto Sentry de plataforma Python/FastAPI e copiar o DSN.
 2. O DSN vai para o Render (passo 2) e, se quiser também os erros da interface, para os Secrets do
    Streamlit (passo 3). Sem `SENTRY_DSN` o Sentry fica desligado. Os eventos do frontend levam a
-   etiqueta `component=frontend` e a release `City Planner Geo Frontend@<versão>`.
+   etiqueta `component=frontend` e a release `City Planner Geo Frontend@<versão>`. Cada arranque
+   do frontend envia a mensagem informativa "Frontend started": se aparecer no Sentry, o DSN dos
+   Secrets está certo.
 3. A aplicação não envia cabeçalhos, cookies, IP nem corpo dos pedidos (`send_default_pii=False`,
    `max_request_body_size="never"`).
 

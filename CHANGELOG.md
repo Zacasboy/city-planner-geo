@@ -10,6 +10,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 - **Sentry no frontend:** com `SENTRY_DSN` nos Secrets do Streamlit, os erros das páginas vão
   para o Sentry (etiqueta `component=frontend`, sem dados pessoais) e continuam a aparecer no ecrã.
   A versão do frontend está em `APP_VERSION` em `frontend/app.py`; atualizar em cada release.
+  Cada arranque da app envia a mensagem informativa "Frontend started", que confirma o DSN.
 - **Ecologia:** `POST /ecology/land-cover` mede a cobertura do solo (árvores, matos, culturas,
   construído, água, ...) de uma área até 100 km² em qualquer país, com o ESA WorldCover 2021
   (10 m, CC BY 4.0). Lê só os blocos da área por HTTP e guarda em cache 24 h. É contexto, não
