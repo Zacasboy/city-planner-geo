@@ -192,7 +192,7 @@ class CityPlannerClient:
             beam_data: O pedido da viga.
             analysis_results: O resultado de :meth:`analyze_beam`.
             idempotency_key: Repetir a mesma chave devolve o mesmo relatório (8 a 128 caracteres).
-            **sections: ``ecology``, ``morphology`` ou ``materials``, opcionais.
+            **sections: ``ecology``, ``land_cover``, ``morphology`` ou ``materials``, opcionais.
         """
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
         body = {"beam_data": beam_data, "analysis_results": analysis_results, **sections}

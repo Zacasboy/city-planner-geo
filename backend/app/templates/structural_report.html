@@ -128,6 +128,35 @@
     </div>
     {% endif %}
 
+    {% if land_cover %}
+    <div class="section">
+        <div class="section-title">{{ T.land_cover }}</div>
+        <p>{{ T.land_cover_intro.format(source=land_cover.source) }}</p>
+        <table class="table">
+            <tr><th>{{ T.analysis_area }}</th>
+                <td>{{ "%.2f"|format(land_cover.area_m2 / 10000) }} ha</td></tr>
+            <tr><th>{{ T.vegetation }}</th>
+                <td>{{ "%.1f"|format(land_cover.vegetation_percentage) }} %</td></tr>
+            {% if land_cover.no_data_percentage %}
+            <tr><th>{{ T.no_data }}</th>
+                <td>{{ "%.1f"|format(land_cover.no_data_percentage) }} %</td></tr>
+            {% endif %}
+        </table>
+        {% if land_cover.classes %}
+        <table class="table">
+            <tr><th>{{ T.land_cover_class }}</th><th>{{ T.share }}</th><th>ha</th></tr>
+            {% for item in land_cover.classes %}
+            <tr><td>{{ T.get("land_cover." ~ item.name) or item.name|replace("_", " ") }}</td>
+                <td>{{ "%.1f"|format(item.percentage) }} %</td>
+                <td>{{ "%.2f"|format(item.area_m2 / 10000) }}</td></tr>
+            {% endfor %}
+        </table>
+        {% endif %}
+        <p class="note">{{ T.land_cover_note }}</p>
+        <p class="note">{{ T.data }}: {{ land_cover.attribution }}</p>
+    </div>
+    {% endif %}
+
     {% if morphology %}
     <div class="section">
         <div class="section-title">{{ T.morphology }}</div>
