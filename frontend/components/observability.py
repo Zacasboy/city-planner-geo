@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 RELEASE_NAME = "City Planner Geo Frontend"
 DEFAULT_ENVIRONMENT = "production"
+COMPONENT_TAG_NAME = "component"
 COMPONENT_TAG = "frontend"
 STARTUP_MESSAGE = "Frontend started"
 
@@ -47,7 +48,8 @@ def init_sentry(version: str) -> bool:
         send_default_pii=False,
         max_request_body_size="never",
     )
-    sentry_sdk.set_tag("component", COMPONENT_TAG)
+    # Global: cada sessão do Streamlit corre numa thread própria, que não herda as etiquetas desta
+    sentry_sdk.get_global_scope().set_tag(COMPONENT_TAG_NAME, COMPONENT_TAG)
     sentry_sdk.capture_message(STARTUP_MESSAGE, level="info")
     logger.info("Sentry enabled in the frontend (environment=%s)", environment)
     return True
