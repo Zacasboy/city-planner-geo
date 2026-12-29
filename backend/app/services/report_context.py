@@ -1,7 +1,8 @@
-"""Contextos opcionais do relatório PDF: morfologia urbana e materiais (PRD F7).
+"""Contextos opcionais do relatório PDF: cobertura do solo, morfologia e materiais (PRD F7).
 
-Os modelos aceitam o resultado das rotas `/morphology/analyze` e `/materials/suggest` tal como a
-API o devolve, mas guardam só o que o relatório mostra, com limites de tamanho.
+Os modelos aceitam o resultado das rotas `/ecology/land-cover`, `/morphology/analyze` e
+`/materials/suggest` tal como a API o devolve, mas guardam só o que o relatório
+mostra, com limites de tamanho.
 """
 
 from typing import Any
@@ -12,7 +13,32 @@ MAX_TEXT = 500
 MAX_METRICS = 20
 MAX_NOTES = 10
 MAX_MATERIALS = 15
+MAX_LAND_COVER_CLASSES = 20
+PERCENT = 100
 SIGNIFICANT_DIGITS = 4
+
+
+class LandCoverClassContext(BaseModel):
+    """Uma classe de cobertura do solo da área."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    name: str = Field(max_length=MAX_TEXT)
+    area_m2: float = Field(ge=0)
+    percentage: float = Field(ge=0, le=PERCENT)
+
+
+class LandCoverContext(BaseModel):
+    """Cobertura do solo da área (resultado de `/ecology/land-cover`)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    area_m2: float = Field(ge=0)
+    classes: list[LandCoverClassContext] = Field(max_length=MAX_LAND_COVER_CLASSES)
+    vegetation_percentage: float = Field(ge=0, le=PERCENT)
+    no_data_percentage: float = Field(default=0, ge=0, le=PERCENT)
+    source: str = Field(max_length=MAX_TEXT)
+    attribution: str = Field(max_length=MAX_TEXT)
 
 
 class TypologyContext(BaseModel):
