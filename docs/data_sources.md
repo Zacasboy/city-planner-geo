@@ -285,7 +285,7 @@ espessura não são verificadas.
 # Parte II: Angola (segunda ronda da auditoria)
 
 **Data:** 2026-10-13, revista em 2026-12-09 | **Método:** documentação oficial e registos públicos; testes ao vivo dos rasters em 2026-12-29
-(resultados na secção 14; faltam as contagens do GBIF). A revisão de 2026-12-09 confirmou por pesquisa a versão atual do Hansen, a exatidão oficial do WorldCover, o EPSG de Angola e a atividade do IDF; os pontos que continuam por confirmar estão na secção 16.
+e contagens do GBIF (resultados na secção 14). A revisão de 2026-12-09 confirmou por pesquisa a versão atual do Hansen, a exatidão oficial do WorldCover, o EPSG de Angola e a atividade do IDF; os pontos que continuam por confirmar estão na secção 16.
 
 ## 9. Âmbito
 
@@ -346,9 +346,9 @@ licenciamento. Os relatórios para Angola devem dizer que a fonte é global, a r
 - Existem registos de Angola, mas de natureza muito diferente dos de Lisboa (secção 2): em Lisboa, 19 965 ocorrências num polígono de ~3,8 km².
 - Exemplos de datasets sobre Angola ✅: cerca de **10 mil** registos bibliográficos de mamíferos, atribuídos a **quadrículas de 1/4 de grau**
   (~25 km), compilados a partir de expedições do século XX e de museus; cerca de 4 mil registos de biodiversidade aquática.
-- Consequência: consultas por polígono de ≤ 1 km² devolvem **poucos ou nenhuns registos**, e os que devolvem podem ter coordenadas grosseiras.
+- Consequência: fora das cidades, consultas por polígono de ≤ 1 km² devolvem provavelmente **poucos ou nenhuns registos** (o centro de Luanda tem 876 em ~5 km²), e os que devolvem podem ter coordenadas grosseiras.
   Usar o filtro `coordinateUncertaintyInMeters` e uma consulta **regional** (polígono ampliado), apresentada como "registos na região", **nunca** como inventário local.
-- Total de registos de Angola ❓ (por obter, secção 14). A regra de licenças (só CC0 e CC BY 4.0) mantém-se.
+- Total de registos de Angola com coordenadas: 258 007 ✅ (2026-12-29, secção 14). A regra de licenças (só CC0 e CC BY 4.0) mantém-se.
 
 ## 13. Sistema de coordenadas
 
@@ -404,7 +404,19 @@ Pedido `HEAD` a todos os tiles que intersetam Angola, Cabinda incluída (frontei
 
 - Altitude lida no GLO-30 (superfície, não terreno): Luanda 76 m, Cabinda 21 m, Huambo 1720 m, Lubango 1769 m, Luena 1338 m.
   É um ponto por cidade: prova que a leitura funciona, não valida a exatidão.
-- **GBIF por correr:** `api.gbif.org` está fora da rede autorizada do ambiente de desenvolvimento. As quatro contagens da lista acima continuam em aberto.
+
+Registos do GBIF com coordenadas (contagens de 2026-12-29):
+
+| Consulta | Total | CC0 + CC BY (utilizáveis) | CC BY-NC (excluídos) |
+|----------|-------|---------------------------|----------------------|
+| Angola | 258 007 | 196 855 | 61 152 |
+| Luanda, ~5 km² | 876 | 720 | 156 |
+| Região de Luanda, ~55 × 55 km | 8 620 | 6 182 | 2 438 |
+| Região de Luanda, incerteza declarada ≤ 1000 m | 1 351 | 681 | 670 |
+
+- O centro de Luanda tem registos num polígono pequeno, mas cerca de 20 vezes menos do que Lisboa (secção 2).
+- **O filtro de incerteza é demasiado severo:** só passam registos que declaram `coordinateUncertaintyInMeters`, e na região restam 681 dos 6 182
+  utilizáveis (11 %). Não distingue "impreciso" de "não declarado". A P10 deve mostrar as duas contagens em vez de filtrar sem avisar.
 
 ## 15. Decisões propostas (por aprovar; PRD, arquitetura, Rules e Tasks não foram alterados)
 
@@ -420,7 +432,7 @@ Pedido `HEAD` a todos os tiles que intersetam Angola, Cabinda incluída (frontei
 
 - [ ] Enviar o email ao IDF e registar a resposta (existência de dados, formato, licença, procedimento). Confirmar antes a designação do ministério de tutela e o contacto atuais
 - [x] Testes ao vivo da secção 14: cobertura completa de DEM, WorldCover e Hansen (2026-12-29)
-- [ ] Contagens do GBIF em Angola (secção 14; `api.gbif.org` bloqueado no ambiente de desenvolvimento)
+- [x] Contagens do GBIF em Angola (secção 14, 2026-12-29)
 - [ ] Exatidão do ESA WorldCover **em Angola** (savana e miombo); a exatidão global é 76,7%
 - [x] Versão mais recente do Hansen: GFC-2024-v1.12 (revisão de 2026-12-09); rasters lidos fora do Earth Engine em 2026-12-29
 - [x] Fuso 34S: EPSG:32734 e RSAO13 / UTM 34S (EPSG:9158) cobrem o leste de Angola
