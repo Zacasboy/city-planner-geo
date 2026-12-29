@@ -44,6 +44,7 @@ OPENAPI_TAGS: list[dict[str, str]] = [
     {"name": "api-keys", "description": "Chaves de API para clientes (cabeçalho X-API-Key)."},
     {"name": "projects", "description": "Projetos e áreas guardadas (Supabase, com RLS)."},
     {"name": "regional-data", "description": "Alturas de edifícios medidas pelo utilizador (CSV)."},
+    {"name": "calibrations", "description": "Adaptação regional das alturas estimadas."},
     {"name": "reports", "description": "Relatórios PDF guardados no Supabase Storage."},
     {"name": "orchestration", "description": "Tarefas longas em segundo plano (Celery)."},
 ]

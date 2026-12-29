@@ -262,6 +262,21 @@ Não foi encontrado um limite para o empeno da alma de perfis laminados: qualque
 como deformação plástica e exclui o perfil. A excentricidade da alma e as tolerâncias de altura, largura e
 espessura não são verificadas.
 
+## 5k. Calibração regional das alturas (T3.1, 2026-12-29)
+
+- **Modelo base:** GlobalBuildingAtlas (5c), um modelo de deep learning global. **Adaptação:** `altura = declive × estimativa + ordenada`, ajustada às medições do utilizador (T3.2). Não se treina uma rede: com dezenas ou centenas de pontos seria sobreajuste, e o The Well não tem dados de edifícios (secção 5).
+- **Validação:** 5 grupos por blocos de ~250 m (seed 42), para que vizinhos não fiquem no treino e na validação. Escolhe entre corrigir só o desvio ou também a escala, pelo menor erro.
+- **Aceitação:** só é guardada se o erro validado for menor do que o das estimativas originais. Mínimo de 30 medições dentro de edifícios com estimativa; no máximo 400 km².
+- **Teste ao vivo (Lisboa):** as medições foram **substituídas** pelas alturas do OpenBuildingMap, que são quase sempre pisos × 3 m, e não um levantamento. Servem para testar o mecanismo, não para provar a exatidão:
+
+| Pontos | Com estimativa | RMSE antes | RMSE depois | Aceite |
+|--------|----------------|------------|-------------|--------|
+| 60 | 45 | 5,06 m | 5,07 m | não |
+| 200 | 168 | 8,48 m | 8,17 m | sim |
+| 1000 | 760 | 5,58 m | 5,37 m | sim |
+
+- **Leitura:** o ganho com estes dados é pequeno (cerca de 4 %), porque o erro do GBA em Lisboa é sobretudo dispersão e não desvio. Só um levantamento real dirá quanto melhora.
+
 ## 7. Decisões (P1–P5 aprovadas em 2026-10-06 e aplicadas a PRD, arquitetura, Rules e Tasks)
 
 | # | Proposta | Documentos afetados |

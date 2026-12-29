@@ -223,6 +223,12 @@ class CityPlannerClient:
         params = {"limit": limit, "offset": offset}
         return list(self._json("GET", "/regional-data", params=params)["items"])
 
+    def calibrate_heights(self, region: str, dataset_id: str) -> dict[str, Any]:
+        """Adapta as alturas estimadas a uma região; usa ``calibration_region`` na morfologia."""
+        body = {"region": region, "dataset_id": dataset_id}
+        result: dict[str, Any] = self._json("POST", "/calibrations", json=body)
+        return result
+
     # Projetos (só com o token da sessão) -----------------------------------------
 
     def list_projects(self, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:

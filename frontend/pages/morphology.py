@@ -13,6 +13,7 @@ import pandas as pd
 import streamlit as st
 
 from frontend.components.building_3d import footprints_geojson, render_building_3d
+from frontend.components.calibration import calibration_selector
 from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.gis_export import polygon_layer, render_gis_export
 from frontend.components.i18n import t
@@ -84,23 +85,23 @@ def _comparison_table(comparison: dict[str, Any]) -> pd.DataFrame:
     )
 
 
-def _render_comparison(polygon: dict[str, Any], data_source: str) -> None:
+def _render_comparison(polygon: dict[str, Any], data_source: str, region: str | None) -> None:
     """Compara a área com a faixa que a rodeia (não é a média oficial da região)."""
     buffer_m = st.select_slider(t("morphology.buffer"), BUFFER_OPTIONS, value=DEFAULT_BUFFER_M)
     if st.button(t("morphology.compare")):
         with st.spinner(t("morphology.reading_surroundings")):
-            comparison, error = fetch_context(polygon, buffer_m, data_source)
+            comparison, error = fetch_context(polygon, buffer_m, data_source, region)
         if error:
             st.session_state.pop(CONTEXT_KEY, None)
             st.error(error)
         else:
             st.session_state[CONTEXT_KEY] = {
                 "polygon": polygon,
-                "source": data_source,
+                "source": (data_source, region),
                 "data": comparison,
             }
     stored = st.session_state.get(CONTEXT_KEY)
-    if not stored or (stored["polygon"], stored.get("source")) != (polygon, data_source):
+    if not stored or (stored["polygon"], stored.get("source")) != (polygon, (data_source, region)):
         return
     comparison = stored["data"]
     st.caption(
@@ -175,16 +176,21 @@ else:
             format_func=lambda name: t(f"morphology.source_{name}"),
             horizontal=True,
         )
+        region = calibration_selector() if source == "auto" else None
         if st.button(t("morphology.analyse"), type="primary"):
             with st.spinner(t("morphology.reading")):
-                data, error = fetch_morphology(polygon, source)
+                data, error = fetch_morphology(polygon, source, region)
             if error:
                 st.session_state.pop(RESULT_KEY, None)
                 st.error(error)
             else:
-                st.session_state[RESULT_KEY] = {"polygon": polygon, "source": source, "data": data}
+                st.session_state[RESULT_KEY] = {
+                    "polygon": polygon,
+                    "source": (source, region),
+                    "data": data,
+                }
         stored = st.session_state.get(RESULT_KEY)
-        if stored and (stored["polygon"], stored.get("source")) == (polygon, source):
+        if stored and (stored["polygon"], stored.get("source")) == (polygon, (source, region)):
             overview_tab, view_3d_tab, compare_tab, export_tab = st.tabs(
                 [
                     t("morphology.tab_metrics"),
@@ -198,7 +204,7 @@ else:
             with view_3d_tab:
                 render_building_3d(stored["data"])
             with compare_tab:
-                _render_comparison(polygon, source)
+                _render_comparison(polygon, source, region)
             with export_tab:
                 _render_export(polygon, stored["data"])
 

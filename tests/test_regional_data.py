@@ -173,9 +173,11 @@ def _response(payload: dict[str, Any] | None, code: int = 200) -> MagicMock:
 
 
 def test_page_lists_and_deletes() -> None:
-    listed = _response({"items": [ITEM]})
+    def get(url: str, **_kwargs: Any) -> MagicMock:
+        return _response({"items": [ITEM] if url.endswith("/regional-data") else []})
+
     with (
-        patch("requests.get", return_value=listed),
+        patch("requests.get", side_effect=get),
         patch("requests.delete", return_value=_response(None, 204)) as delete,
     ):
         page = _page("regional_data.py", LOGGED_IN).run()
