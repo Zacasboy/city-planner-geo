@@ -25,6 +25,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   resistente. No SDK: `check_steel_reuse(...)`.
 - **Página Structural:** secção de triagem de perfis usados, com as medições opcionais, o
   historial (sim, não ou por indicar) e o resultado de cada verificação.
+- **SDK:** publicação de `cityplanner-sdk` no PyPI preparada (tag `sdk-v<versão>`, Trusted
+  Publishing; passos em `docs/deploy.md`).
 
 - **Dados regionais (T3.2):** `/regional-data` e página Regional data para carregar alturas de
   edifícios medidas pelo utilizador (CSV com `longitude`, `latitude`, `height_m`). Ficam no bucket

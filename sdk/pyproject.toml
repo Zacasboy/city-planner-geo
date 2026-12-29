@@ -4,8 +4,21 @@ version = "0.1.0"
 description = "Python client for the City Planner Geo API"
 readme = "README.md"
 license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["httpx (>=0.27,<1.0)"]
+keywords = ["urban planning", "gis", "geospatial", "structural engineering"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/Zacasboy/city-planner-geo"
+Changelog = "https://github.com/Zacasboy/city-planner-geo/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.25"]
