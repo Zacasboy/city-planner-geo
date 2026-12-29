@@ -284,8 +284,8 @@ espessura não são verificadas.
 
 # Parte II: Angola (segunda ronda da auditoria)
 
-**Data:** 2026-10-13, revista em 2026-12-09 | **Método:** documentação oficial e registos públicos; nada foi testado ao vivo a partir do ambiente de desenvolvimento
-(secção 14 tem os testes para correr no Mac). A revisão de 2026-12-09 confirmou por pesquisa a versão atual do Hansen, a exatidão oficial do WorldCover, o EPSG de Angola e a atividade do IDF; os pontos que continuam por confirmar estão na secção 16.
+**Data:** 2026-10-13, revista em 2026-12-09 | **Método:** documentação oficial e registos públicos; testes ao vivo dos rasters em 2026-12-29
+(resultados na secção 14; faltam as contagens do GBIF). A revisão de 2026-12-09 confirmou por pesquisa a versão atual do Hansen, a exatidão oficial do WorldCover, o EPSG de Angola e a atividade do IDF; os pontos que continuam por confirmar estão na secção 16.
 
 ## 9. Âmbito
 
@@ -300,7 +300,7 @@ Angola é um **segundo território-alvo**; Portugal continua (decisão do utiliz
 | IDF (autoridade florestal) | Cartografia florestal oficial | ❓ | ❓ Email redigido; sem resposta |
 | ESA WorldCover 10 m (2020, 2021) | Cobertura do solo, incl. *tree cover* | CC BY 4.0 | ⚠️ Utilizável como contexto; exatidão em Angola não validada |
 | Hansen Global Forest Change (v1.12, 2000–2024) | Cobertura arbórea e perda anual | CC BY 4.0 | ⚠️ Utilizável como contexto; não é regime florestal |
-| Copernicus DEM GLO-30 | Altitude, declive, exposição | Licença gratuita com atribuição | ⚠️ É modelo de **superfície**, não de terreno; tiles de Angola por confirmar |
+| Copernicus DEM GLO-30 | Altitude, declive, exposição | Licença gratuita com atribuição | ⚠️ É modelo de **superfície**, não de terreno; os 141 tiles de Angola existem ✅ (secção 14) |
 | GBIF | Biodiversidade | Por registo | ⚠️ Dados esparsos e grosseiros; ver secção 12 |
 
 ## 10. Floresta e cobertura do solo
@@ -323,7 +323,7 @@ Angola é um **segundo território-alvo**; Portugal continua (decisão do utiliz
 
 **Hansen Global Forest Change (UMD/GLAD)**
 - ~30 m. Cobertura de copado em 2000 ("vegetação com mais de 5 m", pode ser floresta natural ou plantação), perda anual e ganho 2000–2012. **CC BY 4.0** ✅.
-- A versão atual é a **GFC-2024-v1.12** (2000–2024) ✅ (catálogo do Earth Engine). Os rasters também são distribuídos fora do Earth Engine, em `storage.googleapis.com/earthenginepartners-hansen/GFC-2024-v1.12/` ⚠️ (indicado por terceiros; confirmar o acesso).
+- A versão atual é a **GFC-2024-v1.12** (2000–2024) ✅ (catálogo do Earth Engine). Os rasters também são distribuídos fora do Earth Engine, em `storage.googleapis.com/earthenginepartners-hansen/GFC-2024-v1.12/` ✅ (lidos sem conta em 2026-12-29).
 - "Perda" **não é desflorestação**, e a cobertura atual **não** se obtém subtraindo a perda à de 2000 ✅ (aviso do Global Forest Watch).
 - Atribuição: "Source: Hansen/UMD/Google/USGS/NASA" ✅.
 
@@ -338,8 +338,8 @@ licenciamento. Os relatórios para Angola devem dizer que a fonte é global, a r
   o declive e a altitude calculados podem não representar o terreno. **Os relatórios têm de o dizer.**
 - Acesso: buckets S3 `copernicus-dem-30m` (GLO-30 Public) e `copernicus-dem-90m`, COG, sem conta, edição de 2021 ✅. A Digital Earth Africa
   mantém uma cópia sobre África ✅.
-- O GLO-30 Public pode não ter todos os tiles: alguns países ficaram de fora ❓. Angola não está entre os casos mencionados nas fontes que li,
-  mas é preciso confirmar com os tiles reais (secção 14).
+- O GLO-30 Public pode não ter todos os tiles: alguns países ficaram de fora. **Angola está completa** ✅: os 141 tiles
+  de 1° que a cobrem existem (secção 14, 2026-12-29).
 
 ## 12. GBIF em Angola
 
@@ -353,8 +353,10 @@ licenciamento. Os relatórios para Angola devem dizer que a fonte é global, a r
 ## 13. Sistema de coordenadas
 
 - Datum histórico **Camacupa 1948** (EPSG:4220, elipsoide Clarke 1880 RGS), com UTM 32S (EPSG:22032, a oeste de 12°E) e UTM 33S (EPSG:22033, 12°–18°E, âmbito de topografia e cartografia) ✅.
-  O fuso 34S (18°–24°E, a leste) ❓: não confirmado nesta pesquisa.
-- `WGS 84 / UTM zone 32S` (EPSG:32732) tem Angola como área de uso ✅.
+  Não há Camacupa / UTM 34S no EPSG (22034 não existe) ✅: a leste de 18°E não há um CRS Camacupa projetado em UTM.
+- `WGS 84 / UTM` tem Angola na área de uso dos três fusos: 32S (EPSG:32732), 33S (32733) e 34S (32734) ✅ (base EPSG do PROJ, 2026-12-29).
+- O RSAO13 tem projeções UTM próprias no EPSG: 32S (9156), 33S (9157) e 34S (9158), e ainda TM 12 SE (9159) ✅.
+- A extremidade leste do país fica em 24,06°E, 0,06° para lá do fuso 34S: uma área aí cairia no fuso 35S pelo centroide, com distorção equivalente.
 - Um documento IOGP/ANPG (junho de 2023) refere a adoção do **RSAO13** como datum geodésico de toda a cartografia topográfica de Angola, com uma rede de 18 estações de referência (CORS) ✅.
   A projeção da cartografia nacional ❓ (a menção a uma Lambert cónica conforme ficou por confirmar). O EPSG assume o RSAO13 coincidente com o WGS 84 dentro da exatidão da transformação ✅.
   Existem várias transformações Camacupa 1948 → RSAO13 do EPSG, cada uma com a sua área de uso (por exemplo, blocos offshore) ✅: não há uma única transformação nacional.
@@ -389,6 +391,21 @@ echo "--- WorldCover: tile de Luanda ---"
 curl -s "https://esa-worldcover.s3.eu-central-1.amazonaws.com/?list-type=2&prefix=v200/2021/map/ESA_WorldCover_10m_2021_v200_S09E012&max-keys=3" | head -c 600; echo
 ```
 
+### Resultados (2026-12-29)
+
+Pedido `HEAD` a todos os tiles que intersetam Angola, Cabinda incluída (fronteira Natural Earth 1:10m), sem conta:
+
+| Fonte | Tiles necessários | Existem | Observação |
+|-------|-------------------|---------|------------|
+| Copernicus DEM GLO-30 (1°×1°) | 141 | 141 | Cobertura completa: Angola não é um dos países excluídos do GLO-30 Public |
+| Copernicus DEM GLO-90 (1°×1°) | 141 | 141 | Alternativa mais leve |
+| ESA WorldCover 2021 v200 (3°×3°) | 23 | 23 | Já usado em `POST /ecology/land-cover` (secção 5h) |
+| Hansen GFC-2024-v1.12, `treecover2000` e `lossyear` (10°×10°) | 4 + 4 | 4 + 4 | Raster aberto fora do Earth Engine, em `storage.googleapis.com/earthenginepartners-hansen/` |
+
+- Altitude lida no GLO-30 (superfície, não terreno): Luanda 76 m, Cabinda 21 m, Huambo 1720 m, Lubango 1769 m, Luena 1338 m.
+  É um ponto por cidade: prova que a leitura funciona, não valida a exatidão.
+- **GBIF por correr:** `api.gbif.org` está fora da rede autorizada do ambiente de desenvolvimento. As quatro contagens da lista acima continuam em aberto.
+
 ## 15. Decisões propostas (por aprovar; PRD, arquitetura, Rules e Tasks não foram alterados)
 
 | # | Proposta | Documentos afetados |
@@ -402,8 +419,10 @@ curl -s "https://esa-worldcover.s3.eu-central-1.amazonaws.com/?list-type=2&prefi
 ## 16. Pontos em aberto (Angola)
 
 - [ ] Enviar o email ao IDF e registar a resposta (existência de dados, formato, licença, procedimento). Confirmar antes a designação do ministério de tutela e o contacto atuais
-- [ ] Testes ao vivo da secção 14 (cobertura de tiles de DEM e WorldCover, contagens do GBIF)
+- [x] Testes ao vivo da secção 14: cobertura completa de DEM, WorldCover e Hansen (2026-12-29)
+- [ ] Contagens do GBIF em Angola (secção 14; `api.gbif.org` bloqueado no ambiente de desenvolvimento)
 - [ ] Exatidão do ESA WorldCover **em Angola** (savana e miombo); a exatidão global é 76,7%
-- [x] Versão mais recente do Hansen: GFC-2024-v1.12 (revisão de 2026-12-09); falta confirmar o acesso aos rasters fora do Earth Engine
-- [ ] Fuso 34S e prática local de coordenadas (RSAO13, Camacupa); projeção da cartografia nacional
+- [x] Versão mais recente do Hansen: GFC-2024-v1.12 (revisão de 2026-12-09); rasters lidos fora do Earth Engine em 2026-12-29
+- [x] Fuso 34S: EPSG:32734 e RSAO13 / UTM 34S (EPSG:9158) cobrem o leste de Angola
+- [ ] Prática local de coordenadas (RSAO13, Camacupa); projeção da cartografia nacional
 - [ ] Outras fontes oficiais angolanas (cartografia nacional, áreas de conservação): **não pesquisadas**
