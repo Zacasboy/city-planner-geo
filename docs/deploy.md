@@ -64,3 +64,22 @@ O primeiro pedido pode demorar até um minuto (o plano gratuito adormece).
 ## 7. Pendente de verificar
 - O `Dockerfile` não foi construído neste ambiente (sem daemon Docker). Verificar o primeiro build
   no Render; se faltar uma biblioteca de sistema do WeasyPrint, o erro aparece ao gerar um PDF.
+
+## Publicar o SDK no PyPI
+
+O workflow `.github/workflows/publish-sdk.yml` constrói e verifica o pacote em cada PR que muda
+`sdk/`, e publica-o quando se cria uma tag `sdk-v<versão>`. Usa Trusted Publishing, por isso não há
+tokens do PyPI para guardar.
+
+**Uma só vez** (conta do dono do projeto):
+1. No PyPI, em **Your account → Publishing**, adicionar um *pending publisher* do GitHub: projeto
+   `cityplanner-sdk`, owner `Zacasboy`, repositório `city-planner-geo`, workflow `publish-sdk.yml`,
+   environment `pypi`.
+2. No GitHub, em **Settings → Environments**, criar `pypi` e, para haver uma aprovação antes de
+   publicar, juntar-te como *required reviewer*.
+
+**Em cada versão:**
+1. Mudar a versão em `sdk/pyproject.toml` e em `sdk/cityplanner_sdk/__init__.py` (têm de coincidir).
+2. Depois do merge para `main`: `git tag sdk-v0.1.0 origin/main && git push origin sdk-v0.1.0`.
+
+Uma versão publicada no PyPI não pode ser substituída, só retirada (*yank*).

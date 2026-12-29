@@ -4,11 +4,13 @@ Cliente Python da API do City Planner Geo (T3.3). Depende só do `httpx`.
 
 ## Instalar
 
-A partir do repositório (ainda não está no PyPI):
+A partir da primeira publicação no PyPI:
 
 ```bash
-pip install ./sdk
+pip install cityplanner-sdk
 ```
+
+A partir do repositório, com `pip install ./sdk`.
 
 ## Usar
 

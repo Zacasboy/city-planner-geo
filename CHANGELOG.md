@@ -23,6 +23,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   resistente. No SDK: `check_steel_reuse(...)`.
 - **Página Structural:** secção de triagem de perfis usados, com as medições opcionais, o
   historial (sim, não ou por indicar) e o resultado de cada verificação.
+- **SDK:** publicação de `cityplanner-sdk` no PyPI preparada (tag `sdk-v<versão>`, Trusted
+  Publishing; passos em `docs/deploy.md`).
 
 ### Corrigido
 - **Sentry no frontend:** a etiqueta `component=frontend` passa a ir em todos os eventos, e não só nos
