@@ -17,6 +17,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   informação oficial. No SDK: `land_cover(geojson)`. Dependência nova: `rasterio`.
 - **Página Ecology:** secção de cobertura do solo da área escolhida, em qualquer país, com a
   percentagem e os hectares de cada classe (usa `POST /ecology/land-cover`).
+- **Relatório PDF:** secção opcional de cobertura do solo, em qualquer país, em PT-PT e EN (campo
+  `land_cover` de `POST /reports/structural` e caixa na página Reports).
 - **Estrutural (T4.2):** `POST /structural/reuse` faz a triagem de um perfil IPE, HEA ou HEB usado:
   compara a flecha inicial e a esquadria dos banzos com as tolerâncias e assinala as condições que
   excluem a reutilização (deformação plástica, fogo, fadiga, corrosão). Não estima a capacidade
@@ -25,6 +27,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   historial (sim, não ou por indicar) e o resultado de cada verificação.
 - **SDK:** publicação de `cityplanner-sdk` no PyPI preparada (tag `sdk-v<versão>`, Trusted
   Publishing; passos em `docs/deploy.md`).
+
+- **Dados regionais (T3.2):** `/regional-data` e página Regional data para carregar alturas de
+  edifícios medidas pelo utilizador (CSV com `longitude`, `latitude`, `height_m`). Ficam no bucket
+  privado `datasets`, na pasta do utilizador, só com essas três colunas. Sem migrações. No SDK:
+  `upload_heights(...)` e `list_regional_data()`.
+- **Calibração regional (T3.1):** `/calibrations` adapta as alturas estimadas do GlobalBuildingAtlas
+  a uma região com as medições do utilizador (correção linear, erro por validação cruzada em blocos
+  de terreno). Só é guardada se reduzir o erro. Usa-se com `calibration_region` em
+  `/morphology/analyze` e `/morphology/context`, ou nas páginas Regional data e Urban Morphology.
 
 ### Corrigido
 - **Sentry no frontend:** a etiqueta `component=frontend` passa a ir em todos os eventos, e não só nos

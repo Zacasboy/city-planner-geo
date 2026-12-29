@@ -152,10 +152,24 @@ não existem. Cada página de análise continua a aplicar os seus próprios limi
   - A lista mostra os 50 relatórios mais recentes da tua conta, também de sessões anteriores.
     Usa **Refresh list** para a atualizar.
   - Só tu vês os teus relatórios.
-  - O PDF pode juntar o último resultado das páginas Ecological Analysis (espécies), Urban
-    Morphology (métricas e tipo morfológico, sem as pegadas) e Materials (até 15 materiais, com
+  - O PDF pode juntar o último resultado das páginas Ecological Analysis (espécies e
+    cobertura do solo, em qualquer país), Urban Morphology (métricas e tipo morfológico, sem as pegadas) e Materials (até 15 materiais, com
     os teus custos se os indicaste), se as usares antes na mesma sessão. Cada secção tem a sua
     caixa no formulário; as que não correste aparecem desativadas.
+
+### 📐 Regional data
+- **O que faz:** guarda alturas de edifícios que mediste numa região (levantamento, projeto, LiDAR).
+- **Como usar:** escolhe um nome de região (por exemplo `lisboa`) e carrega um CSV em UTF-8 com as
+  colunas `longitude`, `latitude` (graus WGS84, um ponto dentro do edifício) e `height_m`. A página
+  tem um modelo para descarregar. Também aceita `;` como separador, com vírgula decimal.
+- **Limites:** 5 a 20 000 linhas e 2 MB. Uma linha inválida recusa o ficheiro e diz qual é. As
+  outras colunas são descartadas. Só tu vês os teus dados, e **Delete** apaga-os de vez.
+- **Calibrar:** com pelo menos 30 medições dentro de edifícios, **Calibrate** compara-as com as
+  alturas estimadas e calcula uma correção para a região. A página mostra o erro antes e depois. Se
+  a correção não reduzir o erro, não é guardada.
+- **Usar a calibração:** em Urban Morphology, escolhe a fonte OpenBuildingMap e ativa **Adjust
+  estimated heights with my regional calibration**. Só mudam as alturas estimadas; continuam a ser
+  estimativas.
 
 ### 🔄 Orchestration
 Página em desenvolvimento, para acompanhar análises longas em segundo plano.

@@ -104,7 +104,7 @@ def read_tile(
     return table
 
 
-def _valid_heights(table: pa.Table) -> tuple[list[Any], np.ndarray]:
+def valid_heights(table: pa.Table) -> tuple[list[Any], np.ndarray]:
     """Geometrias (WGS84) e alturas dos polígonos com altura válida."""
     geometries = shapely.from_wkb(table["geometry"].to_pylist())
     heights = np.array(table["height"].to_numpy(zero_copy_only=False), dtype=float)
@@ -116,6 +116,14 @@ def _valid_heights(table: pa.Table) -> tuple[list[Any], np.ndarray]:
         & ~shapely.is_missing(geometries)
     )
     return list(geometries[keep]), heights[keep]
+
+
+def set_height(building: Building, height_m: float) -> None:
+    """Muda a altura de um edifício e o que depende dela (pisos e área bruta), no local."""
+    floors = max(1, round(height_m / METERS_PER_FLOOR))
+    building["height_m"] = height_m
+    building["floors"] = floors
+    building["area_m2"] = building["footprint_m2"] * floors
 
 
 def _match_heights(
@@ -173,7 +181,7 @@ def apply_gba_heights(
     by_centroid: dict[int, float] = {}
     by_overlap: dict[int, float] = {}
     for table in tables:
-        geometries, heights = _valid_heights(table)
+        geometries, heights = valid_heights(table)
         if not geometries:
             continue
         projected = shapely.transform(
@@ -188,12 +196,8 @@ def apply_gba_heights(
             by_overlap.setdefault(pending[position], float(heights[polygon]))
     assigned = {**by_overlap, **by_centroid}
     for index, height in assigned.items():
-        building = buildings[index]
-        floors = max(1, round(height / METERS_PER_FLOOR))
-        building["height_m"] = height
-        building["floors"] = floors
-        building["area_m2"] = building["footprint_m2"] * floors
-        building["height_source"] = HEIGHT_SOURCE_GBA
+        set_height(buildings[index], height)
+        buildings[index]["height_source"] = HEIGHT_SOURCE_GBA
     return len(assigned)
 
 

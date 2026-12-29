@@ -604,6 +604,191 @@
         "title": "BimQuantitiesResponse",
         "type": "object"
       },
+      "Calibration": {
+        "description": "Uma calibração de uma região.",
+        "properties": {
+          "accepted": {
+            "description": "True only if the correction reduces the error",
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "base_model": {
+            "default": "GlobalBuildingAtlas LoD1 (Zhu et al., 2025), CC BY-NC 4.0, non-commercial use only",
+            "title": "Base Model",
+            "type": "string"
+          },
+          "bias_before_m": {
+            "description": "Mean of estimate minus measurement",
+            "title": "Bias Before M",
+            "type": "number"
+          },
+          "bounds": {
+            "description": "West, south, east, north",
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Bounds",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "estimate_range_m": {
+            "description": "Estimates seen in the fit",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Estimate Range M",
+            "type": "array"
+          },
+          "intercept_m": {
+            "title": "Intercept M",
+            "type": "number"
+          },
+          "method": {
+            "enum": [
+              "offset",
+              "linear"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "pairs": {
+            "description": "Measurements matched to an estimated building height",
+            "title": "Pairs",
+            "type": "integer"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "rmse_after_m": {
+            "description": "Cross-validated error after the correction",
+            "title": "Rmse After M",
+            "type": "number"
+          },
+          "rmse_before_m": {
+            "description": "Error of the original estimates",
+            "title": "Rmse Before M",
+            "type": "number"
+          },
+          "slope": {
+            "title": "Slope",
+            "type": "number"
+          },
+          "validation": {
+            "title": "Validation",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null if the calibration was not accepted or saved",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "method",
+          "slope",
+          "intercept_m",
+          "pairs",
+          "rmse_before_m",
+          "rmse_after_m",
+          "bias_before_m",
+          "validation",
+          "accepted",
+          "estimate_range_m",
+          "region",
+          "version",
+          "dataset_id",
+          "bounds",
+          "created_at"
+        ],
+        "title": "Calibration",
+        "type": "object"
+      },
+      "CalibrationList": {
+        "description": "Calibração em vigor de cada região do utilizador.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Calibration"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "CalibrationList",
+        "type": "object"
+      },
+      "CalibrationRequest": {
+        "description": "Conjunto de medições a usar.",
+        "properties": {
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "region": {
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Region",
+            "type": "string"
+          }
+        },
+        "required": [
+          "region",
+          "dataset_id"
+        ],
+        "title": "CalibrationRequest",
+        "type": "object"
+      },
       "Centroid": {
         "description": "Centroide em WGS84.",
         "properties": {
@@ -835,6 +1020,20 @@
             "title": "Buffer M",
             "type": "integer"
           },
+          "calibration_region": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adjust estimated heights with your calibration of this region ('auto' only)",
+            "title": "Calibration Region"
+          },
           "data_source": {
             "default": "auto",
             "enum": [
@@ -1047,6 +1246,84 @@
           "percentage"
         ],
         "title": "LandCoverClass",
+        "type": "object"
+      },
+      "LandCoverClassContext": {
+        "description": "Uma classe de cobertura do solo da área.",
+        "properties": {
+          "area_m2": {
+            "minimum": 0.0,
+            "title": "Area M2",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 500,
+            "title": "Name",
+            "type": "string"
+          },
+          "percentage": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percentage",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "area_m2",
+          "percentage"
+        ],
+        "title": "LandCoverClassContext",
+        "type": "object"
+      },
+      "LandCoverContext": {
+        "description": "Cobertura do solo da área (resultado de `/ecology/land-cover`).",
+        "properties": {
+          "area_m2": {
+            "minimum": 0.0,
+            "title": "Area M2",
+            "type": "number"
+          },
+          "attribution": {
+            "maxLength": 500,
+            "title": "Attribution",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/LandCoverClassContext"
+            },
+            "maxItems": 20,
+            "title": "Classes",
+            "type": "array"
+          },
+          "no_data_percentage": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "No Data Percentage",
+            "type": "number"
+          },
+          "source": {
+            "maxLength": 500,
+            "title": "Source",
+            "type": "string"
+          },
+          "vegetation_percentage": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Vegetation Percentage",
+            "type": "number"
+          }
+        },
+        "required": [
+          "area_m2",
+          "classes",
+          "vegetation_percentage",
+          "source",
+          "attribution"
+        ],
+        "title": "LandCoverContext",
         "type": "object"
       },
       "LandCoverRequest": {
@@ -1493,6 +1770,20 @@
           }
         ],
         "properties": {
+          "calibration_region": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Adjust estimated heights with your calibration of this region ('auto' only)",
+            "title": "Calibration Region"
+          },
           "data_source": {
             "default": "auto",
             "description": "Data source: 'auto' (OpenBuildingMap + GlobalBuildingAtlas heights, worldwide), 'dbsm' (EU Digital Building Stock Model R2025, JRC; the 27 EU countries) or 'mock' (simulated, development only)",
@@ -1914,6 +2205,161 @@
           }
         },
         "title": "ProjectUpdate",
+        "type": "object"
+      },
+      "RegionalDataList": {
+        "description": "Página de conjuntos de medições, do mais recente para o mais antigo.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegionalDatasetInfo"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "RegionalDataList",
+        "type": "object"
+      },
+      "RegionalDataset": {
+        "description": "Resumo devolvido depois de guardar as medições.",
+        "properties": {
+          "bounds": {
+            "description": "West, south, east, north",
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Bounds",
+            "type": "array"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "max_height_m": {
+            "title": "Max Height M",
+            "type": "number"
+          },
+          "mean_height_m": {
+            "title": "Mean Height M",
+            "type": "number"
+          },
+          "measurements": {
+            "title": "Measurements",
+            "type": "integer"
+          },
+          "min_height_m": {
+            "title": "Min Height M",
+            "type": "number"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "region",
+          "measurements",
+          "min_height_m",
+          "mean_height_m",
+          "max_height_m",
+          "bounds"
+        ],
+        "title": "RegionalDataset",
+        "type": "object"
+      },
+      "RegionalDatasetInfo": {
+        "description": "Um conjunto de medições guardado.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "region"
+        ],
+        "title": "RegionalDatasetInfo",
         "type": "object"
       },
       "ReportList": {
@@ -2635,6 +3081,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/EcologyContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "land_cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LandCoverContext"
               },
               {
                 "type": "null"
@@ -3423,6 +3879,259 @@
         "summary": "Quantities from an IFC model",
         "tags": [
           "bim"
+        ]
+      }
+    },
+    "/calibrations": {
+      "get": {
+        "description": "Lista a calibração em vigor (a versão mais recente) de cada região.",
+        "operationId": "list_calibrations_calibrations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalibrationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List my regional calibrations",
+        "tags": [
+          "calibrations"
+        ]
+      },
+      "post": {
+        "description": "Adapta as alturas estimadas (GlobalBuildingAtlas) a uma região com as tuas medições.\n\nA correção só é guardada (`accepted`, com `version`) se reduzir o erro em medições que não\nentraram no ajuste. Usa-a em `/morphology/analyze` com `calibration_region`.",
+        "operationId": "create_calibration_calibrations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalibrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Calibration"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo respondeu com erro"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo excedeu o tempo limite"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Calibrate estimated heights for a region",
+        "tags": [
+          "calibrations"
         ]
       }
     },
@@ -5115,7 +5824,7 @@
     },
     "/morphology/analyze": {
       "post": {
-        "description": "Analisa a morfologia dos edifícios de uma área.\n\nArgs:\n    request: GeoJSON da área e parâmetros da análise.\n    current_user: Utilizador autenticado.\n\nReturns:\n    Métricas de morfologia da área.",
+        "description": "Analisa a morfologia dos edifícios de uma área.\n\nArgs:\n    request: GeoJSON da área e parâmetros da análise.\n    user_id: Utilizador autenticado, dono da calibração regional.\n\nReturns:\n    Métricas de morfologia da área.",
         "operationId": "analyze_morphology_morphology_analyze_post",
         "requestBody": {
           "content": {
@@ -5157,6 +5866,16 @@
               }
             },
             "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
           },
           "422": {
             "content": {
@@ -5235,7 +5954,7 @@
     },
     "/morphology/context": {
       "post": {
-        "description": "Compara a morfologia de uma área com a faixa que a rodeia.\n\nArgs:\n    request: GeoJSON da área e largura da faixa envolvente (100 a 1500 m).\n    current_user: Utilizador autenticado.\n\nReturns:\n    As métricas da área e da envolvente lado a lado, com a diferença relativa.",
+        "description": "Compara a morfologia de uma área com a faixa que a rodeia.\n\nArgs:\n    request: GeoJSON da área e largura da faixa envolvente (100 a 1500 m).\n    user_id: Utilizador autenticado, dono da calibração regional.\n\nReturns:\n    As métricas da área e da envolvente lado a lado, com a diferença relativa.",
         "operationId": "compare_with_surroundings_morphology_context_post",
         "requestBody": {
           "content": {
@@ -5277,6 +5996,16 @@
               }
             },
             "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
           },
           "422": {
             "content": {
@@ -6469,6 +7198,382 @@
         ]
       }
     },
+    "/regional-data": {
+      "get": {
+        "description": "Lista os conjuntos de medições do utilizador.",
+        "operationId": "list_datasets_regional_data_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionalDataList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Ficheiro acima do limite"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List my regional data",
+        "tags": [
+          "regional-data"
+        ]
+      }
+    },
+    "/regional-data/{region}": {
+      "post": {
+        "description": "Guarda medições de altura de edifícios de uma região, enviadas em CSV no corpo do pedido.\n\nSó as colunas ``longitude``, ``latitude`` e ``height_m`` são guardadas.\n\nRaises:\n    HTTPException: 413 acima de 2 MB; 422 se o CSV tiver colunas em falta ou linhas inválidas.",
+        "operationId": "upload_regional_data__region__post",
+        "parameters": [
+          {
+            "description": "Region name chosen by you: lowercase letters, digits and hyphens",
+            "in": "path",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "description": "Region name chosen by you: lowercase letters, digits and hyphens",
+              "examples": [
+                "lisboa"
+              ],
+              "maxLength": 40,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Region",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "example": "longitude,latitude,height_m\n-9.1393,38.7110,18.5\n",
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "UTF-8 CSV with longitude, latitude (WGS84) and height_m, up to 2 MB",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionalDataset"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Ficheiro acima do limite"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Upload measured building heights",
+        "tags": [
+          "regional-data"
+        ]
+      }
+    },
+    "/regional-data/{region}/{dataset_id}": {
+      "delete": {
+        "description": "Apaga definitivamente um conjunto de medições do utilizador.",
+        "operationId": "delete_dataset_regional_data__region___dataset_id__delete",
+        "parameters": [
+          {
+            "description": "Region name chosen by you: lowercase letters, digits and hyphens",
+            "in": "path",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "description": "Region name chosen by you: lowercase letters, digits and hyphens",
+              "examples": [
+                "lisboa"
+              ],
+              "maxLength": 40,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Region",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Ficheiro acima do limite"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Delete regional data",
+        "tags": [
+          "regional-data"
+        ]
+      }
+    },
     "/reports": {
       "get": {
         "description": "Lista os relatórios guardados do utilizador, com paginação.\n\nArgs:\n    user_id: Utilizador autenticado; só vê os seus relatórios.\n    limit: Relatórios por página (1 a 100).\n    offset: Quantos relatórios saltar.\n\nReturns:\n    A página pedida, do mais recente para o mais antigo.",
@@ -7224,6 +8329,14 @@
     {
       "description": "Projetos e áreas guardadas (Supabase, com RLS).",
       "name": "projects"
+    },
+    {
+      "description": "Alturas de edifícios medidas pelo utilizador (CSV).",
+      "name": "regional-data"
+    },
+    {
+      "description": "Adaptação regional das alturas estimadas.",
+      "name": "calibrations"
     },
     {
       "description": "Relatórios PDF guardados no Supabase Storage.",

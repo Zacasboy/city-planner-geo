@@ -18,6 +18,11 @@ from shapely.geometry import Polygon
 
 from backend.app.services import dbsm_countries, dbsm_source, gba_source
 from backend.app.services import morphology_metrics as metrics
+from backend.app.services.calibration_service import (
+    Calibration,
+    calibrate_buildings,
+    calibration_details,
+)
 from backend.app.services.geo_utils import (
     TM06_EPSG,
     is_within_tm06,
@@ -217,11 +222,14 @@ class MorphologyService:
     async def close(self) -> None:
         """Fecha o serviço (não faz nada por agora)."""
 
-    async def analyze_morphology(self, request: MorphologyRequest) -> MorphologyResponse:
+    async def analyze_morphology(
+        self, request: MorphologyRequest, calibration: Calibration | None = None
+    ) -> MorphologyResponse:
         """Calcula as métricas de morfologia de uma área.
 
         Args:
             request: Pedido com o GeoJSON da área e os parâmetros da análise.
+            calibration: Correção regional das alturas estimadas, se pedida.
 
         Returns:
             Métricas de densidade, altura, ocupação e tipologia.
@@ -231,13 +239,18 @@ class MorphologyService:
         """
         polygon, polygon_m, epsg = _parse_area(request.geojson, request.data_source)
         _check_area(polygon_m, MAX_REAL_AREA_M2, "Area")
-        return await _with_error_mapping(self._analyze_polygon(polygon, polygon_m, request, epsg))
+        return await _with_error_mapping(
+            self._analyze_polygon(polygon, polygon_m, request, epsg, calibration)
+        )
 
-    async def compare_with_surroundings(self, request: ContextRequest) -> ContextComparison:
+    async def compare_with_surroundings(
+        self, request: ContextRequest, calibration: Calibration | None = None
+    ) -> ContextComparison:
         """Compara uma área com a faixa que a rodeia, medida com os mesmos dados.
 
         Args:
             request: GeoJSON da área e largura da faixa envolvente.
+            calibration: Correção regional, aplicada à área e à envolvente.
 
         Returns:
             As métricas da área e da envolvente lado a lado.
@@ -256,8 +269,8 @@ class MorphologyService:
 
         async def both() -> ContextComparison:
             area, context = await asyncio.gather(
-                self._analyze_polygon(polygon, polygon_m, morphology_request, epsg),
-                self._analyze_polygon(ring, ring_m, morphology_request, epsg),
+                self._analyze_polygon(polygon, polygon_m, morphology_request, epsg, calibration),
+                self._analyze_polygon(ring, ring_m, morphology_request, epsg, calibration),
             )
             return build_comparison(area, context, request.buffer_m)
 
@@ -283,13 +296,24 @@ class MorphologyService:
         return [dict(b) for b in buildings], missing
 
     async def _analyze_polygon(
-        self, polygon: Polygon, polygon_m: Polygon, request: MorphologyRequest, epsg: int
+        self,
+        polygon: Polygon,
+        polygon_m: Polygon,
+        request: MorphologyRequest,
+        epsg: int,
+        calibration: Calibration | None = None,
     ) -> MorphologyResponse:
         """Analisa uma área; o cálculo corre numa thread para não bloquear o event loop."""
         buildings, missing_tiles = await self._load_buildings(polygon, polygon_m, request, epsg)
-        return await asyncio.to_thread(
+        corrected = calibrate_buildings(buildings, calibration) if calibration else 0
+        response = await asyncio.to_thread(
             self._build_response, polygon_m, buildings, missing_tiles, request, epsg
         )
+        if calibration:
+            summary, notes = calibration_details(calibration, polygon, corrected)
+            response.details["height_calibration"] = summary
+            response.details["notes"] = [*response.details.get("notes", []), *notes]
+        return response
 
     @staticmethod
     def _build_response(

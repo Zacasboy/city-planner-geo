@@ -192,7 +192,7 @@ class CityPlannerClient:
             beam_data: O pedido da viga.
             analysis_results: O resultado de :meth:`analyze_beam`.
             idempotency_key: Repetir a mesma chave devolve o mesmo relatório (8 a 128 caracteres).
-            **sections: ``ecology``, ``morphology`` ou ``materials``, opcionais.
+            **sections: ``ecology``, ``land_cover``, ``morphology`` ou ``materials``, opcionais.
         """
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
         body = {"beam_data": beam_data, "analysis_results": analysis_results, **sections}
@@ -207,6 +207,27 @@ class CityPlannerClient:
     def download_report(self, report_id: str) -> bytes:
         """Conteúdo PDF de um relatório."""
         return self._request("GET", f"/reports/{report_id}").content
+
+    # Dados regionais --------------------------------------------------------------
+
+    def upload_heights(self, region: str, csv_content: bytes | str) -> dict[str, Any]:
+        """Guarda alturas medidas (CSV com ``longitude``, ``latitude`` e ``height_m``)."""
+        headers = {"Content-Type": "text/csv"}
+        result: dict[str, Any] = self._json(
+            "POST", f"/regional-data/{region}", content=csv_content, headers=headers
+        )
+        return result
+
+    def list_regional_data(self, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:
+        """Conjuntos de medições guardados, do mais recente para o mais antigo."""
+        params = {"limit": limit, "offset": offset}
+        return list(self._json("GET", "/regional-data", params=params)["items"])
+
+    def calibrate_heights(self, region: str, dataset_id: str) -> dict[str, Any]:
+        """Adapta as alturas estimadas a uma região; usa ``calibration_region`` na morfologia."""
+        body = {"region": region, "dataset_id": dataset_id}
+        result: dict[str, Any] = self._json("POST", "/calibrations", json=body)
+        return result
 
     # Projetos (só com o token da sessão) -----------------------------------------
 

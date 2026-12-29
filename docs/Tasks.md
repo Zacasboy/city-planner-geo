@@ -8,7 +8,7 @@
 - [x] **T0.3** CI GitHub Actions (lint + testes em PR) (workflow concluído; falta o utilizador exigir o check `checks` na branch protection depois da primeira execução)
 - [x] **T0.4** Projeto Supabase: PostGIS, esquema inicial, RLS, buckets (migrações aplicadas e verificadas no projeto remoto; ver `supabase/README.md`)
 - [x] **T0.5** Auditoria de fontes: confirmar URL, licença, esquema e limites de cada dataset/API do MVP (GBIF, InterGeoPT, TimoDS, The Well); registar em `docs/data_sources.md` (concluída em 2026-10-06; a licença da camada florestal e o PROF passam a ser verificações da T1.5)
-- [~] **T0.5b** Auditoria de fontes para Angola (floresta, relevo, cobertura do solo, GBIF, CRS): `docs/data_sources.md`, secções 9–16 (documento escrito, revisto em 2026-12-09; faltam os testes ao vivo da secção 14, o email ao IDF e a aprovação das decisões P6–P10)
+- [~] **T0.5b** Auditoria de fontes para Angola (floresta, relevo, cobertura do solo, GBIF, CRS): `docs/data_sources.md`, secções 9–16 (documento escrito, revisto em 2026-12-09; testes ao vivo de DEM, WorldCover, Hansen e GBIF feitos em 2026-12-29; faltam o email ao IDF e a aprovação das decisões P6–P10)
 - [x] **T0.6** Configurar Sentry e CD para staging: Sentry ligado no backend do Render em 2026-12-18 (`SENTRY_DSN`, ambiente `production`, tracing a 10 %); erros 4xx ficam fora do Sentry (#78). O frontend Streamlit envia os erros das páginas com `SENTRY_DSN` nos Secrets (`frontend/components/observability.py`)
 
 ## Fase 1 — MVP
@@ -25,7 +25,7 @@
 - [x] **T1.9** `MapSelector` (desenho de polígono, validação, envio) (a página Geo envia a área a `POST /geo/area`, que a valida e mede; a última área fica na sessão e é reutilizada pelas páginas Ecology, Forest e Morphology)
 - [x] **T1.10** Dashboards ecológico/florestal (ecológico com dados reais do GBIF via `/ecology/area-species`; florestal com a sobreposição real com o regime florestal da DGT via `/forest/overlap`; só Portugal, licença da camada por confirmar). O componente `ProgressTracker` deixou de ser usado
 - [x] **T1.11** Vista estrutural (formulário + resultados)
-- [x] **T1.12** Relatório PDF (Jinja2 + WeasyPrint, com fontes, licenças e o aviso do PRD 1.7; upload a Storage, `GET /reports/{id}`; ficheiros em `<user_id>/<report_id>.pdf`, só o dono acede; secção opcional de contexto ecológico GBIF com as 15 espécies mais registadas, vinda do último resultado da página Ecology; secções opcionais de morfologia urbana e de materiais (PRD F7), vindas das páginas Urban Morphology e Materials; template em `backend/app/templates/`)
+- [x] **T1.12** Relatório PDF (Jinja2 + WeasyPrint, com fontes, licenças e o aviso do PRD 1.7; upload a Storage, `GET /reports/{id}`; ficheiros em `<user_id>/<report_id>.pdf`, só o dono acede; secções opcionais de contexto ecológico GBIF com as 15 espécies mais registadas e de cobertura do solo, vindas dos últimos resultados da página Ecology; secções opcionais de morfologia urbana e de materiais (PRD F7), vindas das páginas Urban Morphology e Materials; template em `backend/app/templates/`)
 - [x] **T1.13** Teste end-to-end e deploy em staging (backend no Render e frontend no Streamlit Community Cloud no ar desde 2026-11-02; login Supabase e análise estrutural verificados no browser: 0,20 mm, 3,9 MPa, utilização 0,02; `tests/test_e2e_flow.py` e `scripts/smoke_staging.py`). Por verificar em staging: relatório PDF (bibliotecas do WeasyPrint no Docker), Sentry (sem DSN), worker Celery (inexistente)
 
 ## Fase 2 — v1.0
@@ -39,8 +39,8 @@
 - [x] **T2.8** Teste de carga (`scripts/load_test.py`): local, 1518 pedidos, 0 erros, p95 ≤ 27 ms; staging (Render free, 0,1 CPU), 896 pedidos, 0 % erros, ~14 pedidos/s, p95 3,5–4,9 s, acima do limite de 3 s por falta de CPU (aceite pelo utilizador para o v1.0.0). Documentação OpenAPI, guia de utilizador e release v1.0.0 (`CHANGELOG.md`)
 
 ## Fase 3 — v1.1
-- [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) com dados regionais reais do utilizador (sem fonte pública) + gestão de checkpoints; condicionada à disponibilidade desses dados
-- [ ] **T3.2** Upload de dados do utilizador para *fine-tuning*
+- [~] **T3.1** *Geographic fine-tuning* com dados regionais do utilizador: calibração das alturas estimadas do GlobalBuildingAtlas por região (`/calibrations`), com versões em `models/<user_id>/gba-heights/<região>/<versão>/`, aplicada na morfologia por `calibration_region`; ver `docs/data_sources.md` 5k. Falta correr o piloto de Lisboa com medições reais do utilizador
+- [x] **T3.2** Upload de dados do utilizador para *fine-tuning*: alturas de edifícios medidas, em CSV, por região (`/regional-data`, bucket privado `datasets`, página Regional data). Sem migração nova
 - [x] **Projetos** (passo 9 de 2026-12-15): `/projects` e `/projects/{id}/areas` sobre as tabelas `projects` e `analysis_areas` da T0.4, com o JWT do utilizador (a RLS decide o acesso), soft delete e paginação; página Projects guarda a área selecionada e volta a usá-la noutra sessão. Sem migração nova
 - [x] **T3.3** API REST pública: limite de pedidos por utilizador (#55); chaves de API (`/api-keys`, cabeçalho `X-API-Key`, só o SHA-256 guardado, revogação; migração `20261215120000_create_api_keys.sql` aplicada no Supabase em 2026-12-15); SDK Python `cityplanner-sdk` em `sdk/` (httpx, novas tentativas em 429/5xx com `Retry-After`, testado contra a própria API). Publicação no PyPI preparada (`publish-sdk.yml`, `docs/deploy.md`); falta o dono registar o projeto no PyPI e criar a tag `sdk-v0.1.0`
 - [x] **T3.4** Exportação para QGIS/ArcGIS: `POST /export/{geojson|gpkg|shp}` (GeoPandas + pyogrio), separador «Export (GIS)» na Morfologia e exportação da área na página Geo

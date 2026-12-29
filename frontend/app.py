@@ -47,6 +47,7 @@ LOGGED_IN_PAGES = [
     st.Page("pages/materials.py", title=t("nav.materials"), icon="🧱"),
     st.Page("pages/bim.py", title=t("nav.bim"), icon="🏢"),
     st.Page("pages/structural.py", title=t("nav.structural"), icon="🏗️"),
+    st.Page("pages/regional_data.py", title=t("nav.regional_data"), icon="📐"),
     st.Page("pages/orchestration.py", title=t("nav.orchestration"), icon="🔄"),
     st.Page("pages/reports.py", title=t("nav.reports"), icon="📋"),
     st.Page("pages/api_keys.py", title=t("nav.api_keys"), icon="🔑"),
