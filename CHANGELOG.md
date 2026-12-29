@@ -25,6 +25,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   historial (sim, não ou por indicar) e o resultado de cada verificação.
 
 ### Corrigido
+- **Sentry no frontend:** a etiqueta `component=frontend` passa a ir em todos os eventos, e não só nos
+  da primeira sessão depois do arranque.
 - **Floresta:** fora de Portugal continental, `POST /forest/overlap` deixa de consultar a DGT e
   indica `outside_coverage`; a página explica que não há resultado, em vez de mostrar 0 %.
 
