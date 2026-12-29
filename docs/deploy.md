@@ -5,7 +5,9 @@ corre sozinho: precisa de contas e de segredos que só o utilizador pode criar.
 
 ## 1. Sentry
 1. Criar um projeto Sentry de plataforma Python/FastAPI e copiar o DSN.
-2. O DSN vai para o Render (passo 2). Sem `SENTRY_DSN` o Sentry fica desligado.
+2. O DSN vai para o Render (passo 2) e, se quiser também os erros da interface, para os Secrets do
+   Streamlit (passo 3). Sem `SENTRY_DSN` o Sentry fica desligado. Os eventos do frontend levam a
+   etiqueta `component=frontend` e a release `City Planner Geo Frontend@<versão>`.
 3. A aplicação não envia cabeçalhos, cookies, IP nem corpo dos pedidos (`send_default_pii=False`,
    `max_request_body_size="never"`).
 
@@ -32,6 +34,9 @@ está vazio).
 BACKEND_URL = "https://<serviço>.onrender.com"
 SUPABASE_URL = "https://<projeto>.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_..."
+# Opcional: erros da interface no Sentry
+SENTRY_DSN = "https://...ingest.sentry.io/..."
+SENTRY_ENVIRONMENT = "production"
 ```
 
 Nunca pôr `SUPABASE_SECRET_KEY` no frontend.

@@ -15,7 +15,10 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 from frontend.components.i18n import t  # noqa: E402 - precisa da raiz no path
+from frontend.components.observability import init_sentry, report_errors  # noqa: E402
 from frontend.components.theme import apply_theme  # noqa: E402
+
+APP_VERSION = "1.2.0"
 
 for key in ("user", "access_token", "refresh_token"):
     st.session_state.setdefault(key, None)
@@ -27,6 +30,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 apply_theme()
+init_sentry(APP_VERSION)
 
 ANONYMOUS_PAGES = [
     st.Page("pages/login.py", title=t("nav.login"), icon="🔐"),
@@ -53,4 +57,4 @@ if st.session_state.user is None:
 else:
     navigation = st.navigation(LOGGED_IN_PAGES)
 
-navigation.run()
+report_errors(navigation.run)
