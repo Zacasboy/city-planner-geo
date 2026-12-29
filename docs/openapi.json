@@ -1916,6 +1916,161 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "RegionalDataList": {
+        "description": "Página de conjuntos de medições, do mais recente para o mais antigo.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegionalDatasetInfo"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "offset"
+        ],
+        "title": "RegionalDataList",
+        "type": "object"
+      },
+      "RegionalDataset": {
+        "description": "Resumo devolvido depois de guardar as medições.",
+        "properties": {
+          "bounds": {
+            "description": "West, south, east, north",
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Bounds",
+            "type": "array"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "max_height_m": {
+            "title": "Max Height M",
+            "type": "number"
+          },
+          "mean_height_m": {
+            "title": "Mean Height M",
+            "type": "number"
+          },
+          "measurements": {
+            "title": "Measurements",
+            "type": "integer"
+          },
+          "min_height_m": {
+            "title": "Min Height M",
+            "type": "number"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "region",
+          "measurements",
+          "min_height_m",
+          "mean_height_m",
+          "max_height_m",
+          "bounds"
+        ],
+        "title": "RegionalDataset",
+        "type": "object"
+      },
+      "RegionalDatasetInfo": {
+        "description": "Um conjunto de medições guardado.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "dataset_id": {
+            "format": "uuid",
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "region"
+        ],
+        "title": "RegionalDatasetInfo",
+        "type": "object"
+      },
       "ReportList": {
         "description": "Página de relatórios do utilizador, do mais recente para o mais antigo.",
         "properties": {
@@ -6469,6 +6624,382 @@
         ]
       }
     },
+    "/regional-data": {
+      "get": {
+        "description": "Lista os conjuntos de medições do utilizador.",
+        "operationId": "list_datasets_regional_data_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionalDataList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Ficheiro acima do limite"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "List my regional data",
+        "tags": [
+          "regional-data"
+        ]
+      }
+    },
+    "/regional-data/{region}": {
+      "post": {
+        "description": "Guarda medições de altura de edifícios de uma região, enviadas em CSV no corpo do pedido.\n\nSó as colunas ``longitude``, ``latitude`` e ``height_m`` são guardadas.\n\nRaises:\n    HTTPException: 413 acima de 2 MB; 422 se o CSV tiver colunas em falta ou linhas inválidas.",
+        "operationId": "upload_regional_data__region__post",
+        "parameters": [
+          {
+            "description": "Region name chosen by you: lowercase letters, digits and hyphens",
+            "in": "path",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "description": "Region name chosen by you: lowercase letters, digits and hyphens",
+              "examples": [
+                "lisboa"
+              ],
+              "maxLength": 40,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Region",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "example": "longitude,latitude,height_m\n-9.1393,38.7110,18.5\n",
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "UTF-8 CSV with longitude, latitude (WGS84) and height_m, up to 2 MB",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionalDataset"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Ficheiro acima do limite"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Upload measured building heights",
+        "tags": [
+          "regional-data"
+        ]
+      }
+    },
+    "/regional-data/{region}/{dataset_id}": {
+      "delete": {
+        "description": "Apaga definitivamente um conjunto de medições do utilizador.",
+        "operationId": "delete_dataset_regional_data__region___dataset_id__delete",
+        "parameters": [
+          {
+            "description": "Region name chosen by you: lowercase letters, digits and hyphens",
+            "in": "path",
+            "name": "region",
+            "required": true,
+            "schema": {
+              "description": "Region name chosen by you: lowercase letters, digits and hyphens",
+              "examples": [
+                "lisboa"
+              ],
+              "maxLength": 40,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "title": "Region",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Recurso não encontrado ou de outro utilizador"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Ficheiro acima do limite"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Delete regional data",
+        "tags": [
+          "regional-data"
+        ]
+      }
+    },
     "/reports": {
       "get": {
         "description": "Lista os relatórios guardados do utilizador, com paginação.\n\nArgs:\n    user_id: Utilizador autenticado; só vê os seus relatórios.\n    limit: Relatórios por página (1 a 100).\n    offset: Quantos relatórios saltar.\n\nReturns:\n    A página pedida, do mais recente para o mais antigo.",
@@ -7224,6 +7755,10 @@
     {
       "description": "Projetos e áreas guardadas (Supabase, com RLS).",
       "name": "projects"
+    },
+    {
+      "description": "Alturas de edifícios medidas pelo utilizador (CSV).",
+      "name": "regional-data"
     },
     {
       "description": "Relatórios PDF guardados no Supabase Storage.",

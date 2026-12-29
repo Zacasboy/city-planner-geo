@@ -24,6 +24,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 - **Página Structural:** secção de triagem de perfis usados, com as medições opcionais, o
   historial (sim, não ou por indicar) e o resultado de cada verificação.
 
+- **Dados regionais (T3.2):** `/regional-data` e página Regional data para carregar alturas de
+  edifícios medidas pelo utilizador (CSV com `longitude`, `latitude`, `height_m`). Ficam no bucket
+  privado `datasets`, na pasta do utilizador, só com essas três colunas. Sem migrações. No SDK:
+  `upload_heights(...)` e `list_regional_data()`.
+
 ### Corrigido
 - **Sentry no frontend:** a etiqueta `component=frontend` passa a ir em todos os eventos, e não só nos
   da primeira sessão depois do arranque.

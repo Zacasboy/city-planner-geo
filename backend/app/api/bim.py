@@ -5,26 +5,13 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.concurrency import run_in_threadpool
 
+from backend.app.api.uploads import read_limited_body
 from backend.app.services import bim_service
 from backend.app.services.bim_models import BimQuantitiesResponse
 
 router = APIRouter()
 
 MAX_IFC_BYTES = 25 * 1024 * 1024
-
-
-async def _read_body(request: Request) -> bytes:
-    declared = request.headers.get("content-length")
-    if declared is not None and declared.isdigit() and int(declared) > MAX_IFC_BYTES:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail="IFC file too large")
-    body = b""
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > MAX_IFC_BYTES:
-            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, detail="IFC file too large")
-    return body
-
-
 IFC_REQUEST_BODY = {
     "requestBody": {
         "required": True,
@@ -58,7 +45,7 @@ async def quantities(
     Raises:
         HTTPException: 413 se o ficheiro exceder o limite; 422 se não for um IFC legível.
     """
-    body = await _read_body(request)
+    body = await read_limited_body(request, MAX_IFC_BYTES, "IFC file too large")
     try:
         return await run_in_threadpool(bim_service.extract_quantities, body, include_proxies)
     except bim_service.InvalidIfcError as error:
