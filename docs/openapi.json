@@ -1980,6 +1980,184 @@
         "title": "ReportSummary",
         "type": "object"
       },
+      "ReuseRequest": {
+        "description": "Medições e historial de um perfil usado; o que faltar fica assinalado na resposta.",
+        "examples": [
+          {
+            "bow_strong_axis_mm": 4.0,
+            "bow_weak_axis_mm": 3.0,
+            "corrosion_loss_over_5_percent": false,
+            "fatigue_loading": false,
+            "fire_or_impact": false,
+            "flange_out_of_square_mm": 2.0,
+            "length_m": 6.0,
+            "local_buckling_or_yielding": false,
+            "profile": "HEB 200"
+          }
+        ],
+        "properties": {
+          "bow_strong_axis_mm": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum bow in the plane of the web, in mm",
+            "title": "Bow Strong Axis Mm"
+          },
+          "bow_weak_axis_mm": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum bow in the plane of the flanges, in mm",
+            "title": "Bow Weak Axis Mm"
+          },
+          "corrosion_loss_over_5_percent": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Localised corrosion with more than 5% of the thickness lost",
+            "title": "Corrosion Loss Over 5 Percent"
+          },
+          "fatigue_loading": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Used under fatigue loading, for example in a bridge",
+            "title": "Fatigue Loading"
+          },
+          "fire_or_impact": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exposed to fire or impact",
+            "title": "Fire Or Impact"
+          },
+          "flange_out_of_square_mm": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flange out-of-squareness k + k' (EN 10034), in mm",
+            "title": "Flange Out Of Square Mm"
+          },
+          "length_m": {
+            "description": "Member length in meters",
+            "exclusiveMinimum": 0.0,
+            "title": "Length M",
+            "type": "number"
+          },
+          "local_buckling_or_yielding": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Visible local buckling, dents or signs of plastic deformation",
+            "title": "Local Buckling Or Yielding"
+          },
+          "profile": {
+            "description": "Catalogue profile, see GET /structural/profiles",
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "length_m"
+        ],
+        "title": "ReuseRequest",
+        "type": "object"
+      },
+      "ReuseResponse": {
+        "description": "Resultado da triagem.",
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ToleranceCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "exclusions": {
+            "description": "Reported conditions that rule out reuse",
+            "items": {
+              "type": "string"
+            },
+            "title": "Exclusions",
+            "type": "array"
+          },
+          "missing": {
+            "description": "Request fields still to be provided",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "within_tolerances",
+              "outside_tolerances",
+              "excluded",
+              "incomplete"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "profile",
+          "checks",
+          "exclusions",
+          "missing",
+          "note"
+        ],
+        "title": "ReuseResponse",
+        "type": "object"
+      },
       "SavedArea": {
         "description": "Uma área guardada, com a geometria em GeoJSON WGS84.",
         "properties": {
@@ -2657,6 +2835,69 @@
           "status"
         ],
         "title": "TaskStatus",
+        "type": "object"
+      },
+      "ToleranceCheck": {
+        "description": "Comparação de uma medição com o limite.",
+        "properties": {
+          "limit_mm": {
+            "title": "Limit Mm",
+            "type": "number"
+          },
+          "measured_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured value; null if not provided",
+            "title": "Measured Mm"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null if there is no measurement",
+            "title": "Passed"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "utilization_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured value / limit",
+            "title": "Utilization Ratio"
+          }
+        },
+        "required": [
+          "name",
+          "measured_mm",
+          "limit_mm",
+          "utilization_ratio",
+          "passed",
+          "reference"
+        ],
+        "title": "ToleranceCheck",
         "type": "object"
       },
       "TypologyContext": {
@@ -6839,6 +7080,96 @@
           "structural"
         ]
       }
+    },
+    "/structural/reuse": {
+      "post": {
+        "description": "Faz a triagem de um perfil usado; não estima a capacidade resistente.\n\nArgs:\n    request: Perfil, comprimento, medições e historial.\n\nReturns:\n    Resultado da triagem.",
+        "operationId": "structural_reuse_endpoint_structural_reuse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReuseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReuseResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Token em falta, inválido ou expirado"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Corpo ou parâmetros que não respeitam o esquema"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Limite de pedidos do utilizador excedido; ver Retry-After"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Erro interno; os detalhes ficam só nos logs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "O serviço externo ou a validação do token não responde"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "summary": "Screen a used steel profile for reuse",
+        "tags": [
+          "structural"
+        ]
+      }
     }
   },
   "tags": [
@@ -6867,7 +7198,7 @@
       "name": "forest"
     },
     {
-      "description": "Análise de vigas (Timoshenko ou Euler-Bernoulli).",
+      "description": "Análise de vigas e triagem de perfis usados.",
       "name": "structural"
     },
     {

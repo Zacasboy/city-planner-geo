@@ -121,6 +121,11 @@ class CityPlannerClient:
         """Catálogo de perfis IPE, HEA e HEB com as propriedades em SI."""
         return list(self._json("GET", "/structural/profiles")["profiles"])
 
+    def check_steel_reuse(self, **member: Any) -> dict[str, Any]:
+        """Triagem de um perfil usado (``POST /structural/reuse``); não estima a capacidade."""
+        result: dict[str, Any] = self._json("POST", "/structural/reuse", json=member)
+        return result
+
     # Área e contexto ------------------------------------------------------------
 
     def measure_area(self, geojson: dict[str, Any]) -> dict[str, Any]:

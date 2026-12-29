@@ -33,7 +33,7 @@ OPENAPI_TAGS: list[dict[str, str]] = [
     {"name": "geo", "description": "Validação de geometrias e conversão WGS84 ↔ PT-TM06."},
     {"name": "ecology", "description": "Espécies (GBIF) e cobertura do solo (ESA WorldCover)."},
     {"name": "forest", "description": "Sobreposição com o regime florestal (DGT)."},
-    {"name": "structural", "description": "Análise de vigas (Timoshenko ou Euler-Bernoulli)."},
+    {"name": "structural", "description": "Análise de vigas e triagem de perfis usados."},
     {
         "name": "morphology",
         "description": "Edifícios, métricas e tipologia (OpenBuildingMap e GlobalBuildingAtlas).",

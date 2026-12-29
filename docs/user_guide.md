@@ -135,6 +135,10 @@ não existem. Cada página de análise continua a aplicar os seus próprios limi
   - A flexão é sempre em torno do eixo forte do perfil.
   - Não verifica encurvadura lateral, ligações nem combinações de ações dos Eurocódigos.
   - É um pré-dimensionamento e não dispensa o projeto de estabilidade.
+- **Perfis usados (só na API):** `POST /structural/reuse` recebe as deformações medidas e o
+  historial do perfil e responde `within_tolerances`, `outside_tolerances`, `excluded` ou
+  `incomplete`. É uma triagem geométrica: não estima a capacidade nem substitui os ensaios ao
+  material e a aprovação de um engenheiro.
 
 ### 📋 Reports
 - **O que faz:** gera um relatório PDF a partir de uma análise de viga e guarda-o na tua área

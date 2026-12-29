@@ -39,6 +39,7 @@ with CityPlannerClient(os.environ["CITYPLANNER_URL"], api_key=os.environ["CITYPL
 |--------|------|
 | `analyze_beam(**beam)` | `POST /structural/beam` |
 | `steel_profiles()` | `GET /structural/profiles` |
+| `check_steel_reuse(**member)` | `POST /structural/reuse` |
 | `measure_area(geojson)` | `POST /geo/area` |
 | `species_in_area(geojson)` | `POST /ecology/area-species` |
 | `land_cover(geojson)` | `POST /ecology/land-cover` |

@@ -36,6 +36,7 @@ from backend.app.services.forest_service import router as forest_router
 from backend.app.services.geo_service import router as geo_router
 from backend.app.services.land_cover_service import router as land_cover_router
 from backend.app.services.orchestration_service import router as orchestration_router
+from backend.app.services.structural_reuse import router as structural_reuse_router
 from backend.app.services.structural_service import router as structural_router
 
 logging.basicConfig(
@@ -249,13 +250,14 @@ app.include_router(
 app.include_router(
     forest_router, prefix="/forest", tags=["forest"], dependencies=HEAVY, responses=EXTERNAL
 )
-app.include_router(
-    structural_router,
-    prefix="/structural",
-    tags=["structural"],
-    dependencies=PROTECTED,
-    responses=AUTH,
-)
+for router in (structural_router, structural_reuse_router):
+    app.include_router(
+        router,
+        prefix="/structural",
+        tags=["structural"],
+        dependencies=PROTECTED,
+        responses=AUTH,
+    )
 app.include_router(morphology.router, dependencies=HEAVY, responses=EXTERNAL | BAD_INPUT)
 app.include_router(
     materials.router,

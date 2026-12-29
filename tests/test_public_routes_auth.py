@@ -19,6 +19,7 @@ PROTECTED_REQUESTS = [
     ("get", "/ecology/cache/stats", {}),
     ("post", "/forest/overlap", {"json": {}}),
     ("post", "/structural/beam", {"json": {}}),
+    ("post", "/structural/reuse", {"json": {}}),
     ("get", "/structural/profiles", {}),
     ("post", "/geo/area", {"json": {}}),
     ("post", "/export/gpkg", {"json": {}}),
