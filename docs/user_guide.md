@@ -157,6 +157,14 @@ não existem. Cada página de análise continua a aplicar os seus próprios limi
     os teus custos se os indicaste), se as usares antes na mesma sessão. Cada secção tem a sua
     caixa no formulário; as que não correste aparecem desativadas.
 
+### 📐 Regional data
+- **O que faz:** guarda alturas de edifícios que mediste numa região (levantamento, projeto, LiDAR).
+- **Como usar:** escolhe um nome de região (por exemplo `lisboa`) e carrega um CSV em UTF-8 com as
+  colunas `longitude`, `latitude` (graus WGS84, um ponto dentro do edifício) e `height_m`. A página
+  tem um modelo para descarregar. Também aceita `;` como separador, com vírgula decimal.
+- **Limites:** 5 a 20 000 linhas e 2 MB. Uma linha inválida recusa o ficheiro e diz qual é. As
+  outras colunas são descartadas. Só tu vês os teus dados, e **Delete** apaga-os de vez.
+
 ### 🔄 Orchestration
 Página em desenvolvimento, para acompanhar análises longas em segundo plano.
 

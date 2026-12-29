@@ -40,7 +40,7 @@
 
 ## Fase 3 — v1.1
 - [ ] **T3.1** Pipeline de *geographic fine-tuning* (região piloto: Lisboa) com dados regionais reais do utilizador (sem fonte pública) + gestão de checkpoints; condicionada à disponibilidade desses dados
-- [ ] **T3.2** Upload de dados do utilizador para *fine-tuning*
+- [x] **T3.2** Upload de dados do utilizador para *fine-tuning*: alturas de edifícios medidas, em CSV, por região (`/regional-data`, bucket privado `datasets`, página Regional data). Sem migração nova
 - [x] **Projetos** (passo 9 de 2026-12-15): `/projects` e `/projects/{id}/areas` sobre as tabelas `projects` e `analysis_areas` da T0.4, com o JWT do utilizador (a RLS decide o acesso), soft delete e paginação; página Projects guarda a área selecionada e volta a usá-la noutra sessão. Sem migração nova
 - [x] **T3.3** API REST pública: limite de pedidos por utilizador (#55); chaves de API (`/api-keys`, cabeçalho `X-API-Key`, só o SHA-256 guardado, revogação; migração `20261215120000_create_api_keys.sql` aplicada no Supabase em 2026-12-15); SDK Python `cityplanner-sdk` em `sdk/` (httpx, novas tentativas em 429/5xx com `Retry-After`, testado contra a própria API). Falta publicar o SDK no PyPI
 - [x] **T3.4** Exportação para QGIS/ArcGIS: `POST /export/{geojson|gpkg|shp}` (GeoPandas + pyogrio), separador «Export (GIS)» na Morfologia e exportação da área na página Geo

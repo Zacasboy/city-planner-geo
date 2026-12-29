@@ -208,6 +208,21 @@ class CityPlannerClient:
         """Conteúdo PDF de um relatório."""
         return self._request("GET", f"/reports/{report_id}").content
 
+    # Dados regionais --------------------------------------------------------------
+
+    def upload_heights(self, region: str, csv_content: bytes | str) -> dict[str, Any]:
+        """Guarda alturas medidas (CSV com ``longitude``, ``latitude`` e ``height_m``)."""
+        headers = {"Content-Type": "text/csv"}
+        result: dict[str, Any] = self._json(
+            "POST", f"/regional-data/{region}", content=csv_content, headers=headers
+        )
+        return result
+
+    def list_regional_data(self, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:
+        """Conjuntos de medições guardados, do mais recente para o mais antigo."""
+        params = {"limit": limit, "offset": offset}
+        return list(self._json("GET", "/regional-data", params=params)["items"])
+
     # Projetos (só com o token da sessão) -----------------------------------------
 
     def list_projects(self, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:

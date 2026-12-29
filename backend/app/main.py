@@ -18,7 +18,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.app.api import api_keys, bim, export, materials, morphology, projects, reports
+from backend.app.api import (
+    api_keys,
+    bim,
+    export,
+    materials,
+    morphology,
+    projects,
+    regional_data,
+    reports,
+)
 from backend.app.auth import get_current_user
 from backend.app.config import settings
 from backend.app.observability import init_sentry
@@ -285,6 +294,11 @@ app.include_router(
     projects.router,
     dependencies=PROTECTED,
     responses=AUTH | error_responses(status.HTTP_400_BAD_REQUEST, status.HTTP_404_NOT_FOUND),
+)
+app.include_router(
+    regional_data.router,
+    dependencies=PROTECTED,
+    responses=AUTH | error_responses(status.HTTP_404_NOT_FOUND, status.HTTP_413_CONTENT_TOO_LARGE),
 )
 app.include_router(
     reports.router,
