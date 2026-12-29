@@ -337,6 +337,7 @@
   "reports.report_id": "**Report ID:** {report_id}",
   "reports.run_first": "{section}: run the {page} page first",
   "reports.section_ecology": "Ecological context (GBIF)",
+  "reports.section_land_cover": "Land cover (ESA WorldCover)",
   "reports.section_materials": "Materials (embodied carbon)",
   "reports.section_morphology": "Urban morphology",
   "reports.select": "Select a report to download:",

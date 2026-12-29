@@ -17,6 +17,7 @@ from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.i18n import current_language, t
 from frontend.components.report_context import (
     ecology_for_report,
+    land_cover_for_report,
     materials_for_report,
     morphology_for_report,
 )
@@ -34,6 +35,7 @@ PENDING_KEYS = "pending_report_keys"
 
 CONTEXT_SECTIONS = {
     "ecology": ("reports.section_ecology", "nav.ecology", ecology_for_report),
+    "land_cover": ("reports.section_land_cover", "nav.ecology", land_cover_for_report),
     "morphology": ("reports.section_morphology", "nav.morphology", morphology_for_report),
     "materials": ("reports.section_materials", "nav.materials", materials_for_report),
 }
@@ -69,7 +71,7 @@ def _generate_report(beam_data: dict[str, Any], context: dict[str, Any]) -> None
 
     Args:
         beam_data: Pedido de `/structural/beam`.
-        context: Secções opcionais (`ecology`, `morphology`, `materials`), None se excluídas.
+        context: Secções opcionais (`CONTEXT_SECTIONS`), None se excluídas.
     """
     fingerprint, key = _idempotency_key(
         {"beam_data": beam_data, "language": current_language(), **context}

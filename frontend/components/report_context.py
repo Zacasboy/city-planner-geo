@@ -5,6 +5,7 @@ from typing import Any
 import streamlit as st
 
 ECOLOGY_RESULT_KEY = "ecology_result"
+LAND_COVER_RESULT_KEY = "land_cover_result"
 MORPHOLOGY_RESULT_KEY = "morphology_result"
 MATERIALS_RESULT_KEY = "materials_result"
 REPORT_MATERIALS = 15
@@ -30,6 +31,11 @@ def _stored_data(key: str) -> dict[str, Any] | None:
 def ecology_for_report() -> dict[str, Any] | None:
     """Último resultado da página Ecology, ou None."""
     return _stored_data(ECOLOGY_RESULT_KEY)
+
+
+def land_cover_for_report() -> dict[str, Any] | None:
+    """Última cobertura do solo medida na página Ecology, ou None."""
+    return _stored_data(LAND_COVER_RESULT_KEY)
 
 
 def morphology_for_report() -> dict[str, Any] | None:

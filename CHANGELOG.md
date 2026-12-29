@@ -17,6 +17,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   informação oficial. No SDK: `land_cover(geojson)`. Dependência nova: `rasterio`.
 - **Página Ecology:** secção de cobertura do solo da área escolhida, em qualquer país, com a
   percentagem e os hectares de cada classe (usa `POST /ecology/land-cover`).
+- **Relatório PDF:** secção opcional de cobertura do solo, em qualquer país, em PT-PT e EN (campo
+  `land_cover` de `POST /reports/structural` e caixa na página Reports).
 - **Estrutural (T4.2):** `POST /structural/reuse` faz a triagem de um perfil IPE, HEA ou HEB usado:
   compara a flecha inicial e a esquadria dos banzos com as tolerâncias e assinala as condições que
   excluem a reutilização (deformação plástica, fogo, fadiga, corrosão). Não estima a capacidade

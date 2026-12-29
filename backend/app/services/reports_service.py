@@ -114,14 +114,16 @@ def _context_sections(
     morphology: dict[str, Any] | None,
     materials: dict[str, Any] | None,
     texts: dict[str, str],
+    land_cover: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Variáveis do template para as secções de morfologia e de materiais."""
+    """Variáveis do template para as secções de cobertura do solo, morfologia e materiais."""
     morphology_rows = []
     if morphology:
         for group in ("density_metrics", "height_metrics", "occupation_metrics"):
             morphology_rows += metric_rows(morphology.get(group) or {}, texts)
     top = (materials or {}).get("results", [])[:MAX_MATERIALS]
     return {
+        "land_cover": land_cover,
         "morphology": morphology,
         "morphology_rows": morphology_rows,
         "materials": materials,
@@ -144,6 +146,7 @@ class ReportsService:
         morphology: dict[str, Any] | None = None,
         materials: dict[str, Any] | None = None,
         language: ReportLanguage = DEFAULT_LANGUAGE,
+        land_cover: dict[str, Any] | None = None,
     ) -> str:
         """Generate a PDF report for structural beam analysis.
 
@@ -157,6 +160,7 @@ class ReportsService:
             morphology: Optional `MorphologyContext` (urban morphology section)
             materials: Optional `MaterialsContext` (embodied carbon section)
             language: Language of the report's own text (`en` or `pt`)
+            land_cover: Optional `LandCoverContext` (land cover section, any country)
 
         Returns:
             str: Report ID (UUID) used for storage and retrieval
@@ -173,7 +177,7 @@ class ReportsService:
                 "analysis_results": analysis_results,
                 "ecology": ecology,
                 "ecology_top": (ecology or {}).get("species", [])[:ECOLOGY_TOP_SPECIES],
-                **_context_sections(morphology, materials, report_texts(language)),
+                **_context_sections(morphology, materials, report_texts(language), land_cover),
                 "T": report_texts(language),
                 "language": language,
                 "detail_rows": format_details(analysis_results.get("details", {}), language),
