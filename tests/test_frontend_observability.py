@@ -29,6 +29,7 @@ def test_without_dsn_sentry_stays_off(
     _settings(monkeypatch, {})
     assert observability.init_sentry("1.2.0") is False
     fake_sentry.init.assert_not_called()
+    fake_sentry.capture_message.assert_not_called()
 
 
 def test_with_dsn_sentry_starts_without_personal_data(
@@ -41,6 +42,7 @@ def test_with_dsn_sentry_starts_without_personal_data(
     assert kwargs["environment"] == "production"
     assert kwargs["release"] == "City Planner Geo Frontend@1.2.0"
     fake_sentry.set_tag.assert_called_once_with("component", "frontend")
+    fake_sentry.capture_message.assert_called_once_with("Frontend started", level="info")
 
 
 def test_sentry_is_started_only_once(
@@ -50,6 +52,7 @@ def test_sentry_is_started_only_once(
     _settings(monkeypatch, {"SENTRY_DSN": "https://key@sentry.example/1"})
     assert observability.init_sentry("1.2.0") is True
     fake_sentry.init.assert_not_called()
+    fake_sentry.capture_message.assert_not_called()
 
 
 def test_page_errors_are_reported_and_still_raised(fake_sentry: MagicMock) -> None:

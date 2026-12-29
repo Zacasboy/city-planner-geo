@@ -17,10 +17,14 @@ logger = logging.getLogger(__name__)
 RELEASE_NAME = "City Planner Geo Frontend"
 DEFAULT_ENVIRONMENT = "production"
 COMPONENT_TAG = "frontend"
+STARTUP_MESSAGE = "Frontend started"
 
 
 def init_sentry(version: str) -> bool:
     """Liga o Sentry uma vez por processo, se `SENTRY_DSN` estiver definido.
+
+    Ao ligar envia uma mensagem informativa: sem ela, o Sentry só mostraria que o DSN está
+    certo quando uma página falhasse.
 
     Não envia dados pessoais nem o conteúdo dos pedidos (Rules R8).
 
@@ -44,6 +48,7 @@ def init_sentry(version: str) -> bool:
         max_request_body_size="never",
     )
     sentry_sdk.set_tag("component", COMPONENT_TAG)
+    sentry_sdk.capture_message(STARTUP_MESSAGE, level="info")
     logger.info("Sentry enabled in the frontend (environment=%s)", environment)
     return True
 
