@@ -18,6 +18,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
   compara a flecha inicial e a esquadria dos banzos com as tolerâncias e assinala as condições que
   excluem a reutilização (deformação plástica, fogo, fadiga, corrosão). Não estima a capacidade
   resistente. No SDK: `check_steel_reuse(...)`.
+- **Página Structural:** secção de triagem de perfis usados, com as medições opcionais, o
+  historial (sim, não ou por indicar) e o resultado de cada verificação.
 
 ### Corrigido
 - **Floresta:** fora de Portugal continental, `POST /forest/overlap` deixa de consultar a DGT e
