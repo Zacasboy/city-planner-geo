@@ -322,6 +322,7 @@
   "reports.report_id": "**ID do relatório:** {report_id}",
   "reports.run_first": "{section}: corre primeiro a página {page}",
   "reports.section_ecology": "Contexto ecológico (GBIF)",
+  "reports.section_land_cover": "Cobertura do solo (ESA WorldCover)",
   "reports.section_materials": "Materiais (carbono incorporado)",
   "reports.section_morphology": "Morfologia urbana",
   "reports.select": "Escolhe um relatório para descarregar:",

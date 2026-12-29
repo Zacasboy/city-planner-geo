@@ -10,9 +10,14 @@ from fastapi.testclient import TestClient
 from backend.app.api import reports as reports_api
 from backend.app.main import app
 from backend.app.services import reports_service
-from backend.app.services.report_context import MaterialsContext, MorphologyContext
+from backend.app.services.report_context import (
+    LandCoverContext,
+    MaterialsContext,
+    MorphologyContext,
+)
 from backend.app.services.reports_service import ReportsService
 from tests.test_frontend_pages import LOGGED_IN, MORPHOLOGY, _page
+from tests.test_land_cover_page import LAND_COVER
 from tests.test_reports_service import BEAM, RESULTS
 
 AuthHeaders = Callable[[str], dict[str, str]]
@@ -39,6 +44,7 @@ MATERIALS = {
     "notes": ["Values per declared unit."],
     "source": {"name": "ÖKOBAUDAT", "release": "2024-II", "module": "A1-A3"},
 }
+LAND_COVER_CONTEXT = LAND_COVER | {"source": "ESA WorldCover 2021 v200", "no_data_percentage": 2.0}
 MORPHOLOGY_CONTEXT = MORPHOLOGY | {"typology": TYPOLOGY, "attribution": "OpenBuildingMap (test)"}
 
 
@@ -76,6 +82,48 @@ async def test_sections_are_optional(monkeypatch: pytest.MonkeyPatch) -> None:
     html = await _html(monkeypatch)
     assert "Urban Morphology" not in html
     assert "Materials (embodied" not in html
+    assert "Land cover" not in html
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("en", ["Land cover", "Built-up", "Tree cover", "Without data", "not official"]),
+        (
+            "pt",
+            ["Cobertura do solo", "Construído", "Árvores", "Sem dados", "não informação oficial"],
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_land_cover_section(
+    monkeypatch: pytest.MonkeyPatch, language: str, expected: list[str]
+) -> None:
+    land_cover = LandCoverContext.model_validate(LAND_COVER_CONTEXT).model_dump()
+    html = await _html(monkeypatch, land_cover=land_cover, language=language)
+    for text in [*expected, "4.87 ha", "75.0 %", "3.65", "© ESA WorldCover project"]:
+        assert text in html
+    assert "Nota de teste" not in html
+
+
+@pytest.mark.asyncio
+async def test_land_cover_without_classes_or_with_an_unknown_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    empty = LandCoverContext.model_validate(LAND_COVER_CONTEXT | {"classes": []}).model_dump()
+    assert "Share of the area" not in await _html(monkeypatch, land_cover=empty)
+    new = LAND_COVER_CONTEXT | {
+        "classes": [{"name": "new_<b>class</b>", "area_m2": 1, "percentage": 100}]
+    }
+    html = await _html(monkeypatch, land_cover=LandCoverContext.model_validate(new).model_dump())
+    assert "new &lt;b&gt;class&lt;/b&gt;" in html
+
+
+def test_every_land_cover_class_has_a_report_text() -> None:
+    from backend.app.services.land_cover_source import CLASS_NAMES
+    from backend.app.services.report_text import report_texts
+
+    assert {f"land_cover.{name}" for name in CLASS_NAMES.values()} <= report_texts("en").keys()
 
 
 def test_contexts_drop_unknown_fields_and_footprints() -> None:
@@ -99,6 +147,7 @@ def test_endpoint_passes_sections_to_the_service(
             "analysis_results": RESULTS,
             "morphology": MORPHOLOGY_CONTEXT,
             "materials": MATERIALS,
+            "land_cover": LAND_COVER_CONTEXT,
         },
         headers=auth_headers("user-1"),
     )
@@ -106,6 +155,7 @@ def test_endpoint_passes_sections_to_the_service(
     kwargs = generate.call_args.kwargs
     assert kwargs["morphology"]["building_count"] == 40
     assert kwargs["materials"]["results"][1]["user_cost"] == 90.0
+    assert kwargs["land_cover"]["classes"][0]["percentage"] == 75.0
 
 
 def test_endpoint_limits_section_sizes(auth_headers: AuthHeaders) -> None:
@@ -128,13 +178,15 @@ def test_reports_page_sends_morphology_and_materials() -> None:
         page = _page("reports.py", LOGGED_IN)
         page.session_state["morphology_result"] = {"polygon": {}, "data": morphology}
         page.session_state["materials_result"] = MATERIALS
+        page.session_state["land_cover_result"] = {"polygon": {}, "data": LAND_COVER_CONTEXT}
         page.run()
         labels = [c.label for c in page.checkbox]
         assert labels[0].startswith("Ecological context (GBIF): run the Ecological Analysis page")
-        assert [c.value for c in page.checkbox] == [False, True, True]
+        assert [c.value for c in page.checkbox] == [False, True, True, True]
         page.button[0].click().run()
     body = post.call_args_list[1].kwargs["json"]
     assert body["ecology"] is None
+    assert body["land_cover"]["vegetation_percentage"] == 25.0
     assert body["morphology"]["attribution"] == "OpenBuildingMap (test)"
     assert "footprints" not in body["morphology"]
     assert body["materials"]["results"][0]["name"] == "Concrete C30/37"

@@ -1049,6 +1049,84 @@
         "title": "LandCoverClass",
         "type": "object"
       },
+      "LandCoverClassContext": {
+        "description": "Uma classe de cobertura do solo da área.",
+        "properties": {
+          "area_m2": {
+            "minimum": 0.0,
+            "title": "Area M2",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 500,
+            "title": "Name",
+            "type": "string"
+          },
+          "percentage": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Percentage",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "area_m2",
+          "percentage"
+        ],
+        "title": "LandCoverClassContext",
+        "type": "object"
+      },
+      "LandCoverContext": {
+        "description": "Cobertura do solo da área (resultado de `/ecology/land-cover`).",
+        "properties": {
+          "area_m2": {
+            "minimum": 0.0,
+            "title": "Area M2",
+            "type": "number"
+          },
+          "attribution": {
+            "maxLength": 500,
+            "title": "Attribution",
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/LandCoverClassContext"
+            },
+            "maxItems": 20,
+            "title": "Classes",
+            "type": "array"
+          },
+          "no_data_percentage": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "No Data Percentage",
+            "type": "number"
+          },
+          "source": {
+            "maxLength": 500,
+            "title": "Source",
+            "type": "string"
+          },
+          "vegetation_percentage": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Vegetation Percentage",
+            "type": "number"
+          }
+        },
+        "required": [
+          "area_m2",
+          "classes",
+          "vegetation_percentage",
+          "source",
+          "attribution"
+        ],
+        "title": "LandCoverContext",
+        "type": "object"
+      },
       "LandCoverRequest": {
         "description": "Área a analisar.",
         "examples": [
@@ -2790,6 +2868,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/EcologyContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "land_cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LandCoverContext"
               },
               {
                 "type": "null"
