@@ -109,6 +109,12 @@ def test_login_without_session_does_not_crash(monkeypatch: pytest.MonkeyPatch) -
     assert any("Login failed" in e.value for e in app.error)
 
 
+def _catalogue_response() -> MagicMock:
+    catalogue = MagicMock(status_code=200)
+    catalogue.json.return_value = {"profiles": [{"name": "IPE 300"}, {"name": "HEB 200"}]}
+    return catalogue
+
+
 def test_structural_page_shows_backend_results() -> None:
     result = {
         "max_deflection": 0.0417,
@@ -118,7 +124,10 @@ def test_structural_page_shows_backend_results() -> None:
     }
     response = MagicMock(status_code=200)
     response.json.return_value = result
-    with patch("requests.post", return_value=response) as post:
+    with (
+        patch("requests.post", return_value=response) as post,
+        patch("requests.get", return_value=_catalogue_response()),
+    ):
         app = _page("structural.py", LOGGED_IN).run()
         app.button[0].click().run()
     assert not app.exception
@@ -158,6 +167,66 @@ def test_structural_page_falls_back_to_rectangle_without_catalogue() -> None:
     assert not app.exception
     assert any("profile catalogue" in w.value for w in app.warning)
     assert not [s for s in app.selectbox if s.label == "Profile"]
+    assert any("screening cannot run" in w.value for w in app.warning)
+
+
+def _screen(result: dict[str, object]) -> tuple[AppTest, MagicMock]:
+    response = MagicMock(status_code=200)
+    response.json.return_value = result
+    with (
+        patch("requests.post", return_value=response) as post,
+        patch("requests.get", return_value=_catalogue_response()),
+    ):
+        app = _page("structural.py", LOGGED_IN).run()
+        app.selectbox[0].set_value("HEB 200")
+        reuse = [n for n in app.number_input if n.label.startswith("Bow in the web")][0]
+        reuse.set_value(9.0)
+        app.radio[1].set_value(False)
+        app.button[1].click().run()
+    return app, post
+
+
+REUSE_RESULT = {
+    "status": "outside_tolerances",
+    "profile": "HEB 200",
+    "checks": [
+        {
+            "name": "bow_strong_axis",
+            "measured_mm": 9.0,
+            "limit_mm": 6.0,
+            "utilization_ratio": 1.5,
+            "passed": False,
+            "reference": "EN 1090-2",
+        }
+    ],
+    "exclusions": ["fire_or_impact"],
+    "missing": ["bow_weak_axis_mm"],
+    "note": "Geometric screening only",
+}
+
+
+def test_reuse_screening_sends_measurements_and_unknowns() -> None:
+    app, post = _screen(REUSE_RESULT)
+    assert not app.exception
+    assert post.call_args.args[0].endswith("/structural/reuse")
+    body = post.call_args.kwargs["json"]
+    assert (body["profile"], body["length_m"], body["bow_strong_axis_mm"]) == ("HEB 200", 6.0, 9.0)
+    assert body["bow_weak_axis_mm"] is None
+    assert body["local_buckling_or_yielding"] is False
+    assert body["fire_or_impact"] is None
+    assert any("Outside tolerances" in w.value for w in app.warning)
+    assert any("Exposed to fire" in e.value for e in app.error)
+    assert any("Bow in the flange plane" in i.value for i in app.info)
+    assert len(app.dataframe) == 1
+
+
+def test_reuse_screening_in_portuguese() -> None:
+    with patch("requests.get", return_value=_catalogue_response()):
+        app = _page("structural.py", LOGGED_IN)
+        app.session_state["language"] = "pt"
+        app.run()
+    assert not app.exception
+    assert any(h.value.startswith("♻️ Triagem") for h in app.header)
 
 
 AREA = {

@@ -135,9 +135,11 @@ não existem. Cada página de análise continua a aplicar os seus próprios limi
   - A flexão é sempre em torno do eixo forte do perfil.
   - Não verifica encurvadura lateral, ligações nem combinações de ações dos Eurocódigos.
   - É um pré-dimensionamento e não dispensa o projeto de estabilidade.
-- **Perfis usados (só na API):** `POST /structural/reuse` recebe as deformações medidas e o
-  historial do perfil e responde `within_tolerances`, `outside_tolerances`, `excluded` ou
-  `incomplete`. É uma triagem geométrica: não estima a capacidade nem substitui os ensaios ao
+- **Perfis usados:** na secção **Used steel profile screening** da mesma página (ou pela API,
+  `POST /structural/reuse`), indica o perfil, o comprimento, as deformações medidas e o
+  historial. Deixa em branco o que não mediste. O resultado é `within_tolerances`,
+  `outside_tolerances`, `excluded` ou `incomplete`, com o valor medido e o limite de cada
+  verificação. É uma triagem geométrica: não estima a capacidade nem substitui os ensaios ao
   material e a aprovação de um engenheiro.
 
 ### 📋 Reports

@@ -13,6 +13,7 @@ from frontend.components.disclaimer_banner import render_disclaimer_banner
 from frontend.components.i18n import t
 from frontend.components.settings import REQUEST_TIMEOUT_S, auth_headers, backend_url
 from frontend.components.sidebar import render_sidebar
+from frontend.components.steel_reuse import render_steel_reuse
 
 GPA_TO_PA = 1e9
 MPA_TO_PA = 1e6
@@ -22,8 +23,8 @@ PROFILE_FAMILIES = ["IPE", "HEA", "HEB"]
 PROFILES_KEY = "steel_profiles"
 
 
-def _profile_names(family: str) -> list[str]:
-    """Nomes dos perfis de uma família, pedidos uma vez ao backend e guardados na sessão."""
+def _catalogue() -> list[str]:
+    """Nomes de todos os perfis, pedidos uma vez ao backend e guardados na sessão."""
     if PROFILES_KEY not in st.session_state:
         result, error = get_json("/structural/profiles")
         if error:
@@ -31,7 +32,12 @@ def _profile_names(family: str) -> list[str]:
             return []
         st.session_state[PROFILES_KEY] = [p["name"] for p in (result or {}).get("profiles", [])]
     names: list[str] = st.session_state[PROFILES_KEY]
-    return [name for name in names if name.split()[0] == family]
+    return names
+
+
+def _profile_names(family: str) -> list[str]:
+    """Nomes dos perfis de uma família."""
+    return [name for name in _catalogue() if name.split()[0] == family]
 
 
 def _show_results(result: dict[str, Any]) -> None:
@@ -193,5 +199,7 @@ if submitted:
         }
     )
 
+st.divider()
+render_steel_reuse(_catalogue())
 render_sidebar()
 render_disclaimer_banner()

@@ -10,19 +10,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-PT/1.1.0/) e 
 - **Sentry no frontend:** com `SENTRY_DSN` nos Secrets do Streamlit, os erros das páginas vão
   para o Sentry (etiqueta `component=frontend`, sem dados pessoais) e continuam a aparecer no ecrã.
   A versão do frontend está em `APP_VERSION` em `frontend/app.py`; atualizar em cada release.
-
-### Adicionado
 - **Ecologia:** `POST /ecology/land-cover` mede a cobertura do solo (árvores, matos, culturas,
   construído, água, ...) de uma área até 100 km² em qualquer país, com o ESA WorldCover 2021
   (10 m, CC BY 4.0). Lê só os blocos da área por HTTP e guarda em cache 24 h. É contexto, não
   informação oficial. No SDK: `land_cover(geojson)`. Dependência nova: `rasterio`.
 - **Página Ecology:** secção de cobertura do solo da área escolhida, em qualquer país, com a
   percentagem e os hectares de cada classe (usa `POST /ecology/land-cover`).
-
 - **Estrutural (T4.2):** `POST /structural/reuse` faz a triagem de um perfil IPE, HEA ou HEB usado:
   compara a flecha inicial e a esquadria dos banzos com as tolerâncias e assinala as condições que
   excluem a reutilização (deformação plástica, fogo, fadiga, corrosão). Não estima a capacidade
   resistente. No SDK: `check_steel_reuse(...)`.
+- **Página Structural:** secção de triagem de perfis usados, com as medições opcionais, o
+  historial (sim, não ou por indicar) e o resultado de cada verificação.
 
 ### Corrigido
 - **Floresta:** fora de Portugal continental, `POST /forest/overlap` deixa de consultar a DGT e
